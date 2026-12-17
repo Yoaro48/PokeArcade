@@ -67,12 +67,60 @@
     </style>
 </head>
 <body>
-    <header class="topbar">
-        <a class="brand" href="./" aria-label="PokeArcade, inicio">
-            <img src="./templates/Logo_web.png" alt="">
-            <div>
-                <div class="brand-title">Poke<span>Arcade</span></div>
-                <div class="brand-sub">Minijuegos Pokémon</div>
+
+    <div class="streak-corner" id="streak-ui">
+        <div class="pokeball-container">
+            <div class="fire-effect"></div>
+            <div class="pokeball-streak"></div>
+        </div>
+        <span id="streak-val">0</span>
+</div>
+
+<div class="donation-corner">
+    <a href="https://buymeacoffee.com/poketower" target="_blank" class="pizza-btn" title="¡Invítame a una pizza!">
+        🍕 <span class="pizza-text">Buy me a pizza</span>
+    </a>
+</div>
+
+    <div class="auth-corner" id="auth-section">
+        <button class="auth-btn" onclick="openModal()">Log In / Registro</button>
+    </div>
+
+    <div class="leaderboard-daily">
+        <div class="logo-container">
+            <img src="./templates/Logo_web.png" alt="Pokemon Pyramid Logo">
+        </div>
+        <h3>🏆 Mejores Hoy (A ver cuando te das cuenta del cambio)</h3>
+        <ol id="daily-list"><li>Cargando...</li></ol>
+    </div>
+
+    <div class="stats-panel-right">
+        <div class="stats-label">Time</div>
+        <div id="timer">00.0s</div>
+        <div class="stats-label">Lifes</div>
+        <div id="corazones">❤️❤️❤️</div>
+    </div>
+
+    <div class="main-game-container">
+        <h1>Pokemon Pyramid</h1>
+        <div id="categoria-texto">Loading challenge...</div>
+
+        <div class="pyramid">
+            <div class="row" id="fila-1"></div>
+            <div class="row" id="fila-2"></div>
+            <div class="row" id="fila-3"></div>
+            <div class="row" id="fila-4"></div>
+        </div>
+
+        <button id="btn-verificar" onclick="verificar()">CHECK ORDER</button>
+        <div id="mensaje"></div>
+    </div>
+
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <div style="margin-bottom: 20px;">
+                <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Log in</button>
+                <button class="tab-btn" id="tabReg" onclick="switchTab('reg')">Register</button>
             </div>
         </a>
         <div class="topbar-actions">
