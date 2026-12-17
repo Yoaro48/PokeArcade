@@ -1,0 +1,350 @@
+// Código compartido por todos los juegos de PokeArcade: API, sesión, toasts y confeti.
+
+// La web la sirve el propio servidor FastAPI, así que la API está en la misma dirección.
+// Eso vale tanto en http://127.0.0.1:8000 como para amigos en tu wifi (http://TU-IP:8000).
+// Si se abre el .html con doble clic (file://), se usa el servidor local por defecto.
+const API_URL = location.protocol.startsWith('http') ? location.origin : 'http://127.0.0.1:8000';
+const WS_URL = API_URL.replace(/^http/, 'ws');
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function toast(texto, tipo = '') {
+    let cont = $('toasts');
+    if (!cont) {
+        cont = document.createElement('div');
+        cont.id = 'toasts';
+        cont.className = 'toasts';
+        cont.setAttribute('aria-live', 'polite');
+        document.body.appendChild(cont);
+    }
+    const el = document.createElement('div');
+    el.className = `toast ${tipo}`;
+    el.textContent = texto;
+    cont.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+}
+
+const spriteURL = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+const artURL = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+
+// ---------- Retratos estilo Mundo Misterioso ----------
+// Retratos de PMDCollab SpriteCollab (licencia CC BY-NC 4.0: uso no comercial y con crédito).
+// Emociones disponibles en muchos Pokémon: Normal, Happy, Sad, Pain, Determined, Angry, Surprised...
+const retratoURL = (id, emocion = 'Normal') =>
+    `https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/${String(id).padStart(4, '0')}/${emocion}.png`;
+
+// Si falta la emoción se usa el retrato Normal, y si tampoco hay retrato, el sprite normal.
+function fallbackRetrato(img) {
+    const id = img.dataset.pid;
+    if (img.dataset.paso !== '1' && !img.src.endsWith('/Normal.png')) {
+        img.dataset.paso = '1';
+        img.src = retratoURL(id);
+    } else {
+        img.onerror = null;
+        img.src = spriteURL(id);
+    }
+}
+
+function retratoHTML(id, emocion = 'Normal', clase = 'retrato') {
+    return `<img class="${clase}" data-pid="${id}" src="${retratoURL(id, emocion)}" alt="" onerror="fallbackRetrato(this)">`;
+}
+
+// Cambia la emoción de un retrato ya pintado (sin parpadeo si no cambia).
+function emocionRetrato(img, emocion) {
+    if (!img) return;
+    const url = retratoURL(img.dataset.pid, emocion);
+    if (img.src === url) return;
+    img.dataset.paso = '';
+    img.onerror = () => fallbackRetrato(img);
+    img.src = url;
+}
+
+// ---------- Tu Pokémon (avatar compartido por todos los juegos) ----------
+const MAX_POKEMON = 1025;
+const Avatar = {
+    get id() {
+        let id = parseInt(localStorage.getItem('pb_avatar'));
+        if (!id) { id = 1 + Math.floor(Math.random() * MAX_POKEMON); localStorage.setItem('pb_avatar', id); }
+        return id;
+    },
+    oyentes: [],
+    onChange(fn) { this.oyentes.push(fn); },
+    set(id) {
+        localStorage.setItem('pb_avatar', id);
+        this.oyentes.forEach(fn => fn(id));
+    },
+};
+
+let listaPokedex = null;
+
+async function abrirSelectorAvatar() {
+    if (!$('avatarModal')) {
+        const div = document.createElement('div');
+        div.innerHTML = `
+        <div id="avatarModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="avatar-title">
+            <div class="modal-card wide">
+                <button class="btn icon ghost modal-close" onclick="closeModal('avatarModal')" aria-label="Cerrar">✕</button>
+                <h2 id="avatar-title">Elige tu Pokémon</h2>
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <input class="input" id="avatar-buscar" placeholder="Busca: Entei, Pikachu…" autocomplete="off">
+                    <button class="btn" type="button" onclick="elegirAvatar(1 + Math.floor(Math.random() * MAX_POKEMON))" title="Al azar">🎲</button>
+                </div>
+                <div class="avatar-grid" id="avatar-grid"></div>
+                <p class="modal-note">Retratos estilo Mundo Misterioso de <a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">PMDCollab</a>.</p>
+            </div>
+        </div>`;
+        document.body.appendChild(div.firstElementChild);
+        $('avatar-buscar').addEventListener('input', pintarGridAvatar);
+    }
+    openModal('avatarModal');
+    if (!listaPokedex) {
+        $('avatar-grid').innerHTML = '<span class="modal-note">Cargando…</span>';
+        try { listaPokedex = await api('/pokebomb/pokedex'); }
+        catch (e) { $('avatar-grid').innerHTML = '<span class="modal-note">No se pudo cargar la lista.</span>'; return; }
+    }
+    pintarGridAvatar();
+}
+
+function normalizarTexto(s) {
+    return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function pintarGridAvatar() {
+    const q = normalizarTexto($('avatar-buscar').value || '');
+    const actual = Avatar.id;
+    let lista = listaPokedex.filter(p => !q || normalizarTexto(p.name).includes(q) || String(p.id) === q);
+    if (!q) lista = [listaPokedex.find(p => p.id === actual), ...lista.filter(p => p.id !== actual)].filter(Boolean);
+    $('avatar-grid').innerHTML = lista.slice(0, 60).map(p => `
+        <button type="button" class="avatar-opcion ${p.id === actual ? 'sel' : ''}" onclick="elegirAvatar(${p.id})" title="${escapeHTML(p.name)}">
+            ${retratoHTML(p.id)}<span>${escapeHTML(p.name)}</span>
+        </button>`).join('') || '<span class="modal-note">Ningún Pokémon se llama así.</span>';
+}
+
+function elegirAvatar(id) {
+    Avatar.set(id);
+    closeModal('avatarModal');
+}
+
+// ---------- Aviso si el servidor está apagado ----------
+async function comprobarServidor() {
+    try {
+        const r = await fetch(`${API_URL}/salud`, { cache: 'no-store' });
+        if (r.ok) { $('aviso-servidor')?.remove(); return true; }
+    } catch (e) { /* apagado */ }
+    if (!$('aviso-servidor')) {
+        const div = document.createElement('div');
+        div.id = 'aviso-servidor';
+        div.className = 'aviso-servidor';
+        div.innerHTML = `⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> en la carpeta del proyecto y recarga.
+            <button class="btn" onclick="comprobarServidor().then(ok => ok && location.reload())">Reintentar</button>`;
+        document.body.prepend(div);
+    }
+    return false;
+}
+window.addEventListener('load', () => comprobarServidor());
+
+// Botón de "Invítame a una pizza" en la barra de arriba de todas las páginas.
+const PIZZA_URL = 'https://buymeacoffee.com/poketower';
+function montarPizza() {
+    const barra = document.querySelector('.topbar-actions');
+    if (!barra || barra.querySelector('.btn.pizza')) return;
+    const a = document.createElement('a');
+    a.href = PIZZA_URL; a.target = '_blank'; a.rel = 'noopener';
+    a.className = 'btn pizza'; a.title = '¡Invítame a una pizza!';
+    a.innerHTML = '<span class="pz">🍕</span> <span class="pizza-text">Invítame a una pizza</span>';
+    barra.insertBefore(a, barra.querySelector('.auth-section'));
+}
+document.addEventListener('DOMContentLoaded', montarPizza);
+
+// ---------- Sesión ----------
+const Auth = {
+    get user() { return localStorage.getItem('username'); },
+    get token() { return localStorage.getItem('token'); },
+    oyentes: [],
+    onChange(fn) { this.oyentes.push(fn); },
+    guardar(data) {
+        localStorage.setItem('username', data.username);
+        localStorage.setItem('token', data.token);
+        if (data.racha !== undefined && data.racha !== null) localStorage.setItem('racha', data.racha);
+        this.oyentes.forEach(fn => fn());
+    },
+    async salir() {
+        try { await api('/logout', { method: 'POST' }); } catch (e) { /* da igual */ }
+        localStorage.removeItem('username');
+        localStorage.removeItem('token');
+        localStorage.removeItem('racha');
+        this.oyentes.forEach(fn => fn());
+        toast('Sesión cerrada');
+    },
+};
+
+// Las sesiones de la versión anterior no tenían token: hay que volver a entrar.
+if (Auth.user && !Auth.token) localStorage.removeItem('username');
+
+async function api(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
+    const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const err = new Error(data.detail || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+    }
+    return data;
+}
+
+// ---------- Modales ----------
+let ultimoFoco = null;
+function openModal(id) {
+    ultimoFoco = document.activeElement;
+    $(id).classList.add('open');
+    const foco = $(id).querySelector('input, .btn.primary');
+    if (foco) setTimeout(() => foco.focus(), 50);
+}
+function closeModal(id) {
+    $(id).classList.remove('open');
+    if (ultimoFoco) ultimoFoco.focus?.();
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => closeModal(m.id));
+});
+document.addEventListener('click', e => {
+    if (e.target.classList?.contains('modal')) closeModal(e.target.id);
+});
+
+// ---------- Login / registro (se inyecta en cada página) ----------
+let authMode = 'login';
+
+function montarAuth() {
+    if ($('authModal')) return;
+    const div = document.createElement('div');
+    div.innerHTML = `
+    <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div class="modal-card">
+            <button class="btn icon ghost modal-close" onclick="closeModal('authModal')" aria-label="Cerrar">✕</button>
+            <h2 id="auth-title">Tu cuenta</h2>
+            <div class="tabs" role="tablist">
+                <button class="tab active" id="tabLogin" type="button" onclick="switchAuthTab('login')">Entrar</button>
+                <button class="tab" id="tabReg" type="button" onclick="switchAuthTab('reg')">Crear cuenta</button>
+            </div>
+            <form id="auth-form" novalidate>
+                <div class="field">
+                    <label for="auth-user">Usuario</label>
+                    <input type="text" id="auth-user" autocomplete="username" maxlength="20" required>
+                </div>
+                <div class="field">
+                    <label for="auth-pass">Contraseña</label>
+                    <input type="password" id="auth-pass" autocomplete="current-password" required>
+                </div>
+                <div class="form-error" id="auth-error" role="alert"></div>
+                <button class="btn primary" type="submit" id="auth-submit" style="width:100%; padding:12px;">Entrar</button>
+            </form>
+            <p class="modal-note">Una sola cuenta para todos los juegos: ranking, rachas y tu nombre en las salas.</p>
+        </div>
+    </div>`;
+    document.body.appendChild(div.firstElementChild);
+    $('auth-form').addEventListener('submit', procesarAuth);
+}
+
+function openAuth() {
+    montarAuth();
+    $('auth-error').textContent = '';
+    openModal('authModal');
+}
+
+function switchAuthTab(m) {
+    authMode = m;
+    $('tabLogin').classList.toggle('active', m === 'login');
+    $('tabReg').classList.toggle('active', m === 'reg');
+    $('auth-submit').textContent = m === 'login' ? 'Entrar' : 'Crear cuenta';
+    $('auth-pass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    $('auth-error').textContent = '';
+}
+
+async function procesarAuth(e) {
+    e.preventDefault();
+    const u = $('auth-user').value.trim();
+    const p = $('auth-pass').value;
+    const err = $('auth-error');
+    err.textContent = '';
+    if (!u || !p) { err.textContent = 'Rellena usuario y contraseña.'; return; }
+    if (authMode === 'reg') {
+        if (!/^[A-Za-z0-9_]{3,20}$/.test(u)) { err.textContent = 'El usuario debe tener 3-20 letras, números o _.'; return; }
+        if (p.length < 6) { err.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+    }
+    const btn = $('auth-submit');
+    btn.disabled = true;
+    try {
+        const data = await api(authMode === 'login' ? '/login' : '/register', {
+            method: 'POST',
+            body: JSON.stringify({ username: u, password: p }),
+        });
+        if (data.status === 'success') {
+            closeModal('authModal');
+            $('auth-form').reset();
+            Auth.guardar(data);
+            toast(authMode === 'login' ? `👋 ¡Hola de nuevo, ${data.username}!` : `🎉 Cuenta creada. ¡Bienvenido, ${data.username}!`);
+        } else {
+            err.textContent = data.message || 'No se pudo completar.';
+        }
+    } catch (e2) {
+        err.textContent = 'Error de conexión con el servidor.';
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// Pinta "Entrar" o "Hola, X · Salir" en el contenedor indicado y lo mantiene al día.
+function pintarAuth(contenedor) {
+    const pintar = () => {
+        const avatar = `<button class="avatar-mini" onclick="abrirSelectorAvatar()" title="Cambiar tu Pokémon" aria-label="Cambiar tu Pokémon">${retratoHTML(Avatar.id)}</button>`;
+        if (!Auth.user) {
+            contenedor.innerHTML = `${avatar}<button class="btn primary" onclick="openAuth()">Entrar</button>`;
+        } else {
+            contenedor.innerHTML = `${avatar}
+                <span class="user-name">Hola, <b>${escapeHTML(Auth.user)}</b></span>
+                <button class="btn ghost" onclick="Auth.salir()">Salir</button>`;
+        }
+    };
+    pintar();
+    Auth.onChange(pintar);
+    Avatar.onChange(pintar);
+}
+
+// ---------- Confeti (sin librerías) ----------
+function lanzarConfeti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let canvas = $('confetti');
+    if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.id = 'confetti';
+        document.body.appendChild(canvas);
+    }
+    const ctx = canvas.getContext('2d');
+    canvas.width = innerWidth; canvas.height = innerHeight;
+    const colores = ['#e63946', '#ffcb05', '#a8dadc', '#2ecc71', '#f1faee', '#3d7dca'];
+    const piezas = Array.from({ length: 160 }, () => ({
+        x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight / 3,
+        vx: (Math.random() - 0.5) * 14, vy: Math.random() * -14 - 4,
+        r: Math.random() * 6 + 4, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+        c: colores[Math.floor(Math.random() * colores.length)],
+    }));
+    const inicio = performance.now();
+    (function frame(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        piezas.forEach(p => {
+            p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+            ctx.restore();
+        });
+        if (t - inicio < 3500) requestAnimationFrame(frame);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    })(inicio);
+}

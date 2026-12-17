@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreo · PokeArcade</title>
+    <meta name="description" content="Adivina el Pokémon secreto del día por pistas: tipos, fase evolutiva, grupo huevo, hábitat, altura y peso. Cada día, una región.">
+    <meta name="theme-color" content="#0d0b2b">
+    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/common.css?v=12">
+    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        main { max-width: 1180px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
+        .cabecera { text-align: center; margin-bottom: 18px; }
+        .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
+        /* Cartel grande de la región del día */
+        .modo-tabs { max-width: 380px; margin: 14px auto 0; }
+        .modo-tabs a.tab { text-decoration: none; text-align: center; }
+        .region.maestro { --r1: #b8860b; --r2: #7b2cbf; }
+        .region.maestro .nombre-region { font-size: clamp(2rem, 7vw, 3.3rem); }
+        .region {
+            position: relative; overflow: hidden; margin: 18px auto 0; max-width: 640px; padding: 18px 24px 20px;
+            border-radius: 22px; text-align: center;
+            background: linear-gradient(135deg, var(--r1, #00b4d8), var(--r2, #6c5ce7));
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+        }
+        .region::before {   /* brillo diagonal */
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 45%, transparent 60%);
+        }
+        .region .etiqueta-region { font-size: 0.78rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; opacity: 0.85; }
+        .region .nombre-region {
+            font-family: var(--font-display); font-weight: 700; line-height: 1; margin: 4px 0 6px;
+            font-size: clamp(2.6rem, 10vw, 4.4rem); letter-spacing: 1px; text-shadow: 0 4px 0 rgba(0,0,0,0.25);
+        }
+        .region .gen { display: inline-block; background: rgba(0,0,0,0.25); border-radius: 999px; padding: 4px 14px; font-size: 0.85rem; font-weight: 700; }
+        .region .iniciales { position: absolute; bottom: -6px; display: flex; gap: 0; opacity: 0.9; pointer-events: none; }
+        .region .iniciales.izq { left: 6px; } .region .iniciales.der { right: 6px; }
+        .region .iniciales img { width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
+        @media (max-width: 560px) { .region .iniciales img { width: 44px; height: 44px; } .region .iniciales.der { display: none; } }
+
+        /* Buscador */
+        .buscador { position: relative; max-width: 520px; margin: 0 auto 10px; display: flex; gap: 8px; }
+        .buscador .input { font-size: 1.05rem; padding: 14px 16px; }
+        .sugerencias {
+            position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; list-style: none; margin: 0; padding: 6px;
+            background: #1b1850; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+            max-height: 340px; overflow-y: auto;
+        }
+        .sugerencias li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+        .sugerencias li img { width: 40px; height: 40px; image-rendering: pixelated; }
+        .sugerencias li.activa, .sugerencias li:hover { background: rgba(255, 255, 255, 0.1); }
+        .barra-info { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+
+        /* Tabla de intentos */
+        .tabla-wrap { overflow-x: auto; padding-bottom: 6px; }
+        .tabla { display: grid; gap: 6px; min-width: max-content; margin: 0 auto; width: fit-content; }
+        .fila { display: grid; grid-template-columns: repeat(var(--cols), 96px); gap: 6px; }
+        .cab { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: 0.5px;
+               padding-bottom: 4px; border-bottom: 2px solid rgba(255,255,255,0.12); align-self: end; }
+        .celda {
+            height: 96px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; font-weight: 700; font-size: 0.82rem; line-height: 1.2; padding: 6px; position: relative;
+            border: 2px solid rgba(255,255,255,0.15); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18);
+            animation: voltear 0.5s ease both; animation-delay: calc(var(--i) * 0.12s);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+        }
+        .celda.ok { background: linear-gradient(160deg, #2ecc71, #1e9e57); border-color: #6ff0a3; }
+        .celda.parcial { background: linear-gradient(160deg, #f9b233, #e08e0b); border-color: #ffd27a; }
+        .celda.no { background: linear-gradient(160deg, #c0392b, #8e2a20); border-color: #e57368; }
+        .celda .flecha { font-size: 1.5rem; line-height: 1; margin-top: 2px; }
+        .celda.poke { background: rgba(255,255,255,0.06); padding: 4px; }
+        .celda.poke .marco-retrato { width: 62px; height: 62px; border-width: 2px; }
+        .celda.poke span { font-size: 0.72rem; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @keyframes voltear { from { transform: rotateX(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+        .vacio { text-align: center; color: var(--muted); padding: 30px 10px; }
+
+        .leyenda { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin: 16px 0 0; }
+        .leyenda i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; }
+
+        /* Pistas y victoria */
+        .pistas { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; }
+        .pista-texto { text-align: center; color: var(--yellow); font-weight: 600; margin-bottom: 12px; min-height: 1em; }
+        .silueta { width: 120px; height: 120px; filter: brightness(0) drop-shadow(0 0 10px rgba(0,180,216,0.8)); display: block; margin: 0 auto 12px; }
+        .victoria { max-width: 560px; margin: 0 auto 22px; text-align: center; padding: 24px; }
+        .victoria .fotos { display: flex; justify-content: center; align-items: end; gap: 14px; }
+        .victoria .fotos .marco-retrato { width: 96px; height: 96px; }
+        .victoria .fotos img.art { width: 150px; filter: drop-shadow(0 12px 20px rgba(0,0,0,0.5)); }
+        .victoria h2 { font-size: 1.7rem; margin: 12px 0 4px; }
+        .victoria .stats { display: flex; justify-content: center; gap: 22px; margin: 16px 0; }
+        .victoria .stats b { display: block; font-family: var(--font-display); font-size: 1.6rem; }
+        .victoria .stats span { font-size: 0.72rem; color: var(--muted); }
+        .muted { color: var(--muted); }
+        @media (max-width: 600px) {
+            .fila { grid-template-columns: repeat(var(--cols), 78px); }
+            .celda { height: 78px; font-size: 0.72rem; }
+            .celda.poke .marco-retrato { width: 48px; height: 48px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./templates/Logo_web.png" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub" id="reto-num">Rastreo · reto diario</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji">🕵️</span> Rastreo</h1>
+            <p class="sub">Adivina el Pokémon secreto del día siguiendo las pistas.</p>
+            <div class="tabs modo-tabs" role="tablist">
+                <a class="tab" id="tab-region" href="./rastreo.html">🗺️ Región del día</a>
+                <a class="tab" id="tab-maestro" href="./rastreo.html?modo=maestro">👑 Maestro</a>
+            </div>
+            <div class="region" id="region"><div class="etiqueta-region">Región de hoy</div><div class="nombre-region">…</div></div>
+        </section>
+
+        <section id="zona-juego">
+            <form class="buscador" onsubmit="event.preventDefault(); enviarSeleccion()">
+                <input class="input" id="buscar" placeholder="Escribe un Pokémon…" autocomplete="off" aria-label="Pokémon" disabled>
+                <button class="btn primary" type="submit" id="btn-probar" disabled>Probar</button>
+                <ul class="sugerencias hidden" id="sugerencias" role="listbox"></ul>
+            </form>
+            <div class="barra-info">
+                <span class="chip" id="chip-intentos">0 intentos</span>
+                <span class="chip" id="chip-quedan">— posibles</span>
+            </div>
+            <div class="pista-texto" id="pista-texto"></div>
+            <img class="silueta hidden" id="silueta" alt="Silueta del Pokémon secreto">
+            <div class="pistas">
+                <button class="btn hidden" id="btn-pista1" onclick="pedirPista(1)">💡 Pista: inicial</button>
+                <button class="btn hidden" id="btn-pista2" onclick="pedirPista(2)">👤 Pista: silueta</button>
+                <button class="btn ghost hidden" id="btn-rendirse" onclick="rendirse()">🏳️ Rendirse</button>
+            </div>
+        </section>
+
+        <section class="panel victoria hidden" id="victoria"></section>
+
+        <div class="tabla-wrap"><div class="tabla" id="tabla"></div></div>
+        <div class="vacio" id="vacio">Prueba con cualquier Pokémon de la región para empezar a rastrear.</div>
+
+        <div class="leyenda">
+            <span><i style="background:#2ecc71"></i>Coincide</span>
+            <span><i style="background:#f9b233"></i>Parecido (tipo cambiado de sitio, algún grupo huevo, número cercano)</span>
+            <span><i style="background:#c0392b"></i>No coincide</span>
+            <span>↑ ↓ el valor correcto es mayor o menor</span>
+        </div>
+    </main>
+
+    <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
+        <div class="modal-card wide">
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <h2 id="ayuda-titulo">Cómo se juega</h2>
+            <ul class="steps">
+                <li><span class="ico">🗺️</span><span>Cada día toca <b>una región</b> (Kanto, Johto, Hoenn… hasta Paldea, por turnos) y un <b>Pokémon secreto</b> de esa región.</span></li>
+                <li><span class="ico">🔎</span><span>Escribe cualquier Pokémon de la región. Cada columna se pone <b>verde</b> si coincide, <b>naranja</b> si se parece y <b>roja</b> si no.</span></li>
+                <li><span class="ico">↕️</span><span>En altura, peso y stats la flecha te dice si el secreto es <b>mayor o menor</b>.</span></li>
+                <li><span class="ico">👑</span><span><b>Modo Maestro</b>: otro reto diario, pero el Pokémon puede ser de <b>cualquier generación</b>. Se añade la columna Generación (con flechas) y no hay hábitat.</span></li>
+                <li><span class="ico">✏️</span><span>Se perdona <b>una letra</b> mal escrita si no hay dudas de qué Pokémon es.</span></li>
+                <li><span class="ico">💡</span><span>Si te atascas: a los 5 intentos puedes ver la inicial, y a los 8 la silueta.</span></li>
+                <li><span class="ico">🌿</span><span>El hábitat solo existe en los datos de Kanto, Johto y Hoenn; en el resto de regiones no sale esa columna.</span></li>
+            </ul>
+            <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A rastrear!</button>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a> · Retratos de <a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">PMDCollab</a> (CC BY-NC)<br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        let reto = null;            // /rastreo/hoy
+        let partida = null;         // { fecha, intentos: [respuesta], resuelto, rendido, pista1, pista2 }
+        let opcionesFiltradas = [];
+        let sugActiva = 0;
+        let enviando = false;
+
+        // Dos retos al día: el de la región (por turnos) y el Maestro (cualquiera de los 1025 Pokémon).
+        const MODO = new URLSearchParams(location.search).get('modo') === 'maestro' ? 'maestro' : 'region';
+        const CLAVE_PARTIDA = MODO === 'maestro' ? 'rastreo_maestro_partida' : 'rastreo_partida';
+        const CLAVE_STATS = MODO === 'maestro' ? 'rastreo_maestro_stats' : 'rastreo_stats';
+        const NOMBRE_JUEGO = MODO === 'maestro' ? 'Rastreo Maestro' : 'Rastreo';
+        const guardar = () => localStorage.setItem(CLAVE_PARTIDA, JSON.stringify(partida));
+
+        // Colores e iniciales de cada región para el cartel.
+        const REGION_ESTILO = {
+            1: ['#e63946', '#ff9f1c', [1, 4, 7]], 2: ['#c9a227', '#8d99ae', [152, 155, 158]],
+            3: ['#06d6a0', '#118ab2', [252, 255, 258]], 4: ['#4361ee', '#b5179e', [387, 390, 393]],
+            5: ['#2b2d42', '#8d99ae', [495, 498, 501]], 6: ['#3a86ff', '#ff006e', [650, 653, 656]],
+            7: ['#ff9f1c', '#2ec4b6', [722, 725, 728]], 8: ['#7209b7', '#e63946', [810, 813, 816]],
+            9: ['#ff5d8f', '#7b2cbf', [906, 909, 912]],
+        };
+        function pintarRegion() {
+            const r = $('region');
+            if (MODO === 'maestro') {
+                r.classList.add('maestro');
+                r.innerHTML = `
+                    <div class="iniciales izq">${[150, 249].map(i => `<img src="${spriteURL(i)}" alt="">`).join('')}</div>
+                    <div class="iniciales der"><img src="${spriteURL(493)}" alt=""></div>
+                    <div class="etiqueta-region">👑 Modo Maestro</div>
+                    <div class="nombre-region">Todas las regiones</div>
+                    <span class="gen">De Kanto a Paldea · ${reto.opciones.length} Pokémon</span>`;
+                return;
+            }
+            const [c1, c2, ini] = REGION_ESTILO[reto.gen] || REGION_ESTILO[1];
+            r.style.setProperty('--r1', c1); r.style.setProperty('--r2', c2);
+            r.innerHTML = `
+                <div class="iniciales izq">${ini.slice(0, 2).map(i => `<img src="${spriteURL(i)}" alt="">`).join('')}</div>
+                <div class="iniciales der"><img src="${spriteURL(ini[2])}" alt=""></div>
+                <div class="etiqueta-region">🗺️ Región de hoy</div>
+                <div class="nombre-region">${reto.region}</div>
+                <span class="gen">${reto.gen}ª generación · ${reto.opciones.length} Pokémon</span>`;
+        }
+
+        async function iniciar() {
+            pintarAuth($('auth-section'));
+            try {
+                reto = await api(`/rastreo/hoy?modo=${MODO}`);
+            } catch (e) {
+                $('region').innerHTML = '<span>No se pudo cargar el reto</span>';
+                return;
+            }
+            $('reto-num').textContent = `${NOMBRE_JUEGO} #${reto.numero}`;
+            $(MODO === 'maestro' ? 'tab-maestro' : 'tab-region').classList.add('active');
+            if (MODO === 'maestro') $('vacio').textContent = 'Prueba con cualquier Pokémon de cualquier generación para empezar a rastrear.';
+            pintarRegion();
+            partida = JSON.parse(localStorage.getItem(CLAVE_PARTIDA) || 'null');
+            if (!partida || partida.fecha !== reto.fecha) {
+                partida = { fecha: reto.fecha, intentos: [], resuelto: false, rendido: false };
+                guardar();
+                if (!localStorage.getItem('rastreo_visto')) { localStorage.setItem('rastreo_visto', '1'); openModal('ayudaModal'); }
+            }
+            $('buscar').disabled = $('btn-probar').disabled = false;
+            pintarTabla(false);
+            actualizarControles();
+            if (partida.pista1) mostrarPista1(partida.pista1);
+            if (partida.pista2) mostrarSilueta(partida.pista2);
+            if (partida.resuelto || partida.rendido) mostrarFinal(false);
+            else $('buscar').focus({ preventScroll: true });
+        }
+
+        // ---------- Buscador con autocompletado ----------
+        function usados() { return new Set(partida.intentos.map(i => i.pokemon.id)); }
+        function filtrar() {
+            const q = normalizarTexto($('buscar').value);
+            const ya = usados();
+            if (!q) { opcionesFiltradas = []; return; }
+            const empieza = [], contiene = [];
+            for (const p of reto.opciones) {
+                if (ya.has(p.id)) continue;
+                const n = normalizarTexto(p.name);
+                if (n.startsWith(q)) empieza.push(p); else if (n.includes(q)) contiene.push(p);
+            }
+            opcionesFiltradas = [...empieza, ...contiene].slice(0, 8);
+        }
+        function pintarSugerencias() {
+            const ul = $('sugerencias');
+            ul.classList.toggle('hidden', !opcionesFiltradas.length);
+            ul.innerHTML = opcionesFiltradas.map((p, i) => `
+                <li role="option" class="${i === sugActiva ? 'activa' : ''}" onmousedown="event.preventDefault(); probar(${p.id})">
+                    <img src="${spriteURL(p.id)}" alt="" loading="lazy">${escapeHTML(p.name)}
+                </li>`).join('');
+        }
+        $('buscar').addEventListener('input', () => { sugActiva = 0; filtrar(); pintarSugerencias(); });
+        $('buscar').addEventListener('blur', () => setTimeout(() => $('sugerencias').classList.add('hidden'), 100));
+        $('buscar').addEventListener('keydown', e => {
+            if (!opcionesFiltradas.length) return;
+            if (e.key === 'ArrowDown') { sugActiva = (sugActiva + 1) % opcionesFiltradas.length; pintarSugerencias(); e.preventDefault(); }
+            if (e.key === 'ArrowUp') { sugActiva = (sugActiva - 1 + opcionesFiltradas.length) % opcionesFiltradas.length; pintarSugerencias(); e.preventDefault(); }
+            if (e.key === 'Escape') $('sugerencias').classList.add('hidden');
+        });
+
+        function enviarSeleccion() {
+            if (opcionesFiltradas.length) return probar(opcionesFiltradas[sugActiva].id);
+            const texto = $('buscar').value.trim();
+            if (texto) probar(null, texto);
+        }
+
+        async function probar(id, texto) {
+            if (enviando || partida.resuelto || partida.rendido) return;
+            const nombre = id ? reto.opciones.find(p => p.id === id).name : texto;
+            if (id && usados().has(id)) { toast('Ya lo has probado'); return; }
+            enviando = true;
+            try {
+                const r = await api('/rastreo/intento', { method: 'POST', body: JSON.stringify({ nombre, fecha: partida.fecha, modo: MODO }) });
+                if (usados().has(r.pokemon.id)) { toast('Ya lo has probado'); return; }
+                if (r.corregido) toast(`✏️ Autocorregido a ${r.pokemon.name}`);
+                partida.intentos.push(r);
+                if (r.acierto) partida.resuelto = true;
+                guardar();
+                $('buscar').value = ''; opcionesFiltradas = []; pintarSugerencias();
+                pintarTabla(true);
+                actualizarControles();
+                if (r.acierto) { anotarEstadistica(true); setTimeout(() => mostrarFinal(true), 300 + reto.columnas.length * 120); }
+            } catch (e) {
+                if (e.status === 409) { toast('El reto ha cambiado, recargando…'); setTimeout(() => location.reload(), 1200); }
+                else toast(e.message, 'error');
+            } finally { enviando = false; }
+        }
+
+        // ---------- Tabla ----------
+        function pintarTabla(animarPrimera) {
+            const cols = reto.columnas;
+            const tabla = $('tabla');
+            tabla.style.setProperty('--cols', cols.length + 1);
+            $('vacio').classList.toggle('hidden', partida.intentos.length > 0);
+            if (!partida.intentos.length) { tabla.innerHTML = ''; return; }
+            const cab = `<div class="fila"><div class="cab">Pokémon</div>${cols.map(c => `<div class="cab">${c.nombre}</div>`).join('')}</div>`;
+            const filas = [...partida.intentos].reverse().map((r, idx) => {
+                const animar = animarPrimera && idx === 0;
+                const est = i => animar ? `--i:${i}` : 'animation:none';
+                const celdas = cols.map((c, i) => {
+                    const v = r.celdas[c.id];
+                    const flecha = v.flecha ? `<span class="flecha">${v.flecha === 'up' ? '↑' : '↓'}</span>` : '';
+                    return `<div class="celda ${v.estado}" style="${est(i + 1)}">${escapeHTML(v.valor)}${flecha}</div>`;
+                }).join('');
+                return `<div class="fila">
+                    <div class="celda poke" style="${est(0)}"><div class="marco-retrato">${retratoHTML(r.pokemon.id, r.acierto ? 'Joyous' : 'Normal')}</div><span>${escapeHTML(r.pokemon.name)}</span></div>
+                    ${celdas}</div>`;
+            }).join('');
+            tabla.innerHTML = cab + filas;
+        }
+
+        function actualizarControles() {
+            const n = partida.intentos.length;
+            $('chip-intentos').textContent = `${n} ${n === 1 ? 'intento' : 'intentos'}`;
+            $('chip-quedan').textContent = MODO === 'maestro' ? `${reto.opciones.length} Pokémon posibles` : `${reto.opciones.length} Pokémon en ${reto.region}`;
+            const acabado = partida.resuelto || partida.rendido;
+            $('btn-pista1').classList.toggle('hidden', acabado || n < 5 || !!partida.pista1);
+            $('btn-pista2').classList.toggle('hidden', acabado || n < 8 || !!partida.pista2);
+            $('btn-rendirse').classList.toggle('hidden', acabado || n < 3);
+            $('zona-juego').querySelector('.buscador').classList.toggle('hidden', acabado);
+        }
+
+        // ---------- Pistas ----------
+        async function pedirPista(nivel) {
+            try {
+                const r = await api(`/rastreo/pista?nivel=${nivel}&fecha=${partida.fecha}&modo=${MODO}`);
+                if (nivel === 1) { partida.pista1 = r.texto; mostrarPista1(r.texto); }
+                else { partida.pista2 = r.silueta; mostrarSilueta(r.silueta); }
+                guardar(); actualizarControles();
+            } catch (e) { toast(e.message, 'error'); }
+        }
+        const mostrarPista1 = t => { $('pista-texto').textContent = `💡 ${t}`; };
+        function mostrarSilueta(id) {
+            if (partida.resuelto || partida.rendido) return;
+            $('silueta').src = artURL(id); $('silueta').classList.remove('hidden');
+        }
+
+        async function rendirse() {
+            if (!confirm('¿Seguro? Se acaba el reto de hoy y verás la solución.')) return;
+            try {
+                partida.solucion = await api(`/rastreo/solucion?fecha=${partida.fecha}&modo=${MODO}`);
+                partida.rendido = true; guardar();
+                anotarEstadistica(false);
+                actualizarControles(); mostrarFinal(true);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        // ---------- Final y estadísticas ----------
+        function anotarEstadistica(ganada) {
+            const s = JSON.parse(localStorage.getItem(CLAVE_STATS) || '{"jugadas":0,"ganadas":0,"racha":0,"mejor":0,"ultima":null}');
+            if (s.ultima === partida.fecha) return;
+            const ayer = new Date(Date.parse(partida.fecha) - 864e5).toISOString().slice(0, 10);
+            s.jugadas++;
+            if (ganada) { s.ganadas++; s.racha = s.ultima === ayer ? s.racha + 1 : 1; s.mejor = Math.max(s.mejor, s.racha); }
+            else s.racha = 0;
+            s.ultima = partida.fecha;
+            localStorage.setItem(CLAVE_STATS, JSON.stringify(s));
+        }
+
+        function textoCompartir() {
+            const emo = { ok: '🟩', parcial: '🟨', no: '🟥' };
+            const filas = partida.intentos.map(r => reto.columnas.map(c => emo[r.celdas[c.id].estado]).join('')).join('\n');
+            const res = partida.resuelto ? `${partida.intentos.length} intentos` : 'me rendí';
+            return `🕵️ ${NOMBRE_JUEGO} #${reto.numero} · ${reto.region} · ${res}\n${filas}\n${location.origin}/rastreo.html${MODO === 'maestro' ? '?modo=maestro' : ''}`;
+        }
+        async function compartir() {
+            const t = textoCompartir();
+            try {
+                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: t });
+                else { await navigator.clipboard.writeText(t); toast('📋 Resultado copiado'); }
+            } catch (e) { /* cancelado */ }
+        }
+
+        function mostrarFinal(celebrar) {
+            const sol = partida.resuelto ? partida.intentos[partida.intentos.length - 1].pokemon : partida.solucion;
+            const s = JSON.parse(localStorage.getItem(CLAVE_STATS) || '{}');
+            $('pista-texto').textContent = ''; $('silueta').classList.add('hidden');
+            const v = $('victoria');
+            v.classList.remove('hidden');
+            v.innerHTML = `
+                <div class="fotos">
+                    <div class="marco-retrato">${retratoHTML(sol.id, partida.resuelto ? 'Joyous' : 'Sad')}</div>
+                    <img class="art" src="${artURL(sol.id)}" alt="${escapeHTML(sol.name)}">
+                </div>
+                <h2 style="font-family:var(--font-display)">${partida.resuelto ? '¡Rastreado!' : 'Era…'} ${escapeHTML(sol.name)}</h2>
+                <div class="muted">${partida.resuelto ? `Lo has encontrado en <b>${partida.intentos.length}</b> intentos.` : 'Mañana lo pillas.'}</div>
+                <div class="stats">
+                    <div><b>${s.jugadas || 0}</b><span>Jugadas</span></div>
+                    <div><b>${s.jugadas ? Math.round(100 * s.ganadas / s.jugadas) : 0}%</b><span>Ganadas</span></div>
+                    <div><b>${s.racha || 0}</b><span>Racha</span></div>
+                    <div><b>${s.mejor || 0}</b><span>Mejor racha</span></div>
+                </div>
+                <button class="btn primary big" onclick="compartir()">📤 Compartir</button>
+                <p class="muted" style="margin:16px 0 0">${MODO === 'maestro' ? 'Mañana, otro reto Maestro' : `Mañana toca <b>${reto.manana}</b>`} · nuevo reto en <b id="cuenta">--:--:--</b></p>`;
+            cuentaAtras();
+            if (celebrar && partida.resuelto) lanzarConfeti();
+            if (celebrar) v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        function cuentaAtras() {
+            const el = $('cuenta'); if (!el) return;
+            const resto = Math.max(0, reto.siguiente_en * 1000 - Date.now());
+            const h = String(Math.floor(resto / 36e5)).padStart(2, '0'), m = String(Math.floor(resto / 6e4) % 60).padStart(2, '0'), s = String(Math.floor(resto / 1e3) % 60).padStart(2, '0');
+            el.textContent = `${h}:${m}:${s}`;
+            if (resto <= 0) { location.reload(); return; }
+            setTimeout(cuentaAtras, 1000);
+        }
+
+        iniciar();
+    </script>
+</body>
+</html>

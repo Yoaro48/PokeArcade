@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokeBomb · PokeArcade</title>
+    <meta name="description" content="La bomba pasa de mano en mano: escribe un Pokémon con la sílaba antes de que explote. Juega solo o con amigos.">
+    <meta name="theme-color" content="#1e1e51">
+    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/common.css?v=12">
+    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        main { max-width: 1100px; margin: 0 auto; padding: 24px clamp(12px, 3vw, 28px) 60px; }
+        .pantalla { display: none; }
+        .pantalla.activa { display: block; animation: fadeIn 0.25s ease; }
+        h1.titulo { text-align: center; }
+        /* Récords mundiales */
+        .records { margin-top: 18px; }
+        .records .tabs { flex-wrap: wrap; border-radius: 14px; }
+        .ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+        .ranking li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: rgba(0,0,0,0.2); font-size: 0.9rem; }
+        .ranking li .pos { width: 28px; text-align: center; font-weight: 800; font-family: var(--font-display); }
+        .ranking li .n { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ranking li .pts { font-family: var(--font-display); font-weight: 700; color: var(--yellow); }
+        .ranking li.yo { outline: 2px solid var(--yellow); }
+        .ranking li.vacio { justify-content: center; color: var(--muted); }
+        .ranking .lista-retrato { width: 34px; height: 34px; }
+        .dif-solo { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+        .dif-solo .tabs { margin: 0; min-width: 280px; }
+        .temas { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tema {
+            border: 1.5px solid var(--border); background: rgba(0,0,0,0.2); color: var(--muted); cursor: pointer;
+            padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; font-family: inherit;
+        }
+        .tema.on { background: rgba(76, 201, 240, 0.15); border-color: rgba(76, 201, 240, 0.6); color: var(--text); }
+        .hud-bomba { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .record-box { margin: 16px auto 0; max-width: 420px; padding: 14px; border-radius: 14px; background: rgba(255,203,5,0.1); border: 1px solid rgba(255,203,5,0.35); }
+        .record-box b.grande { font-family: var(--font-display); font-size: 1.6rem; color: var(--yellow); }
+        .subtitulo { text-align: center; color: var(--cyan); margin: 6px 0 26px; }
+        .muted { color: var(--muted); }
+        .center { text-align: center; }
+
+        /* ---------- Inicio ---------- */
+        .inicio-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+        .perfil { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+        .avatar-wrap { position: relative; }
+        .avatar-btn {
+            width: 120px; height: 120px; cursor: pointer; padding: 0; display: block;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .avatar-btn #avatar-retrato { display: block; width: 100%; height: 100%; }
+        .avatar-btn:hover { transform: rotate(-4deg) scale(1.05); border-color: var(--yellow); }
+        .avatar-wrap .reroll {
+            position: absolute; bottom: -8px; right: -10px; background: var(--accent); border-radius: 50%; border: 2px solid var(--bg-2);
+            width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; cursor: pointer;
+        }
+        .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .modo {
+            text-align: left; cursor: pointer; border: 2px solid var(--border); color: var(--text);
+            display: flex; flex-direction: column; gap: 8px; transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .modo:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.3); }
+        .modo.sel { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(255, 203, 5, 0.15); }
+        .modo .emoji { font-size: 2.2rem; }
+        .modo h3 { font-family: var(--font-display); margin: 0; font-size: 1.3rem; }
+        .modo p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+        .acciones-inicio { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+        .unirse { display: flex; gap: 8px; margin-left: auto; }
+        .unirse .input { width: 120px; text-transform: uppercase; letter-spacing: 4px; text-align: center; font-weight: 700; }
+        details.reglas { margin-top: 18px; }
+        details.reglas summary { cursor: pointer; font-weight: 600; color: var(--cyan); }
+        details.reglas p, details.reglas li { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+        /* ---------- Sala ---------- */
+        .sala-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+        .codigo { font-family: var(--font-display); font-size: 2.4rem; letter-spacing: 8px; color: var(--yellow); line-height: 1; }
+        .lista-jugadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+        .jug {
+            display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px;
+            background: rgba(0,0,0,0.2); border-radius: 14px; border: 1px solid var(--border); position: relative;
+        }
+        .mini-retrato { width: 72px; height: 72px; }
+        .lista-retrato { width: 40px; height: 40px; flex-shrink: 0; border-width: 2px !important; border-radius: 8px !important; }
+        .lista-retrato img.retrato, .mini-retrato img.retrato, .ganador img.retrato { width: 100% !important; height: 100% !important; }
+        .fin-card .ganador { width: 140px; height: 140px; margin: 0 auto 12px; }
+        .jug .n { font-weight: 700; font-size: 0.9rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .jug .tag { font-size: 0.68rem; color: var(--yellow); font-weight: 700; }
+        .jug.off { opacity: 0.45; }
+        .ajustes { display: flex; gap: 16px; flex-wrap: wrap; margin: 18px 0; align-items: center; }
+        .ajustes .tabs { margin: 0; min-width: 260px; }
+
+        /* ---------- Arena de la bomba ---------- */
+        .arena-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+        .arena {
+            position: relative; width: min(92vw, 540px); aspect-ratio: 1; margin: 0 auto;
+        }
+        .asiento {
+            position: absolute; width: 96px; transform: translate(-50%, -50%);
+            display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+            transition: opacity 0.3s ease;
+        }
+        .asiento .av {
+            width: 64px; height: 64px;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .asiento .nombre { font-size: 0.78rem; font-weight: 700; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .asiento .vidas { font-size: 0.75rem; letter-spacing: 1px; min-height: 1em; }
+        .asiento .escribe {
+            font-size: 0.8rem; font-weight: 700; color: var(--cyan); min-height: 1.1em; max-width: 120px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase;
+        }
+        .asiento .escribe mark { background: var(--yellow); color: var(--card-text); border-radius: 3px; padding: 0 1px; }
+        .asiento.portador .av { border-color: var(--yellow); transform: scale(1.15); box-shadow: 0 0 0 6px rgba(255,203,5,0.2), 0 0 24px rgba(255,203,5,0.5); }
+        .asiento.muerto { opacity: 0.35; }
+        .asiento.muerto .av img { filter: grayscale(1); }
+        .asiento.boom .av { animation: sacudida 0.5s ease; border-color: var(--accent); }
+        .asiento.yo .nombre { color: var(--yellow); }
+        .asiento .flotante {
+            position: absolute; top: -18px; font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+            animation: subir 1.6s ease forwards; pointer-events: none;
+        }
+        .flotante.ok { color: var(--green); }
+        .flotante.mal { color: var(--accent-2); }
+        @keyframes subir { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
+        @keyframes sacudida { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+
+        .centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+        .flecha {
+            position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-origin: 0 0;
+            transition: transform 0.35s cubic-bezier(.3,1.6,.5,1);
+        }
+        .flecha::after {
+            content: ''; position: absolute; left: 70px; top: -10px;
+            border-left: 22px solid var(--yellow); border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+            filter: drop-shadow(0 0 6px rgba(255, 203, 5, 0.6));
+        }
+        /* La bomba es un Voltorb (dibujado con CSS): mitad roja, mitad blanca y ojos de malas pulgas */
+        .bomba {
+            width: clamp(120px, 28vw, 150px); height: clamp(120px, 28vw, 150px); border-radius: 50%;
+            background:
+                radial-gradient(circle at 32% 22%, rgba(255,255,255,0.75) 0 6%, rgba(255,255,255,0) 14%),
+                linear-gradient(#e8383d 0 48.5%, #2a1a1a 48.5% 51.5%, #f3f1ee 51.5%);
+            box-shadow: inset -10px -12px 0 rgba(0,0,0,0.18), inset 6px 6px 14px rgba(255,255,255,0.25),
+                        0 0 0 3px #2a1a1a, 0 12px 30px rgba(0,0,0,0.5), 0 0 26px 4px rgba(255, 220, 60, 0.35);
+            position: relative;
+            animation: latido 0.9s ease-in-out infinite, chispazo 1.4s steps(2) infinite;
+        }
+        .bomba::before, .bomba::after {   /* ojos */
+            content: ''; position: absolute; top: 25%; width: 24%; height: 17%;
+            background: radial-gradient(circle at 50% 62%, #1a1a1a 0 34%, #fff 36%);
+            border: 3px solid #2a1a1a; border-top-width: 7px; border-radius: 0 0 50% 50%;
+        }
+        .bomba::before { left: 19%; transform: rotate(14deg); }
+        .bomba::after { right: 19%; transform: rotate(-14deg); }
+        .bomba .silaba {
+            position: absolute; left: 0; right: 0; top: 54%; text-align: center;
+            font-family: var(--font-display); font-size: clamp(1.6rem, 5.5vw, 2.1rem); font-weight: 700; line-height: 1;
+            color: #2a1a1a; text-transform: uppercase; letter-spacing: 2px;
+        }
+        @keyframes chispazo {
+            0% { filter: none; }
+            50% { filter: drop-shadow(0 0 10px rgba(255, 230, 80, 0.9)) brightness(1.08); }
+        }
+        .bomba.explota { animation: explota 0.6s ease; }
+        @keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes explota { 0% { transform: scale(1); } 30% { transform: scale(1.5); filter: brightness(3); } 100% { transform: scale(1); } }
+        .flash { position: fixed; inset: 0; background: rgba(255, 120, 60, 0.35); pointer-events: none; z-index: 120; animation: fadeOut 0.5s ease forwards; }
+        @keyframes fadeOut { to { opacity: 0; } }
+
+        .entrada { max-width: 540px; margin: 18px auto 0; display: flex; flex-direction: column; gap: 8px; }
+        .entrada .input { font-size: 1.3rem; text-align: center; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+        .entrada .input:disabled { opacity: 0.5; }
+        .entrada .input.mal { animation: sacudida 0.4s ease; border-color: var(--accent); }
+        .aviso { text-align: center; min-height: 22px; font-weight: 600; font-size: 0.9rem; }
+        .aviso.mal { color: var(--accent-2); }
+        .aviso.ok { color: var(--green); }
+
+        .letras { display: flex; flex-wrap: wrap; gap: 4px; }
+        .letra {
+            width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem; text-transform: uppercase; background: rgba(0,0,0,0.25); color: var(--muted);
+        }
+        .letra.usada { background: var(--green); color: #0b2b17; }
+        .info-lateral { display: flex; flex-direction: column; gap: 14px; }
+        .info-lateral .panel p { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+        .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; max-height: 220px; overflow: auto; }
+        .log li { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+        .log img { width: 28px; height: 28px; image-rendering: pixelated; }
+
+        /* ---------- Rareza ---------- */
+        .categoria-card { text-align: center; padding: 24px; }
+        .categoria-card .ronda { font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+        .categoria-card .texto { font-family: var(--font-display); font-size: clamp(1.3rem, 4vw, 1.9rem); margin: 8px 0; line-height: 1.25; }
+        .barra { height: 8px; border-radius: 8px; background: rgba(0,0,0,0.3); overflow: hidden; margin-top: 14px; }
+        .barra > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--yellow)); transition: width 0.25s linear; }
+        .rareza-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; margin-top: 18px; align-items: start; }
+        .mi-respuesta { display: flex; align-items: center; gap: 12px; justify-content: center; margin-top: 10px; font-weight: 700; }
+        .mi-respuesta img { width: 64px; height: 64px; image-rendering: pixelated; }
+        .estado-jug { display: flex; flex-direction: column; gap: 6px; }
+        .estado-jug li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(0,0,0,0.18); font-size: 0.88rem; }
+        .estado-jug img { width: 36px; height: 36px; image-rendering: pixelated; }
+        .estado-jug .n { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .estado-jug li.fuera { opacity: 0.4; }
+        .balls { display: inline-flex; gap: 3px; }
+        .ball {
+            width: 14px; height: 14px; border-radius: 50%; border: 2px solid #111; position: relative;
+            background: linear-gradient(to bottom, var(--accent) 45%, #111 45%, #111 55%, #fff 55%);
+        }
+        .ball.perdida { opacity: 0.18; filter: grayscale(1); }
+        .resultados { display: flex; flex-direction: column; gap: 8px; }
+            display: grid; grid-template-columns: 44px minmax(0, 1fr) 56px minmax(0, 1.2fr) 64px; gap: 10px; align-items: center;
+            padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,0.2); animation: pop 0.35s ease both;
+        }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+        /* ---------- Carrera de rareza: todas las barras salen a la vez y cada una se para en sus puntos ---------- */
+        .carrera { display: flex; flex-direction: column; gap: 10px; }
+        .carril { display: grid; grid-template-columns: minmax(0, 150px) 1fr 64px; gap: 10px; align-items: center; transition: opacity 0.3s ease; }
+        .carril .quien { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .carril .quien b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+        .carril .quien small { display: block; color: var(--muted); font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pista {
+            position: relative; height: 44px; border-radius: 12px;
+            background:
+                linear-gradient(90deg, transparent calc(25% - 1px), rgba(255,255,255,0.08) 25%, transparent calc(25% + 1px),
+                                transparent calc(50% - 1px), rgba(255,255,255,0.08) 50%, transparent calc(50% + 1px),
+                                transparent calc(75% - 1px), rgba(255,255,255,0.08) 75%, transparent calc(75% + 1px)),
+                rgba(0, 0, 0, 0.28);
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
+        }
+        .pista .barra {
+            position: absolute; left: 0; top: 8px; bottom: 8px; width: 0; border-radius: 10px;
+            background: linear-gradient(90deg, #4cc9f0, #6c5ce7 50%, #ff4d6d);
+            background-size: var(--ancho-pista, 600px) 100%;
+            box-shadow: 0 0 14px rgba(108, 92, 231, 0.55);
+        }
+        .pista .corredor {
+            position: absolute; top: 50%; left: 0; width: 52px; height: 52px; transform: translate(-50%, -55%);
+            image-rendering: pixelated; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.6)); pointer-events: none;
+        }
+        .carril.corriendo .corredor { animation: trote 0.22s ease-in-out infinite alternate; }
+        @keyframes trote { from { transform: translate(-50%, -55%); } to { transform: translate(-50%, -68%); } }
+        .pista .fantasma {   /* rareza antes de repartir puntos por coincidir */
+            position: absolute; top: 4px; bottom: 4px; width: 0; border-right: 2px dashed rgba(255,255,255,0.6);
+        }
+        .pista .fantasma span { position: absolute; left: calc(100% + 4px); bottom: -5px; font-size: 0.65rem; color: rgba(255,255,255,0.7); white-space: nowrap; }
+        .carril .marcador { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; text-align: right; white-space: nowrap; }
+        .eje i { font-style: normal; }
+        .carril.parado .marcador { animation: pop 0.3s ease; }
+        .carril.sin .pista::after { content: 'Sin respuesta'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.8rem; }
+        .carril.pierde .barra { background: linear-gradient(90deg, #8e2a20, #e63946); box-shadow: 0 0 14px rgba(230,57,70,0.6); }
+        .carril.pierde .pista { animation: sacudida 0.5s ease; outline: 2px solid rgba(230,57,70,0.55); }
+        .carril .etiqueta-pierde { color: var(--accent-2); font-size: 0.72rem; font-weight: 800; }
+        .carril.gana .marcador { color: var(--yellow); }
+        .eje { display: grid; grid-template-columns: minmax(0, 150px) 1fr 64px; margin-bottom: 2px; gap: 10px; font-size: 0.68rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .eje div { display: flex; justify-content: space-between; }
+        @media (max-width: 600px) {
+            .carril, .eje { grid-template-columns: 44px 1fr 54px; }
+            .carril .quien b, .carril .quien small, .carril .etiqueta-pierde, .eje .largo { display: none; }
+            .carril .marcador { font-size: 1.1rem; }
+            .eje > span:first-child { visibility: hidden; }
+        }
+        .chip-poke { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 2px; border-radius: 999px; background: rgba(0,0,0,0.25); font-size: 0.8rem; font-weight: 600; }
+        .chip-poke img { width: 28px; height: 28px; image-rendering: pixelated; }
+
+        /* ---------- Fin ---------- */
+        .fin-card { text-align: center; max-width: 560px; margin: 0 auto; padding: 28px; }
+        .fin-card .ganador img { width: 140px; height: 140px; image-rendering: pixelated; }
+        .podio { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+        .podio li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,0.2); }
+        .podio img { width: 40px; height: 40px; image-rendering: pixelated; }
+        .podio .n { flex: 1; font-weight: 700; }
+
+        .conexion { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 60; }
+
+        @media (max-width: 900px) {
+            .inicio-grid, .arena-wrap, .rareza-grid { grid-template-columns: 1fr; }
+            .modos { grid-template-columns: 1fr; }
+            .unirse { margin-left: 0; }
+        }
+        @media (max-width: 520px) {
+            .asiento { width: 72px; }
+            .asiento .av { width: 48px; height: 48px; }
+            .asiento .nombre { font-size: 0.7rem; max-width: 72px; }
+            .flecha::after { left: 56px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./templates/Logo_web.png" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Bomb</span></div>
+                <div class="brand-sub">Sílabas, rareza y amigos</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <button class="btn icon" id="btn-sonido" onclick="Sonido.alternar()" aria-label="Sonido" title="Sonido">🔊</button>
+            <button class="btn ghost hidden" id="btn-salir-sala" onclick="salirSala()">Salir de la sala</button>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <div class="conexion chip hidden" id="conexion">🔌 Reconectando…</div>
+
+    <main>
+        <!-- ================= INICIO ================= -->
+        <section class="pantalla activa" id="p-inicio">
+            <h1 class="titulo titulo-juego"><span class="emoji">💣</span> PokeBomb</h1>
+            <p class="subtitulo">Juega solo o crea una sala y pasa el código a tus amigos.</p>
+            <div class="inicio-grid">
+                <div class="panel perfil">
+                    <div class="avatar-wrap">
+                        <button class="avatar-btn marco-retrato" id="avatar-btn" onclick="abrirSelectorAvatar()" title="Elegir tu Pokémon">
+                            <span id="avatar-retrato"></span>
+                        </button>
+                        <button class="reroll" onclick="nuevoAvatar()" title="Pokémon al azar" aria-label="Pokémon al azar">🎲</button>
+                    </div>
+                    <div id="avatar-nombre" style="font-family:var(--font-display); font-weight:600;"></div>
+                    <div class="field" style="width:100%; margin:0;">
+                        <label for="nombre">Tu nombre</label>
+                        <input class="input" id="nombre" maxlength="16" placeholder="Entrenador" autocomplete="nickname">
+                    </div>
+                    <div class="muted" style="font-size:0.8rem;">Toca el retrato para elegir tu Pokémon, o 🎲 para uno al azar.</div>
+                </div>
+                <div>
+                    <div class="modos">
+                        <button class="panel modo sel" data-modo="bomb" onclick="elegirModo('bomb')">
+                            <span class="emoji">💣</span>
+                            <h3>Bomba de sílabas</h3>
+                            <p>Escribe un Pokémon que contenga la sílaba antes de que explote la bomba y pásala. Empiezas con <b>2 vidas</b>; si usas todas las letras ganas <b>+1 vida</b>.</p>
+                        </button>
+                        <button class="panel modo" data-modo="rareza" onclick="elegirModo('rareza')">
+                            <span class="emoji">🔍</span>
+                            <h3>Rareza · Supervivencia</h3>
+                            <p>Categorías muy concretas. Todos responden en secreto: cuanto <b>más rara</b> tu respuesta, más puntos. Los peores de cada ronda pierden una <b>Poké Ball</b>.</p>
+                        </button>
+                    </div>
+                    <div class="acciones-inicio">
+                        <button class="btn primary big" onclick="crearSala(false)">👥 Crear sala</button>
+                        <button class="btn big" onclick="crearSala(true)">🎯 Jugar solo</button>
+                        <form class="unirse" onsubmit="event.preventDefault(); unirse($('codigo-input').value)">
+                            <input class="input" id="codigo-input" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de sala">
+                            <button class="btn" type="submit">Unirse</button>
+                        </form>
+                    </div>
+                    <div class="dif-solo hidden" id="dif-solo-rz">
+                        <span class="muted" style="font-size:0.85rem;">Preguntas en solitario:</span>
+                        <div class="tabs" role="tablist">
+                            <button class="tab" data-dif="facil" onclick="elegirDificultadRz('facil')">🙂 Fáciles</button>
+                            <button class="tab" data-dif="dificil" onclick="elegirDificultadRz('dificil')">🔥 Difíciles</button>
+                        </div>
+                    </div>
+                    <div class="dif-solo" id="dif-solo">
+                        <span class="muted" style="font-size:0.85rem;">Sílabas en solitario:</span>
+                        <div class="tabs" role="tablist">
+                            <button class="tab" data-dif="facil" onclick="elegirDificultad('facil')">Fáciles</button>
+                            <button class="tab" data-dif="normal" onclick="elegirDificultad('normal')">Normales</button>
+                            <button class="tab" data-dif="dificil" onclick="elegirDificultad('dificil')">Difíciles</button>
+                        </div>
+                    </div>
+                    <section class="panel records">
+                        <h2>🏆 Récords mundiales · solitario</h2>
+                        <div class="tabs" role="tablist" id="tabs-records">
+                            <button class="tab" data-rec="bomb:facil" onclick="cargarRecords('bomb:facil')">💣 Fácil</button>
+                            <button class="tab" data-rec="bomb:normal" onclick="cargarRecords('bomb:normal')">💣 Normal</button>
+                            <button class="tab" data-rec="bomb:dificil" onclick="cargarRecords('bomb:dificil')">💣 Difícil</button>
+                            <button class="tab" data-rec="rareza:facil" onclick="cargarRecords('rareza:facil')">🔍 Fácil</button>
+                            <button class="tab" data-rec="rareza:dificil" onclick="cargarRecords('rareza:dificil')">🔍 Difícil</button>
+                        </div>
+                        <ol class="ranking" id="ranking"><li class="vacio">Cargando…</li></ol>
+                        <p class="muted" style="font-size:0.75rem; margin:10px 0 0;">Inicia sesión para salir con tu nombre de cuenta (si no, sales con el nombre que pongas).</p>
+                    </section>
+                    <details class="reglas panel">
+                        <summary>¿Cómo funciona el tiempo de la bomba?</summary>
+                        <p>Es una mezcla de las dos cosas: cada bomba nace con una <b>mecha aleatoria y secreta</b> (entre 10 y 28 segundos) que sigue consumiéndose mientras la bomba pasa de jugador en jugador. Nadie sabe cuándo va a explotar, así que cuanto más rápido la pases, menos riesgo. Para que no sea injusto, cada jugador tiene <b>al menos 5 segundos</b> en su turno aunque a la mecha le quede menos.</p>
+                        <p><b>Y se acelera:</b> cada Pokémon que se coloca acorta las mechas un 3 % (hasta quedarse en el 40 %), y el mínimo por turno baja de 5 a 2,5 segundos. En solitario es lo que hace que la partida acabe.</p>
+                        <ul>
+                            <li>Vale cualquier Pokémon cuyo nombre contenga la sílaba (da igual mayúsculas, tildes o guiones).</li>
+                            <li><b>No se puede repetir</b> un Pokémon en la misma partida: los gastados ya no valen.</li>
+                            <li><b>Autocorrector:</b> se perdona una letra mal escrita (de más, de menos, cambiada o dos letras al revés) si está claro qué Pokémon querías. Solo en nombres de 4 letras o más.</li>
+                            <li>En Rareza, la rareza sale de lo que ha respondido la gente en esa categoría: cuantas más partidas, más precisa.</li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SALA ================= -->
+        <section class="pantalla" id="p-sala">
+            <div class="panel">
+                <div class="sala-head">
+                    <div>
+                        <div class="muted" style="font-size:0.8rem; font-weight:600;">CÓDIGO DE SALA</div>
+                        <div class="codigo" id="sala-codigo">----</div>
+                    </div>
+                    <button class="btn" onclick="copiarEnlace()">🔗 Copiar enlace de invitación</button>
+                </div>
+                <div class="lista-jugadores" id="sala-jugadores"></div>
+                <div id="sala-ajustes">
+                    <div class="ajustes">
+                        <div>
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">MODO</div>
+                            <div class="tabs">
+                                <button class="tab" id="aj-bomb" onclick="enviarAjustes({modo:'bomb'})">💣 Bomba</button>
+                                <button class="tab" id="aj-rareza" onclick="enviarAjustes({modo:'rareza'})">🔍 Rareza</button>
+                            </div>
+                        </div>
+                        <div id="aj-dificultad-wrap">
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">SÍLABAS</div>
+                            <div class="tabs">
+                                <button class="tab" id="aj-facil" onclick="enviarAjustes({dificultad:'facil'})">Fáciles</button>
+                                <button class="tab" id="aj-normal" onclick="enviarAjustes({dificultad:'normal'})">Normales</button>
+                                <button class="tab" id="aj-dificil" onclick="enviarAjustes({dificultad:'dificil'})">Difíciles</button>
+                            </div>
+                        </div>
+                        <div id="aj-rareza-wrap">
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">PREGUNTAS</div>
+                            <div class="tabs">
+                                <button class="tab" id="aj-rz-facil" onclick="enviarAjustes({dificultad:'facil'})" title="Una sola condición: «Pokémon de tipo Fuego»">🙂 Fáciles</button>
+                                <button class="tab" id="aj-rz-dificil" onclick="enviarAjustes({dificultad:'dificil'})" title="Condiciones combinadas: «de tipo Fuego y que pesan más de 100 kg»">🔥 Difíciles</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="aj-temas-wrap" style="margin-top:14px;">
+                        <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">TEMAS DE LAS PREGUNTAS <span style="font-weight:500">(toca para quitar o poner)</span></div>
+                        <div class="temas" id="aj-temas"></div>
+                    </div>
+                </div>
+                <div class="center" style="margin-top:10px;">
+                    <button class="btn primary big" id="btn-empezar" onclick="enviar({t:'empezar'})">¡Empezar!</button>
+                    <div class="muted" id="sala-espera" style="margin-top:8px;"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= BOMBA ================= -->
+        <section class="pantalla" id="p-bomba">
+            <div class="hud-bomba">
+                <span class="chip" id="hud-usados" title="Pokémon ya usados: no se pueden repetir">📜 0 usados</span>
+                <span class="chip" id="hud-ritmo" title="El Voltorb se acelera con cada acierto">⚡ x1.00</span>
+            </div>
+            <div class="arena-wrap">
+                <div>
+                    <div class="arena" id="arena">
+                        <div class="flecha" id="flecha"></div>
+                        <div class="centro"><div class="bomba" id="bomba"><span class="silaba" id="silaba">--</span></div></div>
+                    </div>
+                    <form class="entrada" onsubmit="event.preventDefault(); enviarPalabra()">
+                        <input class="input" id="palabra" autocomplete="off" autocapitalize="off" spellcheck="false"
+                               placeholder="Espera tu turno…" maxlength="30" disabled aria-label="Escribe un Pokémon">
+                        <div class="aviso" id="aviso" aria-live="polite"></div>
+                    </form>
+                </div>
+                <div class="info-lateral">
+                    <section class="panel">
+                        <h2>🔤 Tus letras</h2>
+                        <div class="letras" id="mis-letras"></div>
+                        <p>Usa todas estas letras en tus Pokémon para ganar <b>+1 ❤️</b> (máximo 3).</p>
+                    </section>
+                    <section class="panel">
+                        <h2>📜 Últimos Pokémon</h2>
+                        <ul class="log" id="log"><li>Aún nada…</li></ul>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= RAREZA ================= -->
+        <section class="pantalla" id="p-rareza">
+            <div class="panel categoria-card">
+                <div class="ronda" id="rz-ronda">Ronda 1</div>
+                <div class="texto" id="rz-categoria">…</div>
+                <div class="muted" id="rz-validos"></div>
+                <div class="barra"><div id="rz-barra" style="width:100%"></div></div>
+            </div>
+            <div class="rareza-grid">
+                <div>
+                    <div class="panel" id="rz-jugar">
+                        <form class="entrada" style="margin:0 auto;" onsubmit="event.preventDefault(); enviarRespuesta()">
+                            <input class="input" id="respuesta" autocomplete="off" autocapitalize="off" spellcheck="false"
+                                   placeholder="Escribe un Pokémon raro…" maxlength="30" aria-label="Tu respuesta">
+                            <button class="btn primary" type="submit" id="btn-responder">Responder en secreto</button>
+                            <div class="aviso" id="rz-aviso" aria-live="polite"></div>
+                        </form>
+                        <div class="mi-respuesta hidden" id="rz-mia"></div>
+                    </div>
+                    <div class="panel hidden" id="rz-resultados"></div>
+                </div>
+                <section class="panel">
+                    <h2>👥 Entrenadores</h2>
+                    <ul class="estado-jug" id="rz-jugadores" style="list-style:none; margin:0; padding:0;"></ul>
+                </section>
+            </div>
+        </section>
+
+        <!-- ================= FIN ================= -->
+        <section class="pantalla" id="p-fin">
+            <div class="panel fin-card" id="fin"></div>
+        </section>
+    </main>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        // ---------- Identidad del jugador ----------
+        // El Pokémon elegido (Avatar.id) se comparte con el resto de juegos; ver assets/common.js.
+        let pid = localStorage.getItem('pb_pid');
+        if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
+        let modoElegido = 'bomb';
+        const emocionTemporal = {};   // id de jugador -> { emocion, hasta }
+
+        let ws = null;
+        let codigoSala = null;
+        let sala = null;           // último estado recibido
+        let desfase = 0;           // reloj del servidor - reloj local (ms)
+        let autoEmpezar = false;
+        let reintentos = 0;
+        let cerrandoAdrede = false;
+        let ultimoPortador = null;
+        let ultimoEventoVisto = 0;
+        let ultimaPantalla = null;
+        let timerRareza = null;
+        let enviarEscribiendoT = 0;
+
+        // ---------- Sonido (WebAudio, sin archivos) ----------
+        const Sonido = {
+            ctx: null,
+            activo: localStorage.getItem('pb_sonido') !== '0',
+            iniciar() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            tono(freq, dur, tipo = 'square', vol = 0.04) {
+                if (!this.activo) return;
+                try {
+                    this.iniciar();
+                    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+                    o.type = tipo; o.frequency.value = freq;
+                    g.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+                    o.connect(g).connect(this.ctx.destination);
+                    o.start(); o.stop(this.ctx.currentTime + dur);
+                } catch (e) { /* sin audio */ }
+            },
+            tic() { this.tono(1400, 0.03, 'square', 0.015); },
+            ok() { this.tono(880, 0.08, 'triangle', 0.08); setTimeout(() => this.tono(1320, 0.12, 'triangle', 0.08), 80); },
+            mal() { this.tono(180, 0.18, 'sawtooth', 0.05); },
+            vida() { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => this.tono(f, 0.1, 'triangle', 0.08), i * 70)); },
+            boom() {
+                if (!this.activo) return;
+                try {
+                    this.iniciar();
+                    const c = this.ctx, n = c.sampleRate * 0.7, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+                    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+                    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+                    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.5;
+                    s.buffer = buf; s.connect(f).connect(g).connect(c.destination); s.start();
+                } catch (e) { /* sin audio */ }
+            },
+            alternar() {
+                this.activo = !this.activo;
+                localStorage.setItem('pb_sonido', this.activo ? '1' : '0');
+                $('btn-sonido').textContent = this.activo ? '🔊' : '🔇';
+            },
+        };
+        // El tic-tac es constante: no da pistas de cuándo va a explotar.
+        setInterval(() => { if (sala?.estado === 'jugando' && sala.modo === 'bomb') Sonido.tic(); }, 600);
+
+        // ---------- Inicio ----------
+        function pintarAvatar() {
+            $('avatar-retrato').innerHTML = retratoHTML(Avatar.id, 'Happy');
+            const p = listaPokedex?.find(x => x.id === Avatar.id);
+            $('avatar-nombre').textContent = p ? p.name : '';
+        }
+        function nuevoAvatar() {
+            Avatar.set(1 + Math.floor(Math.random() * MAX_POKEMON));
+        }
+        // Al cambiar de Pokémon (aquí o en el selector) se avisa a la sala si estáis esperando.
+        Avatar.onChange(id => {
+            pintarAvatar();
+            if (ws && sala && (sala.estado === 'lobby' || sala.estado === 'fin')) enviar({ t: 'avatar', avatar: id });
+        });
+
+        // Cara del retrato: alegre al acertar, dolorido al explotar, decidido con la bomba, triste si está fuera.
+        function emocionDe(j) {
+            const t = emocionTemporal[j.id];
+            if (t && t.hasta > Date.now()) return t.emocion;
+            if (!j.vivo) return 'Sad';
+            if (sala?.modo === 'bomb' && j.id === sala.portador) return 'Determined';
+            return 'Normal';
+        }
+        function ponerEmocion(id, emocion, ms = 1500) {
+            emocionTemporal[id] = { emocion, hasta: Date.now() + ms };
+            emocionRetrato($('arena').querySelector(`.asiento[data-id="${CSS.escape(id)}"] img.retrato`), emocion);
+            setTimeout(() => { if (sala && sala.modo === 'bomb' && sala.estado !== 'lobby') renderBomba(); }, ms + 50);
+        }
+        // ---------- Récords mundiales del modo solitario ----------
+        let difSolo = localStorage.getItem('pb_dif_solo') || 'normal';
+        function elegirDificultad(d) {
+            difSolo = d;
+            localStorage.setItem('pb_dif_solo', d);
+            document.querySelectorAll('#dif-solo .tab').forEach(b => b.classList.toggle('active', b.dataset.dif === d));
+            if (modoElegido === 'bomb') cargarRecords(`bomb:${d}`);
+        }
+        let difSoloRz = localStorage.getItem('pb_dif_rz') || 'facil';
+        function elegirDificultadRz(d) {
+            difSoloRz = d;
+            localStorage.setItem('pb_dif_rz', d);
+            document.querySelectorAll('#dif-solo-rz .tab').forEach(b => b.classList.toggle('active', b.dataset.dif === d));
+            if (modoElegido === 'rareza') cargarRecords(`rareza:${d}`);
+        }
+        async function cargarRecords(clave, destino = 'ranking', limite = 10) {
+            const [modo, dificultad] = clave.split(':');
+            if (destino === 'ranking') document.querySelectorAll('#tabs-records .tab').forEach(b => b.classList.toggle('active', b.dataset.rec === clave));
+            const ol = $(destino);
+            if (!ol) return;
+            try {
+                const filas = await api(`/pokebomb/records?modo=${modo}&dificultad=${dificultad}&limite=${limite}`);
+                const yoNombre = (Auth.user || $('nombre').value.trim() || '').toLowerCase();
+                const medallas = ['🥇', '🥈', '🥉'];
+                ol.innerHTML = filas.length ? filas.map((f, i) => `
+                    <li class="${f.nombre.toLowerCase() === yoNombre ? 'yo' : ''}">
+                        <span class="pos">${medallas[i] || i + 1}</span>
+                        <div class="marco-retrato lista-retrato">${retratoHTML(f.avatar || 25)}</div>
+                        <span class="n">${escapeHTML(f.nombre)}${f.registrado ? ' ✔️' : ''}</span>
+                        <span class="pts">${f.puntos} ${modo === 'bomb' ? 'Pokémon' : 'rondas'}</span>
+                    </li>`).join('') : '<li class="vacio">Nadie todavía. ¡El primer récord es tuyo!</li>';
+            } catch (e) { ol.innerHTML = '<li class="vacio">No se pudo cargar el marcador</li>'; }
+        }
+
+        function elegirModo(m) {
+            $('dif-solo').classList.toggle('hidden', m !== 'bomb');
+            $('dif-solo-rz').classList.toggle('hidden', m !== 'rareza');
+            cargarRecords(m === 'bomb' ? `bomb:${difSolo}` : `rareza:${difSoloRz}`);
+            modoElegido = m;
+            document.querySelectorAll('.modo').forEach(b => b.classList.toggle('sel', b.dataset.modo === m));
+        }
+        function nombreJugador() {
+            const n = $('nombre').value.trim() || Auth.user || 'Entrenador';
+            localStorage.setItem('pb_nombre', n);
+            return n;
+        }
+
+        async function crearSala(solo) {
+            Sonido.iniciar();
+            try {
+                const data = await api('/pokebomb/salas', { method: 'POST', body: JSON.stringify({ modo: modoElegido }) });
+                autoEmpezar = solo;
+                conectar(data.codigo);
+            } catch (e) {
+                toast('No se pudo crear la sala. ¿Está el servidor encendido?', 'error');
+            }
+        }
+
+        function unirse(codigo) {
+            Sonido.iniciar();
+            codigo = (codigo || '').trim().toUpperCase();
+            if (!/^[A-Z]{4}$/.test(codigo)) { toast('El código tiene 4 letras', 'error'); return; }
+            conectar(codigo);
+        }
+
+        // ---------- Conexión ----------
+        function conectar(codigo) {
+            codigoSala = codigo;
+            cerrandoAdrede = false;
+            const url = `${WS_URL}/ws/pokebomb/${codigo}?pid=${encodeURIComponent(pid)}&nombre=${encodeURIComponent(nombreJugador())}&avatar=${Avatar.id}&token=${encodeURIComponent(Auth.token || '')}`;
+            ws = new WebSocket(url);
+            ws.onopen = () => {
+                reintentos = 0;
+                $('conexion').classList.add('hidden');
+                history.replaceState(null, '', `?sala=${codigo}`);
+            };
+            ws.onmessage = e => manejar(JSON.parse(e.data));
+            ws.onclose = () => {
+                if (cerrandoAdrede || !codigoSala) return;
+                if (reintentos++ < 8) {
+                    $('conexion').classList.remove('hidden');
+                    setTimeout(() => conectar(codigoSala), 1500);
+                } else {
+                    toast('Se ha perdido la conexión con la sala', 'error');
+                    volverAlInicio();
+                }
+            };
+        }
+
+        function enviar(msg) {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+        }
+
+        function salirSala() {
+            cerrandoAdrede = true;
+            ws?.close();
+            volverAlInicio();
+        }
+
+        function volverAlInicio() {
+            codigoSala = null; sala = null; ws = null;
+            history.replaceState(null, '', location.pathname);
+            $('conexion').classList.add('hidden');
+            mostrar('p-inicio');
+            $('btn-salir-sala').classList.add('hidden');
+        }
+
+        function manejar(m) {
+            switch (m.t) {
+                case 'estado':
+                    desfase = m.sala.ahora * 1000 - Date.now();
+                    sala = m.sala;
+                    render();
+                    if (autoEmpezar && sala.estado === 'lobby' && sala.anfitrion === pid) {
+                        autoEmpezar = false;
+                        enviar({ t: 'ajustes', dificultad: sala.modo === 'bomb' ? difSolo : difSoloRz });
+                        enviar({ t: 'empezar' });
+                    }
+                    break;
+                case 'escribiendo': pintarEscribiendo(m.jugador, m.texto); break;
+                case 'acierto': alAcertar(m); break;
+                case 'fallo': alFallar(m); break;
+                case 'explosion': alExplotar(m); break;
+                case 'respuesta': alResponder(m); break;
+                case 'error':
+                    toast(m.msg, 'error');
+                    if (m.fatal) { cerrandoAdrede = true; volverAlInicio(); }
+                    break;
+            }
+        }
+
+        // ---------- Render general ----------
+        function mostrar(id) {
+            document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
+            ultimaPantalla = id;
+        }
+
+        const yo = () => sala?.jugadores.find(j => j.id === pid);
+        const jugador = id => sala?.jugadores.find(j => j.id === id);
+        const soyAnfitrion = () => sala?.anfitrion === pid;
+
+        function render() {
+            $('btn-salir-sala').classList.remove('hidden');
+            if (sala.estado === 'lobby') return renderSala();
+            if (sala.estado === 'fin') return renderFin();
+            if (sala.modo === 'bomb') return renderBomba();
+            return renderRareza();
+        }
+
+        function renderSala() {
+            mostrar('p-sala');
+            $('sala-codigo').textContent = sala.codigo;
+            $('sala-jugadores').innerHTML = sala.jugadores.map(j => `
+                <div class="jug ${j.conectado ? '' : 'off'}">
+                    <div class="marco-retrato mini-retrato">${retratoHTML(j.avatar, j.id === sala.anfitrion ? 'Happy' : 'Normal')}</div>
+                    <span class="n">${escapeHTML(j.nombre)}</span>
+                    <span class="tag">${j.id === sala.anfitrion ? '👑 Anfitrión' : ''}${j.id === pid ? ' (tú)' : ''}</span>
+                </div>`).join('');
+            ['bomb', 'rareza'].forEach(m => $(`aj-${m}`).classList.toggle('active', sala.modo === m));
+            ['facil', 'normal', 'dificil'].forEach(d => $(`aj-${d}`).classList.toggle('active', sala.dificultad === d));
+            $('aj-dificultad-wrap').classList.toggle('hidden', sala.modo !== 'bomb');
+            $('aj-rareza-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
+            $('aj-temas-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
+            $('aj-rz-facil').classList.toggle('active', sala.dificultad === 'facil');
+            $('aj-rz-dificil').classList.toggle('active', sala.dificultad !== 'facil');
+            if (sala.modo === 'rareza' && sala.temas_disponibles) {
+                const activos = new Set(sala.temas);
+                $('aj-temas').innerHTML = Object.entries(sala.temas_disponibles).map(([k, nombre]) =>
+                    `<button class="tema ${activos.has(k) ? 'on' : ''}" onclick="alternarTema('${k}')">${activos.has(k) ? '✓ ' : ''}${escapeHTML(nombre)}</button>`).join('');
+            }
+            const host = soyAnfitrion();
+            $('sala-ajustes').style.pointerEvents = host ? '' : 'none';
+            $('sala-ajustes').style.opacity = host ? '' : '0.6';
+            $('btn-empezar').classList.toggle('hidden', !host);
+            const n = sala.jugadores.length;
+            $('sala-espera').textContent = host
+                ? (n === 1 ? 'Estás solo: puedes jugar en solitario o esperar a que entren tus amigos.' : `${n} entrenadores listos.`)
+                : 'Esperando a que el anfitrión empiece la partida…';
+        }
+
+        function enviarAjustes(a) { enviar({ t: 'ajustes', ...a }); }
+        function alternarTema(t) {
+            const temas = new Set(sala.temas);
+            if (temas.has(t)) temas.delete(t); else temas.add(t);
+            if (!temas.size) { toast('Deja al menos un tema'); return; }
+            enviarAjustes({ temas: [...temas] });
+        }
+
+        async function copiarEnlace() {
+            const url = `${location.origin}${location.pathname}?sala=${sala.codigo}`;
+            try {
+                if (location.protocol.startsWith('http')) await navigator.clipboard.writeText(url);
+                else await navigator.clipboard.writeText(sala.codigo);
+                toast('📋 Enlace copiado. ¡Pásaselo a tus amigos!');
+            } catch (e) { toast(`Código de la sala: ${sala.codigo}`); }
+        }
+
+        // ---------- Bomba ----------
+        function renderBomba() {
+            const nueva = ultimaPantalla !== 'p-bomba';
+            mostrar('p-bomba');
+            if (nueva) { $('log').innerHTML = '<li>Aún nada…</li>'; window.scrollTo(0, 0); }
+            $('hud-usados').textContent = `📜 ${sala.usados} usados`;
+            $('hud-ritmo').textContent = `⚡ x${(sala.ritmo || 1).toFixed(2)}`;
+            $('bomba').style.animationDuration = `${(0.9 / (sala.ritmo || 1)).toFixed(2)}s, 1.4s`;   // el Voltorb late más rápido cuanto más corre la bomba
+            const arena = $('arena');
+            const participantes = sala.jugadores.filter(j => !j.espectador);
+            arena.querySelectorAll('.asiento').forEach(a => { if (!participantes.some(j => j.id === a.dataset.id)) a.remove(); });
+
+            const n = participantes.length;
+            participantes.forEach((j, i) => {
+                const ang = -90 + i * 360 / n;
+                const rad = ang * Math.PI / 180;
+                let a = arena.querySelector(`.asiento[data-id="${CSS.escape(j.id)}"]`);
+                if (!a) {
+                    a = document.createElement('div');
+                    a.className = 'asiento';
+                    a.dataset.id = j.id;
+                    a.innerHTML = `<div class="escribe"></div><div class="av marco-retrato"></div><div class="nombre"></div><div class="vidas"></div>`;
+                    arena.appendChild(a);
+                }
+                a.dataset.ang = ang;
+                a.style.left = `${50 + 40 * Math.cos(rad)}%`;
+                a.style.top = `${50 + 40 * Math.sin(rad)}%`;
+                // El retrato pone cara según lo que pasa: decidido con la bomba, triste si está fuera…
+                const emocion = emocionDe(j);
+                const img = a.querySelector('img.retrato');
+                if (!img || img.dataset.pid !== String(j.avatar)) a.querySelector('.av').innerHTML = retratoHTML(j.avatar, emocion);
+                else emocionRetrato(img, emocion);
+                a.querySelector('.nombre').textContent = j.nombre;
+                a.querySelector('.vidas').textContent = j.vivo ? '❤️'.repeat(j.vidas) : '💀';
+                a.classList.toggle('portador', j.id === sala.portador);
+                a.classList.toggle('muerto', !j.vivo);
+                a.classList.toggle('yo', j.id === pid);
+                if (j.id !== sala.portador) a.querySelector('.escribe').innerHTML = '';
+            });
+
+            $('silaba').textContent = sala.silaba || '--';
+            const portador = arena.querySelector(`.asiento[data-id="${CSS.escape(sala.portador || '')}"]`);
+            if (portador) $('flecha').style.transform = `rotate(${portador.dataset.ang}deg)`;
+            $('flecha').classList.toggle('hidden', !portador);
+
+            const miTurno = sala.portador === pid && sala.estado === 'jugando';
+            const input = $('palabra');
+            // Turno nuevo (sílaba nueva): se limpia lo escrito, también si la bomba sigue en mis manos (modo solo).
+            const turnoNuevo = sala.silaba !== renderBomba.silaba || sala.portador !== ultimoPortador;
+            if (turnoNuevo) {
+                arena.querySelectorAll('.escribe').forEach(e => { e.innerHTML = ''; });
+                if (miTurno) { input.value = ''; setTimeout(() => input.focus({ preventScroll: true }), 30); }
+            }
+            renderBomba.silaba = sala.silaba;
+            input.disabled = !miTurno;
+            input.placeholder = miTurno ? `¡Tu turno! Un Pokémon con «${sala.silaba.toUpperCase()}»`
+                : (yo()?.vivo === false ? 'Estás eliminado: mira cómo acaba' : (yo()?.espectador ? 'Estás de espectador' : 'Espera tu turno…'));
+            if (!miTurno) input.value = '';
+            ultimoPortador = sala.portador;
+
+            const misLetras = yo()?.letras || '';
+            $('mis-letras').innerHTML = sala.letras_bonus.split('').map(l =>
+                `<span class="letra ${misLetras.includes(l) ? 'usada' : ''}">${l}</span>`).join('');
+
+            // Al reconectar, enseñamos qué pasó en la última explosión.
+            const u = sala.ultimo;
+            if (u && u.tipo === 'explosion' && u.t > ultimoEventoVisto && u.ejemplo) {
+                ultimoEventoVisto = u.t;
+                const quien = jugador(u.jugador);
+                setAviso(`💥 ${quien?.nombre || '¿?'} explotó con «${u.silaba.toUpperCase()}». Valía, por ejemplo, ${u.ejemplo}.`, 'mal');
+            }
+        }
+
+        function resaltar(texto, silaba) {
+            const t = escapeHTML(texto.toUpperCase());
+            if (!silaba) return t;
+            const s = escapeHTML(silaba.toUpperCase());
+            const i = t.indexOf(s);
+            return i < 0 ? t : `${t.slice(0, i)}<mark>${s}</mark>${t.slice(i + s.length)}`;
+        }
+
+        function pintarEscribiendo(id, texto) {
+            const a = $('arena').querySelector(`.asiento[data-id="${CSS.escape(id)}"] .escribe`);
+            if (a) a.innerHTML = resaltar(texto, sala?.silaba);
+        }
+
+        $('palabra').addEventListener('input', e => {
+            pintarEscribiendo(pid, e.target.value);
+            const ahora = Date.now();
+            if (ahora - enviarEscribiendoT > 70) {
+                enviarEscribiendoT = ahora;
+                enviar({ t: 'escribiendo', texto: e.target.value });
+            }
+        });
+
+        function enviarPalabra() {
+            const texto = $('palabra').value.trim();
+            if (!texto) return;
+            enviar({ t: 'escribiendo', texto });
+            enviar({ t: 'palabra', texto });
+        }
+
+        function setAviso(texto, tipo = '') {
+            const a = $('aviso');
+            a.textContent = texto;
+            a.className = `aviso ${tipo}`;
+        }
+
+        function flotante(id, texto, tipo) {
+            const a = $('arena').querySelector(`.asiento[data-id="${CSS.escape(id)}"]`);
+            if (!a) return;
+            const f = document.createElement('div');
+            f.className = `flotante ${tipo}`;
+            f.textContent = texto;
+            a.appendChild(f);
+            setTimeout(() => f.remove(), 1600);
+        }
+
+        function alAcertar(m) {
+            const quien = jugador(m.jugador);
+            flotante(m.jugador, `✓ ${m.pokemon.name}${m.corregido ? ' ✏️' : ''}`, 'ok');
+            ponerEmocion(m.jugador, m.vida_extra ? 'Joyous' : 'Happy');
+            const log = $('log');
+            if (log.firstElementChild?.textContent === 'Aún nada…') log.innerHTML = '';
+            const li = document.createElement('li');
+            li.innerHTML = `<img src="${spriteURL(m.pokemon.id)}" alt=""><b>${escapeHTML(m.pokemon.name)}</b>${m.corregido ? ' <span title="Autocorregido">✏️</span>' : ''} · ${escapeHTML(quien?.nombre || '')}`;
+            log.prepend(li);
+            while (log.children.length > 12) log.lastChild.remove();
+            if (m.jugador === pid) {
+                Sonido.ok();
+                setAviso(m.vida_extra ? '🎉 ¡Has usado todas las letras! +1 ❤️' : `✓ ${m.pokemon.name}`, 'ok');
+                if (m.vida_extra) { Sonido.vida(); lanzarConfeti(); }
+            } else if (m.vida_extra) {
+                toast(`❤️ ${quien?.nombre} ha ganado una vida extra`);
+            }
+        }
+
+        function alFallar(m) {
+            flotante(m.jugador, `✗ ${m.texto}`, 'mal');
+            ponerEmocion(m.jugador, 'Worried', 900);
+            if (m.jugador === pid) {
+                Sonido.mal();
+                setAviso(m.motivo, 'mal');
+                const input = $('palabra');
+                input.classList.remove('mal'); void input.offsetWidth; input.classList.add('mal');
+                input.select();
+            }
+        }
+
+        function alExplotar(m) {
+            Sonido.boom();
+            ponerEmocion(m.jugador, 'Pain', 2000);
+            const b = $('bomba');
+            b.classList.remove('explota'); void b.offsetWidth; b.classList.add('explota');
+            const a = $('arena').querySelector(`.asiento[data-id="${CSS.escape(m.jugador)}"]`);
+            if (a) { a.classList.remove('boom'); void a.offsetWidth; a.classList.add('boom'); }
+            const flash = document.createElement('div');
+            flash.className = 'flash';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+            if (m.jugador === pid) navigator.vibrate?.(300);
+        }
+
+        // ---------- Rareza ----------
+        function bolas(n, max = 3) {
+            return `<span class="balls">${Array.from({ length: max }, (_, i) => `<span class="ball ${i < n ? '' : 'perdida'}"></span>`).join('')}</span>`;
+        }
+
+        function renderRareza() {
+            const nueva = ultimaPantalla !== 'p-rareza';
+            mostrar('p-rareza');
+            if (nueva) window.scrollTo(0, 0);
+            $('rz-ronda').textContent = `Ronda ${sala.ronda}`;
+            $('rz-categoria').textContent = sala.categoria || '…';
+            $('rz-validos').textContent = sala.n_validos ? `Hay ${sala.n_validos} Pokémon que cumplen esto` : '';
+
+            const resultados = sala.estado === 'resultados';
+            const me = yo();
+            const puedoJugar = me && me.vivo && !me.espectador;
+
+            $('rz-jugar').classList.toggle('hidden', resultados);
+            $('rz-resultados').classList.toggle('hidden', !resultados);
+
+            if (!resultados) {
+                const input = $('respuesta');
+                const respondida = sala.mi_respuesta;
+                input.disabled = !puedoJugar || !!respondida;
+                $('btn-responder').disabled = input.disabled;
+                input.classList.toggle('hidden', !!respondida);
+                $('btn-responder').classList.toggle('hidden', !!respondida);
+                if (respondida) {
+                    $('rz-mia').classList.remove('hidden');
+                    $('rz-mia').innerHTML = `<img src="${spriteURL(respondida.id)}" alt=""><span>Tu respuesta: ${escapeHTML(respondida.name)}<br><span class="muted" style="font-weight:500">Esperando al resto…</span></span>`;
+                    $('rz-aviso').textContent = '';
+                } else {
+                    $('rz-mia').classList.add('hidden');
+                    if (nueva || sala.ronda !== renderRareza.ronda) { input.value = ''; $('rz-aviso').textContent = ''; }
+                    if (puedoJugar) setTimeout(() => input.focus({ preventScroll: true }), 30);
+                    if (!puedoJugar) $('rz-aviso').textContent = me?.espectador ? 'Estás de espectador hasta la próxima partida.' : 'Te has quedado sin Poké Balls.';
+                }
+                renderRareza.ronda = sala.ronda;
+                iniciarBarraRareza();
+            } else {
+                clearInterval(timerRareza);
+                $('rz-barra').style.width = '0%';
+                pintarResultadosRareza(sala.resultados);
+            }
+
+            $('rz-jugadores').innerHTML = sala.jugadores.filter(j => !j.espectador).map(j => `
+                <li class="${j.vivo ? '' : 'fuera'}">
+                    <div class="marco-retrato lista-retrato">${retratoHTML(j.avatar, j.vivo ? 'Normal' : 'Sad')}</div>
+                    <span class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</span>
+                    ${resultados || !j.vivo ? '' : (j.respondido ? '✅' : '💭')}
+                    ${bolas(j.balls)}
+                </li>`).join('');
+        }
+
+        function iniciarBarraRareza() {
+            clearInterval(timerRareza);
+            const total = 35000;
+            const tick = () => {
+                const resta = sala.fin_ronda * 1000 - (Date.now() + desfase);
+                $('rz-barra').style.width = `${Math.max(0, Math.min(100, resta / total * 100))}%`;
+            };
+            tick();
+            timerRareza = setInterval(tick, 250);
+        }
+
+        function enviarRespuesta() {
+            const texto = $('respuesta').value.trim();
+            if (texto) enviar({ t: 'respuesta', texto });
+        }
+
+        function alResponder(m) {
+            if (m.ok) {
+                Sonido.ok();
+                if (m.corregido) toast(`✏️ Autocorregido a ${m.pokemon.name}`);
+            } else {
+                Sonido.mal();
+                $('rz-aviso').textContent = m.motivo;
+                $('rz-aviso').className = 'aviso mal';
+                $('respuesta').select();
+            }
+        }
+
+        function chipPoke(p, extra = '') {
+            return `<span class="chip-poke"><img src="${spriteURL(p.id)}" alt="">${escapeHTML(p.name)}${extra}</span>`;
+        }
+
+        // Resultados de Rareza como una carrera: todas las barras arrancan a la vez y a la misma velocidad,
+        // y cada una se para al llegar a los puntos de su jugador. Al final se marcan los que pierden Poké Ball.
+        const VELOCIDAD_CARRERA = 30;   // puntos por segundo (100 puntos ≈ 3,3 s)
+        let carreraPintada = null, carreraRAF = 0;
+
+        function pintarResultadosRareza(r) {
+            if (!r) return;
+            const clave = `${sala.codigo}:${sala.ronda}:${r.categoria}`;
+            if (carreraPintada === clave) return;   // llegan más estados durante la pausa: no repetir la carrera
+            carreraPintada = clave;
+            clearTimeout(carreraRAF);
+
+            // Orden de llegada a la sala, no por puntos: que no se sepa quién gana hasta que paren las barras.
+            const orden = sala.jugadores.map(j => j.id);
+            const filas = [...r.filas].sort((a, b) => orden.indexOf(a.jugador) - orden.indexOf(b.jugador));
+            const maximo = Math.max(...filas.map(f => f.puntos));
+            const carriles = filas.map(f => {
+                const j = jugador(f.jugador);
+                const poke = f.pokemon;
+                const fantasma = poke && f.repetido > 1
+                    ? `<div class="fantasma" style="width:${f.rareza}%"><span>${f.rareza} ÷ ${f.repetido}</span></div>` : '';
+                return `
+                <div class="carril ${poke ? 'corriendo' : 'sin'}" data-id="${escapeHTML(f.jugador)}">
+                    <div class="quien">
+                        <div class="marco-retrato lista-retrato">${retratoHTML(j?.avatar || 25, 'Normal')}</div>
+                        <div style="min-width:0"><b>${escapeHTML(j?.nombre || '¿?')}</b>
+                            <small>${poke ? escapeHTML(poke.name) : '—'}</small>
+                            <span class="etiqueta-pierde hidden">−1 Poké Ball</span></div>
+                    </div>
+                    <div class="pista">${fantasma}<div class="barra"></div>
+                        ${poke ? `<img class="corredor" src="${spriteURL(poke.id)}" alt="${escapeHTML(poke.name)}">` : ''}</div>
+                    <div class="marcador">0</div>
+                </div>`;
+            }).join('');
+
+            $('rz-resultados').innerHTML = `
+                <h2>📊 Carrera de rareza</h2>
+                <p class="muted" style="font-size:0.82rem; margin:-6px 0 12px;">${escapeHTML(r.categoria)}</p>
+                <div class="eje"><span></span><div><span>0<i class="largo"> · típica</i></span><span>50</span><span>100<i class="largo"> · rara</i></span></div><span></span></div>
+                <div class="carrera" id="carrera">${carriles}</div>
+                <div id="carrera-extra" class="hidden">
+                    <p class="muted" style="font-size:0.85rem; margin:16px 0 4px;">💎 Las respuestas más raras eran:</p>
+                    <div class="chips">${r.mas_raros.map(p => chipPoke(p, ` · ${p.rareza}`)).join('')}</div>
+                    <p class="muted" style="font-size:0.85rem; margin:12px 0 4px;">📢 Las más típicas:</p>
+                    <div class="chips">${r.mas_populares.map(p => chipPoke(p, ` · ${p.rareza}`)).join('')}</div>
+                </div>
+                <p class="muted center" style="font-size:0.8rem; margin-top:14px;">${sala.estado === 'fin' ? '' : 'Siguiente ronda en unos segundos…'}</p>`;
+
+            const pista = $('carrera').querySelector('.pista');
+            if (pista) $('carrera').style.setProperty('--ancho-pista', `${pista.clientWidth}px`);
+            const inicio = performance.now();
+            const parados = new Set();
+            let ultimoTic = 0;
+            function paso() {
+                const ahora = performance.now();
+                const avance = (ahora - inicio) / 1000 * VELOCIDAD_CARRERA;
+                let quedan = 0;
+                filas.forEach(f => {
+                    const c = $('carrera')?.querySelector(`.carril[data-id="${CSS.escape(f.jugador)}"]`);
+                    if (!c || !f.pokemon) return;
+                    const meta = Math.max(0, f.puntos);
+                    const v = Math.min(meta, avance);
+                    c.querySelector('.barra').style.width = `${v}%`;
+                    c.querySelector('.corredor').style.left = `${v}%`;
+                    c.querySelector('.marcador').textContent = Math.floor(v);
+                    if (v >= meta && !parados.has(f.jugador)) {
+                        parados.add(f.jugador);
+                        c.classList.remove('corriendo');
+                        c.classList.add('parado');
+                        Sonido.tono(500 + meta * 6, 0.09, 'triangle', 0.06);   // cuanto más lejos, más agudo
+                    }
+                    if (v < meta) quedan++;
+                });
+                if (quedan && ahora - ultimoTic > 110) { Sonido.tic(); ultimoTic = ahora; }
+                // setTimeout y no requestAnimationFrame: así acaba aunque cambies de pestaña (va por tiempo real)
+                if (quedan) carreraRAF = setTimeout(paso, 30);
+                else setTimeout(finCarrera, 450);
+            }
+            function finCarrera() {
+                let alguienPierde = false;
+                filas.forEach(f => {
+                    const c = $('carrera')?.querySelector(`.carril[data-id="${CSS.escape(f.jugador)}"]`);
+                    if (!c) return;
+                    const j = jugador(f.jugador);
+                    const img = c.querySelector('.quien img.retrato');
+                    if (f.pierde) {
+                        alguienPierde = true;
+                        c.classList.add('pierde');
+                        c.querySelector('.etiqueta-pierde').classList.remove('hidden');
+                        emocionRetrato(img, 'Pain');
+                    } else if (f.puntos === maximo && maximo > 0) {
+                        c.classList.add('gana');
+                        c.querySelector('.marcador').textContent = `👑 ${f.puntos}`;
+                        emocionRetrato(img, 'Joyous');
+                    }
+                });
+                if (alguienPierde) Sonido.mal(); else Sonido.ok();
+                $('carrera-extra')?.classList.remove('hidden');
+            }
+            paso();
+        }
+
+        // ---------- Fin ----------
+        function renderFin() {
+            clearInterval(timerRareza);
+            mostrar('p-fin');
+            const parts = sala.jugadores.filter(j => !j.espectador);
+            const esBomba = sala.modo === 'bomb';
+            parts.sort((a, b) => (b.vivo - a.vivo) || (b.eliminado_en ?? 0) - (a.eliminado_en ?? 0)
+                || (esBomba ? b.palabras - a.palabras : b.puntos_total - a.puntos_total));
+            const ganador = jugador(sala.ganador);
+            const solo = parts.length === 1;
+            const me = yo();
+            let cabecera;
+            if (solo && me) {
+                cabecera = esBomba
+                    ? `<h2>💥 ¡Boom!</h2><p class="muted">Has colocado <b>${me.palabras}</b> Pokémon antes de quedarte sin vidas.</p>`
+                    : `<h2>🎒 Sin Poké Balls</h2><p class="muted">Has sobrevivido <b>${me.rondas}</b> rondas con <b>${me.puntos_total}</b> puntos de rareza.</p>`;
+                const r = sala.record;
+                if (r && r.posicion) {
+                    cabecera += `<div class="record-box">
+                        ${r.mejor_personal ? '<div>🎉 <b>¡Nuevo récord personal!</b></div>' : ''}
+                        <div>Puesto mundial <b class="grande">#${r.posicion}</b></div>
+                        <div class="muted" style="font-size:0.8rem;">${esBomba ? `Sílabas ${({ facil: 'fáciles', normal: 'normales', dificil: 'difíciles' })[sala.dificultad]}` : `Rareza · preguntas ${sala.dificultad === 'facil' ? 'fáciles' : 'difíciles'}`}</div>
+                    </div>
+                    <ol class="ranking" id="ranking-fin" style="margin-top:12px; text-align:left;"></ol>`;
+                    if (r.mejor_personal) lanzarConfeti();
+                    setTimeout(() => cargarRecords(`${sala.modo}:${esBomba ? sala.dificultad : (sala.dificultad === 'facil' ? 'facil' : 'dificil')}`, 'ranking-fin', 5), 0);
+                }
+            } else if (ganador) {
+                cabecera = `<div class="ganador marco-retrato">${retratoHTML(ganador.avatar, 'Joyous')}</div>
+                    <h2>🏆 ¡${escapeHTML(ganador.nombre)} gana!</h2>`;
+                if (ganador.id === pid) lanzarConfeti();
+            } else {
+                cabecera = '<h2>🤝 Partida terminada</h2>';
+            }
+            const medallas = ['🥇', '🥈', '🥉'];
+            const lista = parts.map((j, i) => `
+                <li><span>${medallas[i] || i + 1}</span><div class="marco-retrato lista-retrato">${retratoHTML(j.avatar, i === 0 ? 'Happy' : 'Normal')}</div>
+                <span class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</span>
+                <span class="muted">${esBomba ? `${j.palabras} Pokémon` : `${j.puntos_total} pts · ${j.rondas} rondas`}</span></li>`).join('');
+            const host = soyAnfitrion();
+            $('fin').innerHTML = `
+                ${cabecera}
+                ${solo ? '' : `<ol class="podio">${lista}</ol>`}
+                <div class="result-actions" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+                    ${host ? `<button class="btn primary big" onclick="enviar({t:'empezar'})">🔁 Otra partida</button>
+                              <button class="btn" onclick="enviarAjustes({})">⚙️ Cambiar modo</button>` : '<span class="muted">Esperando a que el anfitrión empiece otra…</span>'}
+                    <button class="btn ghost" onclick="salirSala()">Salir</button>
+                </div>
+                ${!esBomba && sala.resultados ? '<p class="muted" style="font-size:0.8rem; margin-top:18px;">Última ronda: ' + escapeHTML(sala.resultados.categoria) + '</p>' : ''}`;
+        }
+
+        // ---------- Arranque ----------
+        function iniciar() {
+            pintarAuth($('auth-section'));
+            $('btn-sonido').textContent = Sonido.activo ? '🔊' : '🔇';
+            $('nombre').value = localStorage.getItem('pb_nombre') || Auth.user || '';
+            Auth.onChange(() => { if (!$('nombre').value) $('nombre').value = Auth.user || ''; });
+            pintarAvatar();
+            elegirDificultad(difSolo);
+            elegirDificultadRz(difSoloRz);
+            api('/pokebomb/pokedex').then(l => { listaPokedex = l; pintarAvatar(); }).catch(() => {});
+            const params = new URLSearchParams(location.search);
+            if (params.get('modo') === 'rareza') elegirModo('rareza');
+            const codigo = params.get('sala');
+            if (codigo) {
+                $('codigo-input').value = codigo.toUpperCase();
+                // Si ya tiene nombre (recarga o enlace de invitación), entra directamente.
+                if (localStorage.getItem('pb_nombre')) unirse(codigo);
+                else toast(`Pon tu nombre y pulsa «Unirse» para entrar en la sala ${codigo.toUpperCase()}`);
+            }
+        }
+        window.addEventListener('load', iniciar);
+    </script>
+</body>
+</html>
