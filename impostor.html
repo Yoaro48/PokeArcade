@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impostor · PokeArcade</title>
+    <meta name="description" content="Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores.">
+    <meta name="theme-color" content="#0d0b2b">
+    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/common.css?v=12">
+    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        main { max-width: 1000px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
+        .cabecera { text-align: center; margin-bottom: 16px; }
+        .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
+        .modo-tabs { max-width: 360px; margin: 14px auto 0; }
+        .progreso { display: flex; justify-content: center; gap: 8px; margin: 16px 0 6px; }
+        .progreso span { width: 34px; height: 10px; border-radius: 6px; background: rgba(255,255,255,0.12); }
+        .progreso span.actual { background: var(--yellow); box-shadow: 0 0 10px rgba(255,203,5,0.6); }
+        .progreso span.p2 { background: #2ecc71; } .progreso span.p1 { background: #f9b233; } .progreso span.p0 { background: #e63946; }
+        .instrucciones { text-align: center; color: var(--muted); margin: 6px 0 16px; font-size: 0.95rem; }
+        .instrucciones b { color: var(--text); }
+
+        .rejilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+        @media (max-width: 760px) { .rejilla { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 480px) { .rejilla { grid-template-columns: repeat(2, 1fr); } }
+        .carta {
+            position: relative; border-radius: 16px; padding: 10px 8px 12px; cursor: pointer; text-align: center;
+            background: linear-gradient(170deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03));
+            border: 2px solid rgba(255,255,255,0.12); color: var(--text); font-family: inherit;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+            animation: entrar 0.4s ease both; animation-delay: calc(var(--i) * 0.04s);
+        }
+        .carta:hover:not(:disabled) { transform: translateY(-4px); border-color: rgba(255,255,255,0.35); }
+        .carta img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.4)); }
+        .carta .n { display: block; font-weight: 700; font-size: 0.85rem; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .carta.sospechoso { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(255,203,5,0.25), 0 10px 26px rgba(0,0,0,0.4); transform: translateY(-4px) rotate(-1deg); }
+        .carta.sospechoso::after {
+            content: "🕵️ Sospechoso"; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            background: var(--grad-oro); color: #2b1600; font-size: 0.68rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+        }
+        .carta:disabled { cursor: default; }
+        .carta.autentico { opacity: 0.55; border-color: rgba(46, 204, 113, 0.5); }
+        .carta.autentico.fallo { opacity: 1; border-color: #e63946; }
+        .carta.impostor { border-color: #e63946; background: linear-gradient(170deg, rgba(230,57,70,0.35), rgba(230,57,70,0.08)); animation: sacudida 0.5s ease; }
+        .carta.impostor.pillado { border-color: #2ecc71; background: linear-gradient(170deg, rgba(46,204,113,0.35), rgba(46,204,113,0.08)); }
+        .carta .sello {
+            position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+            font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; letter-spacing: 2px;
+        }
+        .carta .sello span { transform: rotate(-14deg); padding: 4px 10px; border: 3px solid currentColor; border-radius: 8px; background: rgba(13,11,43,0.75); animation: sello 0.35s cubic-bezier(.2,1.6,.4,1) both; }
+        .carta.impostor .sello { color: #ff4d6d; } .carta.impostor.pillado .sello { color: #2ecc71; }
+        .carta.autentico.fallo .sello { color: #ff4d6d; font-size: 0.8rem; }
+        @keyframes sello { from { transform: rotate(-14deg) scale(2.5); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: 1; } }
+        @keyframes entrar { from { opacity: 0; transform: translateY(14px) scale(0.95); } to { opacity: 1; transform: none; } }
+        @keyframes sacudida { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+        .acciones { display: flex; justify-content: center; gap: 10px; margin: 20px 0 0; flex-wrap: wrap; }
+        .revelacion { max-width: 640px; margin: 20px auto 0; padding: 18px 20px; text-align: center; }
+        .revelacion h2 { font-size: 1.4rem; margin: 0 0 6px; }
+        .revelacion p { margin: 6px 0; color: #d4d6f0; line-height: 1.5; }
+        .revelacion b { color: var(--yellow); }
+        .final { max-width: 560px; margin: 10px auto; text-align: center; padding: 24px; }
+        .final .nota { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; line-height: 1; background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .final .rejilla-emoji { font-size: 1.4rem; letter-spacing: 4px; margin: 12px 0; }
+        .muted { color: var(--muted); }
+        .racha-libre { text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./templates/Logo_web.png" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub" id="reto-num">Impostor</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji">🎭</span> Impostor</h1>
+            <p class="sub">8 Pokémon comparten un rasgo secreto. 2 son impostores. ¿Quiénes?</p>
+            <div class="tabs modo-tabs" role="tablist">
+                <button class="tab active" id="tab-diario" onclick="cambiarModo('diario')">📅 Reto diario</button>
+                <button class="tab" id="tab-libre" onclick="cambiarModo('libre')">♾️ Modo libre</button>
+            </div>
+        </section>
+
+        <div class="progreso" id="progreso"></div>
+        <div class="racha-libre hidden" id="racha-libre"></div>
+        <p class="instrucciones" id="instrucciones">Toca a los <b>2 impostores</b> y pulsa «Desenmascarar».</p>
+
+        <section id="juego">
+            <div class="rejilla" id="rejilla"></div>
+            <div class="acciones">
+                <button class="btn primary big" id="btn-acusar" onclick="acusar()" disabled>🎭 Desenmascarar</button>
+                <button class="btn primary big hidden" id="btn-siguiente" onclick="siguiente()">Siguiente ronda ➜</button>
+            </div>
+            <section class="panel revelacion hidden" id="revelacion"></section>
+        </section>
+
+        <section class="panel final hidden" id="final"></section>
+    </main>
+
+    <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
+        <div class="modal-card wide">
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <h2 id="ayuda-titulo">Cómo se juega</h2>
+            <ul class="steps">
+                <li><span class="ico">🔟</span><span>En cada ronda salen <b>10 Pokémon</b>. Ocho comparten un rasgo secreto: un tipo, la generación, el color, el hábitat, el peso, la fase evolutiva, ser de Ash…</span></li>
+                <li><span class="ico">🎭</span><span><b>Dos son impostores</b>: no tienen ese rasgo. Ojo, se camuflan: comparten otra cosa con algunos de los auténticos.</span></li>
+                <li><span class="ico">👆</span><span>Marca a tus 2 sospechosos y pulsa <b>Desenmascarar</b>. Cada impostor pillado es un punto.</span></li>
+                <li><span class="ico">📅</span><span>El <b>reto diario</b> son 5 rondas, iguales para todo el mundo (máximo 10 puntos). En el <b>modo libre</b> juegas sin fin a por la racha de rondas perfectas.</span></li>
+            </ul>
+            <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A desenmascarar!</button>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        let modo = 'diario';
+        let reto = null;        // /impostor/hoy
+        let partida = null;     // { fecha, resultados: [{aciertos, elegidos, impostores, rasgo, senuelo}] }
+        let libre = null;       // ronda libre actual { semilla, pokemon }
+        let elegidos = new Set();
+        let resuelta = null;    // respuesta del servidor de la ronda actual
+        const guardar = () => localStorage.setItem('impostor_partida', JSON.stringify(partida));
+
+        async function iniciar() {
+            pintarAuth($('auth-section'));
+            if (!localStorage.getItem('impostor_visto')) { localStorage.setItem('impostor_visto', '1'); openModal('ayudaModal'); }
+            try { reto = await api('/impostor/hoy'); }
+            catch (e) { $('instrucciones').textContent = 'No se pudo cargar el reto.'; return; }
+            $('reto-num').textContent = `Impostor #${reto.numero}`;
+            partida = JSON.parse(localStorage.getItem('impostor_partida') || 'null');
+            if (!partida || partida.fecha !== reto.fecha) { partida = { fecha: reto.fecha, resultados: [] }; guardar(); }
+            pintarDiario();
+        }
+
+        function cambiarModo(m) {
+            modo = m;
+            $('tab-diario').classList.toggle('active', m === 'diario');
+            $('tab-libre').classList.toggle('active', m === 'libre');
+            $('progreso').classList.toggle('hidden', m !== 'diario');
+            $('racha-libre').classList.toggle('hidden', m !== 'libre');
+            if (m === 'diario') pintarDiario(); else nuevaLibre();
+        }
+
+        // ---------- Reto diario ----------
+        function pintarProgreso() {
+            $('progreso').innerHTML = reto.rondas.map((_, i) => {
+                const r = partida.resultados[i];
+                return `<span class="${r ? 'p' + r.aciertos : (i === partida.resultados.length ? 'actual' : '')}"></span>`;
+            }).join('');
+        }
+        function pintarDiario() {
+            pintarProgreso();
+            const n = partida.resultados.length;
+            if (n >= reto.rondas.length) return mostrarFinal(false);
+            $('final').classList.add('hidden'); $('juego').classList.remove('hidden');
+            $('instrucciones').innerHTML = `Ronda <b>${n + 1} de ${reto.rondas.length}</b> · toca a los <b>2 impostores</b> y pulsa «Desenmascarar».`;
+            pintarRonda(reto.rondas[n].pokemon);
+        }
+
+        // ---------- Modo libre ----------
+        function estadoLibre() { return JSON.parse(localStorage.getItem('impostor_libre') || '{"racha":0,"mejor":0,"jugadas":0}'); }
+        function pintarRacha() {
+            const s = estadoLibre();
+            $('racha-libre').innerHTML = `<span class="chip">🔥 Racha de rondas perfectas: <b>${s.racha}</b></span> <span class="chip">🏆 Mejor: <b>${s.mejor}</b></span>`;
+        }
+        async function nuevaLibre() {
+            $('final').classList.add('hidden'); $('juego').classList.remove('hidden');
+            pintarRacha();
+            $('instrucciones').innerHTML = 'Modo libre · toca a los <b>2 impostores</b> y pulsa «Desenmascarar».';
+            try { libre = await api('/impostor/libre'); pintarRonda(libre.pokemon); }
+            catch (e) { toast('No se pudo cargar la ronda', 'error'); }
+        }
+
+        // ---------- Ronda ----------
+        function pintarRonda(pokemon) {
+            elegidos = new Set(); resuelta = null;
+            $('revelacion').classList.add('hidden');
+            $('btn-siguiente').classList.add('hidden');
+            $('btn-acusar').classList.remove('hidden');
+            $('btn-acusar').disabled = true;
+            $('rejilla').innerHTML = pokemon.map((p, i) => `
+                <button class="carta" style="--i:${i}" data-id="${p.id}" onclick="alternar(${p.id})">
+                    <img src="${artURL(p.id)}" alt="" loading="lazy">
+                    <span class="n">${escapeHTML(p.name)}</span>
+                </button>`).join('');
+        }
+        function alternar(id) {
+            if (resuelta) return;
+            if (elegidos.has(id)) elegidos.delete(id);
+            else {
+                if (elegidos.size >= 2) { const primero = elegidos.values().next().value; elegidos.delete(primero); }
+                elegidos.add(id);
+            }
+            document.querySelectorAll('.carta').forEach(c => c.classList.toggle('sospechoso', elegidos.has(+c.dataset.id)));
+            $('btn-acusar').disabled = elegidos.size !== 2;
+        }
+
+        async function acusar() {
+            if (elegidos.size !== 2 || resuelta) return;
+            $('btn-acusar').disabled = true;
+            const body = modo === 'diario'
+                ? { elegidos: [...elegidos], fecha: partida.fecha, ronda: partida.resultados.length }
+                : { elegidos: [...elegidos], semilla: libre.semilla };
+            try {
+                resuelta = await api('/impostor/desenmascarar', { method: 'POST', body: JSON.stringify(body) });
+            } catch (e) {
+                $('btn-acusar').disabled = false;
+                if (e.status === 409) { toast('El reto ha cambiado, recargando…'); setTimeout(() => location.reload(), 1200); }
+                else toast(e.message, 'error');
+                return;
+            }
+            revelar(resuelta, [...elegidos]);
+            if (modo === 'diario') {
+                partida.resultados.push({ ...resuelta, elegidos: [...elegidos] });
+                guardar(); pintarProgreso();
+                if (partida.resultados.length >= reto.rondas.length) anotarEstadistica();
+            } else {
+                const s = estadoLibre();
+                s.jugadas++; s.racha = resuelta.aciertos === 2 ? s.racha + 1 : 0; s.mejor = Math.max(s.mejor, s.racha);
+                localStorage.setItem('impostor_libre', JSON.stringify(s));
+                pintarRacha();
+            }
+        }
+
+        function revelar(r, mios) {
+            const imp = new Set(r.impostores), sel = new Set(mios);
+            document.querySelectorAll('.carta').forEach(c => {
+                const id = +c.dataset.id;
+                c.disabled = true;
+                c.classList.remove('sospechoso');
+                if (imp.has(id)) {
+                    c.classList.add('impostor');
+                    if (sel.has(id)) c.classList.add('pillado');
+                    c.insertAdjacentHTML('beforeend', `<div class="sello"><span>${sel.has(id) ? '¡PILLADO!' : 'IMPOSTOR'}</span></div>`);
+                } else {
+                    c.classList.add('autentico');
+                    if (sel.has(id)) { c.classList.add('fallo'); c.insertAdjacentHTML('beforeend', '<div class="sello"><span>ERA AUTÉNTICO</span></div>'); }
+                }
+            });
+            const titulos = ['😵 Se te han colado los dos', '👀 Pillaste a uno', '🎉 ¡Los dos desenmascarados!'];
+            $('revelacion').innerHTML = `
+                <h2 style="font-family:var(--font-display)">${titulos[r.aciertos]}</h2>
+                <p>Los 8 auténticos eran Pokémon <b>${escapeHTML(r.rasgo)}</b>.</p>
+                <p class="muted">Los impostores se camuflaban por ser Pokémon ${escapeHTML(r.senuelo)}, como algunos de los auténticos.</p>`;
+            $('revelacion').classList.remove('hidden');
+            $('btn-acusar').classList.add('hidden');
+            const ultima = modo === 'diario' && partida.resultados.length + 1 >= reto.rondas.length;
+            $('btn-siguiente').textContent = ultima ? 'Ver resultado ➜' : 'Siguiente ronda ➜';
+            $('btn-siguiente').classList.remove('hidden');
+            if (r.aciertos === 2) lanzarConfeti();
+            $('revelacion').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function siguiente() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (modo === 'diario') pintarDiario(); else nuevaLibre();
+        }
+
+        // ---------- Final del reto diario ----------
+        function anotarEstadistica() {
+            const s = JSON.parse(localStorage.getItem('impostor_stats') || '{"jugadas":0,"perfectas":0,"mejor":0,"ultima":null}');
+            if (s.ultima === partida.fecha) return;
+            const total = partida.resultados.reduce((a, r) => a + r.aciertos, 0);
+            s.jugadas++; s.mejor = Math.max(s.mejor, total); if (total === 10) s.perfectas++;
+            s.ultima = partida.fecha;
+            localStorage.setItem('impostor_stats', JSON.stringify(s));
+        }
+        function textoCompartir() {
+            const total = partida.resultados.reduce((a, r) => a + r.aciertos, 0);
+            const filas = partida.resultados.map(r => '🟩'.repeat(r.aciertos) + '🟥'.repeat(2 - r.aciertos)).join(' ');
+            return `🎭 Impostor #${reto.numero} · ${total}/10\n${filas}\n${location.origin}/impostor.html`;
+        }
+        async function compartir() {
+            const t = textoCompartir();
+            try {
+                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: t });
+                else { await navigator.clipboard.writeText(t); toast('📋 Resultado copiado'); }
+            } catch (e) { /* cancelado */ }
+        }
+        function mostrarFinal() {
+            $('juego').classList.add('hidden');
+            $('instrucciones').innerHTML = '¡Reto de hoy completado!';
+            const total = partida.resultados.reduce((a, r) => a + r.aciertos, 0);
+            const s = JSON.parse(localStorage.getItem('impostor_stats') || '{}');
+            const frase = total === 10 ? 'Detective legendario 🕵️' : total >= 7 ? 'Buen olfato 👃' : total >= 4 ? 'Algún impostor se te escapó' : 'Te la han colado 😅';
+            $('final').innerHTML = `
+                <div class="muted">Impostor #${reto.numero}</div>
+                <div class="nota">${total}/10</div>
+                <h2 style="font-family:var(--font-display); margin:6px 0 0">${frase}</h2>
+                <div class="rejilla-emoji">${partida.resultados.map(r => '🟩'.repeat(r.aciertos) + '🟥'.repeat(2 - r.aciertos)).join(' ')}</div>
+                <div class="muted" style="font-size:0.85rem">Jugados: <b>${s.jugadas || 1}</b> · Perfectos: <b>${s.perfectas || 0}</b> · Mejor: <b>${s.mejor || total}/10</b></div>
+                <div class="acciones">
+                    <button class="btn primary big" onclick="compartir()">📤 Compartir</button>
+                    <button class="btn big" onclick="cambiarModo('libre')">♾️ Seguir en modo libre</button>
+                    <a class="btn big" href="./rastreo.html">🕵️ Jugar a Rastreo</a>
+                </div>
+                <p class="muted" style="margin:16px 0 0">Nuevo reto en <b id="cuenta">--:--:--</b></p>`;
+            $('final').classList.remove('hidden');
+            cuentaAtras();
+        }
+        function cuentaAtras() {
+            const el = $('cuenta'); if (!el) return;
+            const resto = Math.max(0, reto.siguiente_en * 1000 - Date.now());
+            const h = String(Math.floor(resto / 36e5)).padStart(2, '0'), m = String(Math.floor(resto / 6e4) % 60).padStart(2, '0'), s = String(Math.floor(resto / 1e3) % 60).padStart(2, '0');
+            el.textContent = `${h}:${m}:${s}`;
+            if (resto <= 0) { location.reload(); return; }
+            setTimeout(cuentaAtras, 1000);
+        }
+
+        iniciar();
+    </script>
+</body>
+</html>

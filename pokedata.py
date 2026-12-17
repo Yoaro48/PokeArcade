@@ -1,0 +1,382 @@
+"""Datos de Pokémon compartidos por los juegos: normalización de nombres, sílabas y categorías."""
+import json
+import random
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass
+from typing import Callable, Optional
+
+with open("data/pokedex.json", encoding="utf-8") as f:
+    POKEDEX: list[dict] = json.load(f)
+
+POR_ID = {p["id"]: p for p in POKEDEX}
+
+
+def normalizar(texto: str) -> str:
+    """'Mr. Mime' -> 'mrmime', 'Flabébé' -> 'flabebe'. Así da igual cómo lo escriba el jugador."""
+    t = unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+for _p in POKEDEX:
+    _p["norm"] = normalizar(_p["name"])
+
+# Nombre normalizado (y el identificador de PokeAPI como alias) -> Pokémon.
+# 'nidoran' es ambiguo (♀ y ♂): se queda con el primero, el resto se escribe 'nidoranm'.
+POR_NOMBRE: dict[str, dict] = {}
+for _p in POKEDEX:
+    for clave in (_p["norm"], normalizar(_p["slug"])):
+        POR_NOMBRE.setdefault(clave, _p)
+
+
+def buscar(texto: str) -> Optional[dict]:
+    return POR_NOMBRE.get(normalizar(texto))
+
+
+def _a_una_letra(a: str, b: str) -> bool:
+    """¿Se pasa de a a b con un solo cambio? (una letra de más, de menos, distinta o dos letras intercambiadas)"""
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1 or a == b:
+        return False
+    if la == lb:
+        dif = [i for i in range(la) if a[i] != b[i]]
+        return len(dif) == 1 or (len(dif) == 2 and dif[1] == dif[0] + 1
+                                 and a[dif[0]] == b[dif[1]] and a[dif[1]] == b[dif[0]])
+    if la > lb:
+        a, b = b, a
+    i = 0   # a es la corta: quitar una letra de b tiene que dar a
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
+
+
+MIN_LETRAS_CORRECCION = 4
+
+
+def buscar_tolerante(texto: str, valido: Optional[Callable[[dict], bool]] = None) -> tuple[Optional[dict], bool]:
+    """Busca un Pokémon perdonando una letra de error.
+
+    Devuelve (pokemon, corregido). Si el nombre exacto existe, se usa tal cual. Si no, se busca a una letra
+    de distancia; cuando se pasa `valido` (p. ej. "contiene la sílaba y no está usado") se prefieren los que
+    lo cumplen. Solo se corrige si queda un único candidato: con dudas, no se adivina.
+    """
+    exacto = buscar(texto)
+    if exacto:
+        return exacto, False
+    t = normalizar(texto)
+    if len(t) < MIN_LETRAS_CORRECCION:
+        return None, False
+    vistos, cerca = set(), []
+    for clave, p in POR_NOMBRE.items():
+        if p["id"] not in vistos and _a_una_letra(t, clave):
+            vistos.add(p["id"])
+            cerca.append(p)
+    if valido:
+        buenos = [p for p in cerca if valido(p)]
+        if buenos:
+            cerca = buenos
+    return (cerca[0], True) if len(cerca) == 1 else (None, False)
+
+
+def sprite(pid: int) -> str:
+    return f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{pid}.png"
+
+
+def resumen(p: dict) -> dict:
+    return {"id": p["id"], "name": p["name"]}
+
+
+# ---------------------------------------------------------------------------
+# PokeBomb: sílabas
+# ---------------------------------------------------------------------------
+
+def _subcadenas(nombre: str) -> set[str]:
+    return {nombre[i:i + k] for k in (2, 3) for i in range(len(nombre) - k + 1)}
+
+
+SILABAS: Counter = Counter()
+for _n in {p["norm"] for p in POKEDEX}:
+    SILABAS.update(s for s in _subcadenas(_n) if s.isalpha())
+
+# Mínimo de Pokémon que deben contener la sílaba según la dificultad.
+DIFICULTADES = {"facil": 40, "normal": 15, "dificil": 6}
+
+# Letras que hay que gastar para ganar una vida extra (las raras como q, j, x, z no cuentan).
+LETRAS_BONUS = "abcdefghiklmnoprstuvwy"
+
+
+def silaba_aleatoria(dificultad: str, rng: random.Random, evitar: str = "") -> str:
+    minimo = DIFICULTADES.get(dificultad, DIFICULTADES["normal"])
+    candidatas = [s for s, n in SILABAS.items() if n >= minimo and s != evitar]
+    return rng.choice(candidatas)
+
+
+def soluciones_silaba(silaba: str) -> int:
+    return SILABAS.get(silaba, 0)
+
+
+# ---------------------------------------------------------------------------
+# Rareza: categorías muy específicas
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Condicion:
+    familia: str           # no se combinan dos condiciones de la misma familia
+    clave: str             # identificador estable para las estadísticas de respuestas
+    texto: str
+    cumple: Callable[[dict], bool]
+
+
+def _condiciones() -> list[Condicion]:
+    c: list[Condicion] = []
+    tipos = sorted({t for p in POKEDEX for t in p["types"]})
+    for t in tipos:
+        c.append(Condicion("tipo", f"tipo:{t}", f"de tipo {t}", lambda p, t=t: t in p["types"]))
+    c.append(Condicion("ntipos", "mono", "con un solo tipo", lambda p: len(p["types"]) == 1))
+    c.append(Condicion("ntipos", "dual", "con dos tipos", lambda p: len(p["types"]) == 2))
+    for g in range(1, 10):
+        c.append(Condicion("gen", f"gen:{g}", f"de la {g}ª generación", lambda p, g=g: p["gen"] == g))
+    for color in sorted({p["color"] for p in POKEDEX if p["color"]}):
+        c.append(Condicion("color", f"color:{color}", f"de color {color}", lambda p, col=color: p["color"] == col))
+    for h in sorted({p["habitat"] for p in POKEDEX if p["habitat"]}):
+        c.append(Condicion("habitat", f"habitat:{h}", f"que viven en {h}", lambda p, h=h: p["habitat"] == h))
+    c.append(Condicion("especial", "legendario", "legendarios o singulares", lambda p: p["legendary"] or p["mythical"]))
+    c.append(Condicion("especial", "bebe", "bebé", lambda p: p["baby"]))
+    c.append(Condicion("especial", "inicial", "de la línea de un inicial (o Pikachu/Eevee)", lambda p: p["starter"]))
+    c.append(Condicion("fase", "sin_evo", "que ni evolucionan ni vienen de otro",
+                       lambda p: p["line"] == 1 and not p["legendary"] and not p["mythical"]))
+    c.append(Condicion("fase", "basico", "en su primera fase que sí evolucionan", lambda p: p["stage"] == 1 and p["evolves"]))
+    c.append(Condicion("fase", "final3", "que son la evolución final de una línea de 3", lambda p: p["stage"] == 3))
+    c.append(Condicion("fase", "medio", "en fase intermedia (evolucionan y vienen de otro)",
+                       lambda p: p["stage"] >= 2 and p["evolves"]))
+    for kg in (100, 200):
+        c.append(Condicion("peso", f"peso>{kg}", f"que pesan más de {kg} kg", lambda p, kg=kg: p["weight"] > kg))
+    for kg in (1, 5):
+        c.append(Condicion("peso", f"peso<{kg}", f"que pesan menos de {kg} kg", lambda p, kg=kg: p["weight"] < kg))
+    for m in (2, 3):
+        c.append(Condicion("altura", f"alt>{m}", f"que miden más de {m} m", lambda p, m=m: p["height"] > m))
+    c.append(Condicion("altura", "alt<0.4", "que miden menos de 40 cm", lambda p: p["height"] < 0.4))
+    stats = [("spe", "velocidad"), ("atk", "ataque"), ("def", "defensa"), ("spa", "ataque especial"),
+             ("spd", "defensa especial"), ("hp", "PS")]
+    for clave, nombre in stats:
+        c.append(Condicion(f"stat-{clave}", f"{clave}>=110", f"con {nombre} base de 110 o más",
+                           lambda p, k=clave: p["stats"].get(k, 0) >= 110))
+        c.append(Condicion(f"stat-{clave}", f"{clave}<=40", f"con {nombre} base de 40 o menos",
+                           lambda p, k=clave: p["stats"].get(k, 0) <= 40))
+    c.append(Condicion("total", "total>=600", "con 600 o más de estadísticas totales", lambda p: p["stats"]["total"] >= 600))
+    c.append(Condicion("total", "total<300", "con menos de 300 de estadísticas totales", lambda p: p["stats"]["total"] < 300))
+    c.append(Condicion("captura", "captura<=3", "casi imposibles de capturar (ratio 3)", lambda p: p["capture_rate"] <= 3))
+    iniciales = Counter(p["norm"][0] for p in POKEDEX)
+    for letra, n in iniciales.items():
+        if n >= 20:
+            c.append(Condicion("nombre", f"empieza:{letra}", f"cuyo nombre empieza por {letra.upper()}",
+                               lambda p, l=letra: p["norm"].startswith(l)))
+    for letra in "aeiorsnx":
+        c.append(Condicion("nombre-fin", f"termina:{letra}", f"cuyo nombre termina en {letra.upper()}",
+                           lambda p, l=letra: p["norm"].endswith(l)))
+    c.append(Condicion("largo", "largo<=5", "con un nombre de 5 letras o menos", lambda p: len(p["norm"]) <= 5))
+    c.append(Condicion("largo", "largo>=10", "con un nombre de 10 letras o más", lambda p: len(p["norm"]) >= 10))
+    return c
+
+
+def _ids_por_nombre(nombres: list[str], lista: str) -> frozenset:
+    ids = set()
+    for n in nombres:
+        p = buscar(n)
+        if p:
+            ids.add(p["id"])
+        else:
+            print(f"[categorias_fan] '{n}' de la lista '{lista}' no es un Pokémon", flush=True)
+    return frozenset(ids)
+
+
+def _condiciones_fan() -> list[Condicion]:
+    """Condiciones frikis: Pokémon de Ash, ganadores de Mundiales y color del shiny."""
+    c: list[Condicion] = []
+    try:
+        with open("data/categorias_fan.json", encoding="utf-8") as f:
+            fan = json.load(f)
+    except FileNotFoundError:
+        fan = {}
+    if fan.get("ash"):
+        ash = _ids_por_nombre(fan["ash"], "ash")
+        c.append(Condicion("fan", "fan:ash", "que ha tenido Ash", lambda p: p["id"] in ash))
+    mundiales = [n for anyo, equipo in fan.get("mundiales", {}).items() if not anyo.startswith("_") for n in equipo]
+    if mundiales:
+        campeones = _ids_por_nombre(mundiales, "mundiales")
+        c.append(Condicion("fan", "fan:mundial", "que han ganado un Mundial de VGC", lambda p: p["id"] in campeones))
+    for color in sorted({p.get("shiny_color") for p in POKEDEX} - {None}):
+        c.append(Condicion("shiny", f"shiny:{color}", f"cuyo shiny es {color}",
+                           lambda p, color=color: p.get("shiny_color") == color))
+    return c
+
+
+CONDICIONES = _condiciones()
+CONDICIONES_FAN = [x for x in _condiciones_fan() if x.familia == "fan"]
+CONDICIONES += [x for x in _condiciones_fan() if x.familia != "fan"]
+PROB_FAN = 0.3   # en Rareza, a menudo una de las condiciones es "de Ash" o "ganador de Mundial"
+
+
+@dataclass
+class Categoria:
+    clave: str
+    texto: str
+    validos: list[dict]
+
+    def es_valido(self, p: dict) -> bool:
+        return any(v["id"] == p["id"] for v in self.validos)
+
+
+# Temas de pregunta que puede activar/desactivar el anfitrión de la sala.
+TEMAS = {
+    "tipos": "Tipos",
+    "generacion": "Generación",
+    "evolucion": "Evolución y especiales",
+    "stats": "Estadísticas (BST)",
+    "tamano": "Altura y peso",
+    "habitat": "Hábitat",
+    "color": "Color",
+    "nombre": "Nombre",
+    "shiny": "Color del shiny",
+    "ash": "Pokémon de Ash",
+    "mundial": "Ganadores del Mundial",
+}
+_TEMA_FAMILIA = {
+    "tipo": "tipos", "ntipos": "tipos", "gen": "generacion", "fase": "evolucion", "especial": "evolucion",
+    "total": "stats", "captura": "stats", "altura": "tamano", "peso": "tamano", "habitat": "habitat",
+    "color": "color", "nombre": "nombre", "nombre-fin": "nombre", "largo": "nombre", "shiny": "shiny",
+}
+
+
+def tema_de(cond: Condicion) -> str:
+    if cond.clave == "fan:ash":
+        return "ash"
+    if cond.clave == "fan:mundial":
+        return "mundial"
+    if cond.familia.startswith("stat-"):
+        return "stats"
+    return _TEMA_FAMILIA.get(cond.familia, "evolucion")
+
+
+RANGO_FACIL = (4, 200)      # una sola condición: puede tener muchas respuestas, es lo divertido
+RANGO_DIFICIL = (5, 45)
+
+
+def _categoria(elegidas: list[Condicion]) -> tuple[str, str]:
+    clave = "|".join(sorted(e.clave for e in elegidas))
+    elegidas = sorted(elegidas, key=lambda x: _ORDEN_TEXTO.get(x.familia.split("-")[0], 50))
+    return clave, "Pokémon " + _unir([e.texto for e in elegidas])
+
+
+def generar_categoria(rng: random.Random, modo: str = "dificil", temas: Optional[set] = None,
+                      evitar: Optional[set] = None) -> Categoria:
+    """Fácil: una sola condición («Pokémon de tipo Fuego»).
+    Difícil: 2 (a veces 3) condiciones de familias distintas, con un número razonable de respuestas.
+    `temas` limita de qué temas salen las preguntas y `evitar` son claves ya usadas en la partida."""
+    evitar = evitar or set()
+    todas = [c for c in CONDICIONES + CONDICIONES_FAN if not temas or tema_de(c) in temas]
+    if not todas:
+        todas = CONDICIONES + CONDICIONES_FAN
+    fan = [c for c in todas if c.familia == "fan"]
+    normales = [c for c in todas if c.familia != "fan"]
+
+    def probar(elegidas, rango):
+        validos = [p for p in POKEDEX if all(c.cumple(p) for c in elegidas)]
+        if rango[0] <= len(validos) <= rango[1]:
+            clave, texto = _categoria(elegidas)
+            if clave not in evitar:
+                return Categoria(clave, texto, validos)
+        return None
+
+    if modo == "dificil":
+        for _ in range(600):
+            n = 3 if rng.random() < 0.25 else 2
+            elegidas: list[Condicion] = []
+            if fan and (rng.random() < PROB_FAN or not normales):
+                elegidas.append(rng.choice(fan))
+            for cond in rng.sample(todas, len(todas)):
+                if len(elegidas) >= n:
+                    break
+                if all(cond.familia != e.familia for e in elegidas):
+                    elegidas.append(cond)
+            if len(elegidas) < 2:
+                break   # con los temas elegidos no se puede combinar: se juega con una sola condición
+            cat = probar(elegidas, RANGO_DIFICIL)
+            if cat:
+                return cat
+    # Fácil (o difícil sin combinaciones posibles): una sola condición.
+    for cond in rng.sample(todas, len(todas)):
+        cat = probar([cond], RANGO_FACIL)
+        if cat:
+            return cat
+    for cond in rng.sample(todas, len(todas)):   # todas usadas: se permite repetir
+        validos = [p for p in POKEDEX if cond.cumple(p)]
+        if validos:
+            return Categoria(*_categoria([cond]), validos)
+    raise RuntimeError("No se pudo generar una categoría")
+
+
+_ORDEN_TEXTO = {f: i for i, f in enumerate(
+    ["especial", "tipo", "ntipos", "color", "fase", "gen", "habitat", "peso", "altura",
+     "stat", "total", "captura", "shiny", "fan", "nombre", "largo"])}
+
+
+def _unir(partes: list[str]) -> str:
+    return partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
+
+
+# Popularidad estimada antes de tener datos reales: la gente piensa antes en la 1ª
+# generación, en los iniciales y en los legendarios que en un Pokémon de la 8ª.
+_FAMA_GEN = {1: 1.0, 2: 0.7, 3: 0.6, 4: 0.55, 5: 0.4, 6: 0.4, 7: 0.35, 8: 0.3, 9: 0.3}
+_GEN_RANGO = {}
+for _p in POKEDEX:
+    lo, hi = _GEN_RANGO.get(_p["gen"], (_p["id"], _p["id"]))
+    _GEN_RANGO[_p["gen"]] = (min(lo, _p["id"]), max(hi, _p["id"]))
+
+
+def fama(p: dict) -> float:
+    """Fama estimada (continua, para que no empaten cientos de Pokémon)."""
+    f = _FAMA_GEN.get(p["gen"], 0.3)
+    if p["starter"]:
+        f += 0.5
+    if p["legendary"] or p["mythical"]:
+        f += 0.35
+    if not p["evolves"] and p["stats"]["total"] >= 500:
+        f += 0.15
+    lo, hi = _GEN_RANGO[p["gen"]]
+    f += 0.06 * (1 - (p["id"] - lo) / max(1, hi - lo))  # desempate: los primeros de cada Pokédex suenan más
+    f += p["stats"]["total"] / 4000                       # y los fuertes, un poco más
+    return f
+
+
+def puntuaciones_rareza(cat: Categoria, picks_categoria: dict[int, int],
+                        picks_pokemon: Optional[dict[int, int]] = None, k: float = 12.0) -> dict[int, int]:
+    """Rareza de 0 a 100 de cada respuesta válida = qué parte de la gente diría algo MÁS típico que tú.
+
+    1. Popularidad de cada respuesta: media bayesiana entre lo que ha respondido la gente en esta misma
+       pregunta (picks_categoria) y una estimación previa, que vale como k respuestas inventadas.
+       La estimación previa es la fama del Pokémon multiplicada por lo mucho que se responde ese Pokémon
+       en cualquier pregunta (picks_pokemon): así aprende aunque la pregunta exacta no se repita.
+    2. Rareza = % de popularidad que acumulan las respuestas más populares que la tuya. La más típica
+       saca 0 y la más rara se acerca a 99.
+    """
+    import math
+    picks_pokemon = picks_pokemon or {}
+    previa = {p["id"]: fama(p) * (1 + math.log1p(picks_pokemon.get(p["id"], 0))) for p in cat.validos}
+    total_previa = sum(previa.values())
+    total_picks = sum(picks_categoria.get(pid, 0) for pid in previa)
+    cuota = {pid: (picks_categoria.get(pid, 0) + k * v / total_previa) / (total_picks + k) for pid, v in previa.items()}
+    orden = sorted(cuota.values(), reverse=True)
+    rareza, acumulado, i = {}, 0.0, 0
+    puntos_de = {}
+    while i < len(orden):
+        j = i
+        while j < len(orden) and orden[j] == orden[i]:
+            j += 1
+        puntos_de[orden[i]] = min(99, int(100 * acumulado))
+        acumulado += sum(orden[i:j])
+        i = j
+    for pid, c in cuota.items():
+        rareza[pid] = puntos_de[c]
+    return rareza

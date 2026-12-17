@@ -1,412 +1,69 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pokemon Pyramid Swap - Ranked</title>
+    <title>PokeArcade · Minijuegos Pokémon</title>
+    <meta name="description" content="Minijuegos Pokémon en el navegador: la pirámide diaria, PokeBomb con sílabas y el modo Rareza para jugar con amigos.">
+    <meta name="theme-color" content="#1e1e51">
+    <meta property="og:title" content="PokeArcade · Minijuegos Pokémon">
+    <meta property="og:description" content="Reto diario, bomba de sílabas y supervivencia con amigos.">
+    <meta property="og:image" content="./templates/Logo.png">
     <link rel="icon" type="image/png" href="./templates/Logo_web.png">
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/common.css?v=12">
+    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
-        :root {
-            --bg-color: #1e1e51; 
-            --card-bg: #f1faee;
-            --accent: #e63946;
-            --text-main: #f1faee;
-            --text-dark: #1a1a2e;
-            --cyan: #a8dadc;
-            --fire-color: #ff4500;
-            --fire-core: #ffcb05;
-            --bg-gradient: radial-gradient(circle at center, #2c2c6d 0%, #1e1e51 100%);
-            --accent: #e63946;
-            --card-bg: #f1faee;
+        main { max-width: 1060px; margin: 0 auto; padding: 32px clamp(12px, 3vw, 28px) 60px; }
+        .hero { text-align: center; margin-bottom: 32px; }
+        .hero img { width: 92px; filter: drop-shadow(0 0 18px rgba(230, 57, 70, 0.5)); }
+        .hero h1 { font-size: clamp(2.4rem, 8vw, 4rem); margin: 8px 0 6px; }
+        .hero h1 span { background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; }
+        .hero p { color: var(--cyan); margin: 0; font-size: 1.05rem; }
+
+        .juegos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+        .juego {
+            position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px;
+            text-decoration: none; color: var(--text); padding: 22px; min-height: 290px; isolation: isolate;
+            transition: transform 0.25s cubic-bezier(.2,.9,.3,1.3), box-shadow 0.25s ease;
         }
-
-    /* ... (resto del CSS igual) ... */
-
-body { 
-    font-family: 'Segoe UI', sans-serif; 
-    background: var(--bg-gradient); /* Cambiado por el degradado */
-    color: var(--text-main); 
-    display: flex; 
-    flex-direction: column; 
-    align-items: center; 
-    padding: 30px 20px; 
-    margin: 0;
-    height: 100vh;
-    box-sizing: border-box;
-    overflow: hidden;
-}
-
-    h1 { 
-        margin: 0 0 5px 0; 
-        text-shadow: 2px 2px var(--accent); 
-        font-size: 2.2rem; 
-        line-height: 1.2;
-    }
-
-    /* Media query equilibrada para tu portátil */
-    @media (max-height: 850px) {
-    body { 
-        padding-top: 20px !important; /* Subimos todo para ganar espacio abajo */
-    }
-    
-    h1 { 
-        font-size: 1.5rem !important; 
-        margin-bottom: 5px !important; 
-    }
-
-    #categoria-texto { 
-        margin-bottom: 15px !important; /* En portátil reducimos este espacio */
-        font-size: 0.9rem !important;
-    }
-
-    .pyramid { 
-        gap: 8px !important; 
-        transform: scale(0.9); /* Encogemos la pirámide un 10% para que quepa el mensaje */
-    }
-
-    .pokemon-card {
-        width: 85px !important;
-        height: 110px !important;
-    }
-
-    #btn-verificar {
-        margin-top: 20px !important;
-        padding: 8px 30px !important;
-    }
-
-    #mensaje {
-        margin-top: 5px !important;
-        font-size: 0.9rem !important;
-    }
-    .pizza-text {
-        display: none;
-    }
-    .pizza-btn {
-        padding: 6px 8px; /* Solo dejamos el emoji de la pizza */
-        font-size: 1.1rem;
-    }
-    .donation-corner {
-        top: 22px; /* Alineación fina en portátil */
-        left: 105px; /* Ajustamos un pelín el margen en pantallas pequeñas */
-    }
-}
-
-
-        body::before {
-            content: ''; position: absolute; width: 100%; height: 100%;
-            background-image: url('https://www.transparenttextures.com/patterns/dark-dotted-2.png');
-            opacity: 0.3; z-index: -1;
+        /* Cada juego tiene su color */
+        .juego::before {
+            content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.55; transition: opacity 0.25s ease;
+            background: radial-gradient(420px 260px at 100% 100%, var(--c, #e63946), transparent 65%);
         }
-
-        /* --- Esquina Superior Izquierda: Racha con Fuegito --- */
-        .streak-corner {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            visibility: hidden; 
-            z-index: 10;
+        .juego.torre { --c: rgba(255, 167, 81, 0.55); }
+        .juego.bomba { --c: rgba(230, 57, 70, 0.6); }
+        .juego.rareza { --c: rgba(108, 92, 231, 0.65); }
+        .juego.rastreo { --c: rgba(0, 180, 216, 0.55); }
+        .juego.impostor { --c: rgba(181, 23, 158, 0.6); }
+        a.juego:hover { transform: translateY(-6px) rotate(-0.4deg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45); }
+        a.juego:hover::before { opacity: 1; }
+        a.juego:hover .deco { transform: rotate(-4deg) scale(1.08) translateY(-6px); opacity: 0.55; }
+        .juego .icono {
+            font-size: 1.9rem; width: 56px; height: 56px; display: grid; place-items: center;
+            border-radius: 16px; background: rgba(255,255,255,0.08); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
         }
-
-
-/* Posición fija para la pizza (un poco más a la derecha para no tapar la racha) */
-        .donation-corner {
-            position: absolute;
-            top: 25px; /* Alineado a la misma altura */
-            left: 120px; /* Desplazado a la derecha para dejar espacio al fueguito */
-            z-index: 10;
+        .juego h2 { font-size: 1.5rem; margin: 0; }
+        .juego p { color: #c9cbe6; margin: 0; line-height: 1.5; font-size: 0.9rem; position: relative; z-index: 1; }
+        .juego .pie { margin-top: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: relative; z-index: 1; }
+        .juego .estado { font-size: 0.8rem; font-weight: 700; color: var(--yellow); }
+        .juego .estado.hecho { color: var(--green); }
+        .juego .deco {
+            position: absolute; right: -22px; bottom: -14px; width: 150px; opacity: 0.32;
+            pointer-events: none; transform: rotate(-8deg); transition: transform 0.35s ease, opacity 0.35s ease;
+            filter: drop-shadow(0 10px 18px rgba(0,0,0,0.4));
         }
+        .nuevo { position: absolute; top: 16px; right: 16px; font-size: 0.68rem; font-weight: 800; letter-spacing: 1px;
+                 padding: 4px 10px; border-radius: 999px; background: var(--grad-oro); color: #2b1600; }
+        .etiquetas { display: flex; gap: 6px; flex-wrap: wrap; }
+        .etiqueta { font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--cyan); }
+        .juego.pronto { opacity: 0.6; border-style: dashed; }
 
-        .pokeball-container {
-            position: relative;
-            width: 45px; height: 45px;
-            display: flex; justify-content: center; align-items: center;
-        }
-
-        .pokeball-streak {
-            width: 35px; height: 35px;
-            background: linear-gradient(to bottom, var(--accent) 50%, white 50%);
-            border-radius: 50%; border: 2px solid #000; position: relative;
-            z-index: 2; 
-        }
-        .pokeball-streak::after {
-            content: ''; position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -50%); width: 10px; height: 10px;
-            background: white; border: 2px solid #000; border-radius: 50%;
-        }
-
-        .fire-effect {
-            position: absolute;
-            width: 100%; height: 100%;
-            background: radial-gradient(circle, var(--fire-core) 20%, var(--fire-color) 60%, transparent 80%);
-            border-radius: 50%;
-            filter: blur(5px);
-            animation: flamePulse 1.5s ease-in-out infinite;
-            opacity: 0.8;
-            z-index: 1;
-        }
-        .pizza-btn {
-    display: flex;
-    align-items: center;
-    gap: 10px; /* Más espacio entre emoji y texto */
-    background: rgba(255, 255, 255, 0.12); /* Ligeramente más opaco */
-    color: #f1faee;
-    text-decoration: none;
-    
-    /* === CAMBIOS DE TAMAÑO AQUÍ === */
-    padding: 10px 20px; /* Aumentamos el relleno (antes 6px 12px) */
-    border-radius: 25px; /* Bordes más redondeados acorde al tamaño */
-    font-size: 1rem; /* Fuente más grande (antes 0.85rem) */
-    /* ============================= */
-    
-    font-weight: bold;
-    border: 1.5px solid rgba(255, 255, 255, 0.25); /* Borde más definido */
-    backdrop-filter: blur(5px);
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); /* Sombra base para dar volumen */
-}
-
-/* --- Efecto Hover (MÁS DINÁMICO) --- */
-.pizza-btn:hover {
-    background: #e63946; /* El rojo acento */
-    border-color: #e63946;
-    transform: translateY(-3px) scale(1.02); /* Sube un poco más y se agranda ligeramente */
-    box-shadow: 0 6px 20px rgba(230, 57, 70, 0.4); /* Sombra más intensa */
-}
-
-        @keyframes flamePulse {
-            0%, 100% { transform: scale(1); opacity: 0.7; box-shadow: 0 0 10px var(--fire-color); }
-            50% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 20px var(--fire-core), 0 0 30px var(--fire-color); }
-        }
-
-        #streak-val { font-weight: bold; color: var(--fire-core); font-size: 1.5rem; text-shadow: 0 0 5px #000; }
-
-        /* --- Esquina Superior Derecha: Botones Auth --- */
-        .auth-corner {
-            position: absolute;
-            top: 20px;
-            right: 40px;
-            display: flex; gap: 10px; align-items: center;
-            z-index: 10;
-        }
-        .auth-btn {
-            padding: 5px 15px; font-size: 0.8rem; border-radius: 20px;
-            border: 1.5px solid var(--accent); background: transparent;
-            color: white; cursor: pointer; transition: 0.3s;
-        }
-        .auth-btn.primary { background: var(--accent); }
-        .auth-btn:hover { background: rgba(230, 57, 70, 0.2); }
-
-        /* --- Panel Lateral Izquierdo: Leaderboard --- */
-        .leaderboard-daily {
-            position: absolute; left: 20px; top: 100px;
-            background: rgba(255, 255, 255, 0.03); padding: 15px;
-            border-radius: 12px; width: 180px; border: 1px solid rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(5px);
-        }
-        .leaderboard-daily h3 { font-size: 30; color: var(--accent); margin: 0 0 10px 0; border-bottom: 1px solid var(--accent); text-align: center;}
-        .leaderboard-daily ol { padding-left: 20px; margin: 0; color: var(--cyan); font-size: 0.8rem; line-height: 1.5; }
-
-        /* --- Panel Lateral Derecho: Stats (Corregido a Horizontal) --- */
-        .stats-panel-right {
-            position: absolute;
-            right: 20px;
-            top: 100px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 15px;
-            background: rgba(255, 255, 255, 0.03);
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            width: 150px; /* Un poco más ancho para corazones horizontales */
-        }
-
-        #timer { font-size: 2.5rem; font-family: monospace; color: var(--accent); font-weight: bold; text-shadow: 0 0 10px rgba(230, 57, 70, 0.5); }
-        
-        /* Corazones Horizontales (Vuelven a ser como antes) */
-        #corazones { 
-            font-size: 1.8rem; 
-            display: flex; 
-            flex-direction: row; /* Horizontal */
-            gap: 5px; 
-            letter-spacing: 2px;
-        } 
-        
-        .stats-label { font-size: 0.7rem; color: #888; text-transform: uppercase; margin-bottom: -10px; }
-
-        /* --- Área Central del Juego --- */
-        .main-game-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            max-width: 800px;
-            height: 95vh; 
-        }
-
-        #categoria-texto { color: var(--cyan); font-size: 1.1em; margin-bottom: 35px; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;}
-
-        .pyramid { 
-            display: flex; flex-direction: column; align-items: center; gap: 15px; 
-            transform: scale(1); 
-            transition: transform 0.3s ease;
-            counter-reset: rank;
-        }
-        
-
-        /* Modifica la fila para que no tenga altura mínima obligatoria */
-    .row { 
-    display: flex; 
-    justify-content: center; 
-    gap: 15px; 
-    /* Elimina o comenta el min-height: 130px; */
-    min-height: auto; 
-}
-
-/* Asegura que la imagen no desborde la carta */
-
-        .pokemon-card {
-            background: var(--card-bg); color: var(--text-dark);
-            width: 100px; height: 130px; border-radius: 12px; 
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: grab; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-            transition: all 0.2s ease;
-            border: 2px solid transparent;
-        }
-
-        .pokemon-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(168, 218, 220, 0.3); }
-
-        .pokemon-card::after {
-            counter-increment: rank; content: counter(rank);
-            position: absolute; top: -8px; right: -8px;
-            background: var(--accent); color: white;
-            width: 24px; height: 24px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 0.8rem; font-weight: bold; border: 2px solid var(--card-bg);
-            z-index: 3;
-        }
-
-        .card-fixed {
-        cursor: default !important;
-        pointer-events: none; /* Evita que SortableJS la tome como objetivo */
-        opacity: 1;
-}
-
-        .pokemon-card img { width: 75px; height: 75px; pointer-events: none; }
-        .pokemon-card span { font-size: 0.8rem; font-weight: bold; text-transform: capitalize; padding: 0 5px; text-align: center;}
-        .pokemon-card .info-extra { font-size: 0.75rem; color: var(--accent); font-weight: bold; margin-top: 2px; }
-
-        .card-correct { border-color: #2ecc71 !important; box-shadow: 0 0 15px rgba(46, 204, 113, 0.5) !important; }
-        .card-error { animation: shake 0.4s; border-color: #e74c3c !important;}
-
-        /* Cuando la carta tiene la clase card-correct, cambiamos el fondo del número (::after) */
-        .pokemon-card.card-correct::after {
-        background: #2ecc71 !important; /* El mismo verde del borde */
-        border-color: var(--card-bg);
-}
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-5px); }
-            75% { transform: translateX(5px); }
-        }
-
-        #btn-verificar {
-            margin-top: 45px; padding: 12px 40px; border-radius: 40px;
-            background: var(--accent); color: white; border: none;
-            font-weight: bold; cursor: pointer; font-size: 1.1rem; transition: 0.2s;
-            box-shadow: 0 4px 10px rgba(230, 57, 70, 0.3);
-        }
-        #btn-verificar:hover { transform: scale(1.05); background: #ff4d6d; }
-        #btn-verificar:disabled { background: #555; cursor: not-allowed; transform: none; box-shadow: none;}
-
-        html {
-    scroll-behavior: smooth;
-    /* Evita que el scroll automático se dispare al cambiar el DOM */
-    overflow: hidden; 
-}
-
-#mensaje {
-    margin-top: 10px;
-    font-weight: bold;
-    min-height: 50px; /* Reservamos el espacio de antemano */
-    text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-        .modal {
-            display: none; position: fixed; z-index: 2000;
-            left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9);
-        }
-        .modal-content {
-            background: var(--bg-color); margin: 10% auto; padding: 30px;
-            width: 300px; border-radius: 20px; border: 1px solid var(--cyan); text-align: center;
-        }
-        .modal-content input { width: 90%; padding: 12px; margin: 10px 0; border-radius: 8px; border: none; font-size: 1rem; background: rgba(255,255,255,0.1); color: white;}
-        .tab-btn { background: none; border: none; color: #888; cursor: pointer; padding: 10px; font-size: 1.1rem; }
-        .tab-btn.active { color: var(--accent); font-weight: bold; border-bottom: 3px solid var(--accent); }
-
-        .made-by {
-            position: absolute; bottom: 10px; right: 10px;
-            font-size: 0.6rem; color: rgba(255,255,255,0.2); font-family: monospace;
-        }
-        .logo-container {
-        width: 100%;
-        display: flex;
-        justify-content: center;
-        margin-bottom: 15px;
-}
-
-    .logo-container img {
-        width: 80px; /* Ajusta según el tamaño de tu logo transparente */
-        height: auto;
-        filter: drop-shadow(0 0 10px rgba(230, 57, 70, 0.4));
-}
-/* Estilo base para los banners laterales */
-.ad-banner {
-    position: absolute;
-    top: 300px; /* Se colocan debajo de tus paneles actuales */
-    width: 160px;
-    height: 600px; /* Tamaño clásico de rascacielos para anuncios */
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px dashed rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-}
-
-.ad-left {
-    left: 40px; /* Alineado con tu leaderboard expandido */
-}
-
-.ad-right {
-    right: 40px; /* Alineado con tu panel de stats expandido */
-}
-
-/* Anuncio pequeño abajo a la izquierda */
-.ad-small-bottom {
-    position: absolute;
-    bottom: 20px;
-    left: 20px;
-    width: 200px;
-    height: 90px; /* Tamaño banner pequeño de móvil/lateral */
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px dashed rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    z-index: 5;
-}
-
+        .unirse-rapido { margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .unirse-rapido .input { width: 130px; text-transform: uppercase; letter-spacing: 4px; text-align: center; font-weight: 700; }
     </style>
 </head>
 <body>
@@ -465,290 +122,140 @@ body {
                 <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Log in</button>
                 <button class="tab-btn" id="tabReg" onclick="switchTab('reg')">Register</button>
             </div>
-            <input type="text" id="auth-user" placeholder="Usuario">
-            <input type="password" id="auth-pass" placeholder="Contraseña">
-            <button class="auth-btn primary" onclick="procesarAuth()" style="width:100%; margin-top:20px; padding: 12px;">Enviar</button>
-            <button class="auth-btn" onclick="closeModal()" style="border:none; margin-top:15px; font-size: 0.8rem;">Cerrar</button>
+        </a>
+        <div class="topbar-actions">
+            <span class="chip streak hidden" id="streak-ui" title="Tu racha en La Pirámide">
+                <span class="flame">🔥</span><span id="streak-val">0</span>
+            </span>
+            <a href="https://buymeacoffee.com/poketower" target="_blank" rel="noopener" class="btn pizza" title="¡Invítame a una pizza!">
+                <span class="pz">🍕</span> <span class="pizza-text">Invítame a una pizza</span>
+            </a>
+            <div class="auth-section" id="auth-section"></div>
         </div>
-    </div>
+    </header>
 
-    <a class="made-by" href="https://github.com/Yoaro48" target="_blank" rel="noopener">
-        Made by Yoaro48
-    </a>
+    <main>
+        <section class="hero">
+            <img src="./templates/Logo_web.png" alt="">
+            <h1 class="titulo-juego">Poke<span>Arcade</span></h1>
+            <p>Minijuegos Pokémon para jugar cada día, solo o con amigos.</p>
+        </section>
 
-    <div class="ad-banner ad-left">
-    <span style="color: #555; font-size: 0.8rem;">Anuncio</span>
-</div>
+        <section class="juegos">
+            <a class="panel juego torre" href="./tower.html">
+                <span class="icono">🔺</span>
+                <h2 style="font-family:var(--font-display)">La Pirámide</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">1 jugador</span></div>
+                <p>10 Pokémon y una categoría al día. Ordénalos en la pirámide del mayor al menor con solo 3 vidas y compite por el mejor tiempo.</p>
+                <div class="pie"><span class="estado" id="estado-torre">Reto de hoy disponible</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="">
+            </a>
 
-<div class="ad-banner ad-right">
-    <span style="color: #555; font-size: 0.8rem;">Anuncio</span>
-</div>
+            <a class="panel juego bomba" href="./bomb.html">
+                <span class="icono">💣</span>
+                <h2 style="font-family:var(--font-display)">PokeBomb</h2>
+                <div class="etiquetas"><span class="etiqueta">Sílabas</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Solo</span></div>
+                <p>La bomba pasa de mano en mano: escribe un Pokémon que contenga la sílaba antes de que explote. No se puede repetir ninguno y cada vez va más rápida.</p>
+                <div class="pie"><span class="estado">🏆 Récords mundiales en solitario</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/100.png" alt="">
+            </a>
 
-<div class="ad-small-bottom">
-    <span style="color: #555; font-size: 0.8rem;">Anuncio</span>
-</div>
+            <a class="panel juego rareza" href="./bomb.html?modo=rareza">
+                <span class="icono">🔍</span>
+                <h2 style="font-family:var(--font-display)">Rareza</h2>
+                <div class="etiquetas"><span class="etiqueta">Supervivencia</span><span class="etiqueta">Online con amigos</span></div>
+                <p>«Pokémon de tipo Fuego de 3ª generación que pesan más de 100 kg». Responde en secreto: gana quien piense en el más raro. Los peores pierden una Poké Ball.</p>
+                <div class="pie"><span class="estado">3 Poké Balls · último en pie gana</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
+            </a>
+            <a class="panel juego rastreo" href="./rastreo.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🕵️</span>
+                <h2 style="font-family:var(--font-display)">Rastreo</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Una región al día</span><span class="etiqueta">👑 Modo Maestro</span></div>
+                <p>Adivina el Pokémon secreto del día. Cada intento te dice si aciertas el tipo, la fase, el grupo huevo, el hábitat, la altura…</p>
+                <div class="pie"><span class="estado" id="estado-rastreo">Región de hoy: …</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
+            </a>
+
+            <a class="panel juego impostor" href="./impostor.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🎭</span>
+                <h2 style="font-family:var(--font-display)">Impostor</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Modo libre</span></div>
+                <p>Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores… que se camuflan muy bien.</p>
+                <div class="pie"><span class="estado" id="estado-impostor">5 rondas · 10 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
+            </a>
+        </section>
+
+        <form class="unirse-rapido" onsubmit="event.preventDefault(); entrarSala()">
+            <span class="muted">¿Te han pasado un código de sala?</span>
+            <input class="input" id="codigo" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de sala">
+            <button class="btn primary" type="submit">Entrar</button>
+        </form>
+    </main>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+        Pokémon y sus nombres son marcas registradas de sus respectivos propietarios.
+    </footer>
 
     <script>
-        const API_URL = "https://poketower-production.up.railway.app";
-        let startTime;
-        let timerInterval;
-        let intentos = 3;
-        let juegoTerminado = false;
-        let authMode = 'login';
-        
-async function inicializar() {
-    const user = localStorage.getItem('username');
-    const ultimaPartida = localStorage.getItem('ultima_partida');
-    const hoy = new Date().toDateString(); // Definimos 'hoy'
-
-    // 1. Verificación de partida diaria
-    if (ultimaPartida === hoy) {
-    console.log("Ya has jugado hoy");
-
-    // Definimos el HTML de la pantalla de espera
-    let mensajeHTML = `
-        <div style="text-align:center; margin-top:100px; color:white; font-family:sans-serif;">
-            <h1>¡Come back tomorrow!</h1>
-            <p>You have already completed todays Pokemon Pyramid challenge.</p>
-            <div id="debug-container"></div>
-        </div>`;
-
-    document.body.innerHTML = mensajeHTML;
-
-    // Si el usuario es el administrador, insertamos el botón en el contenedor que acabamos de crear
-    if (user === "Yoaro48") {
-        const debugBtn = document.createElement('button');
-        debugBtn.innerText = "DEBUG: Borrar rastro (Solo para pruebas)";
-        debugBtn.style.cssText = "margin-top:20px; padding:10px; cursor:pointer; background: #444; color: white; border: none; border-radius: 5px;";
-        
-        debugBtn.onclick = () => {
-            localStorage.clear();
-            location.reload();
-        };
-
-        const container = document.getElementById('debug-container');
-        if (container) container.appendChild(debugBtn);
-    }
-    
-    return; // Detenemos la ejecución
-}
-
-    // 2. Configuración de la interfaz de usuario si hay login
-    if (user) {
-        const streakUI = document.getElementById('streak-ui');
-        if (streakUI) streakUI.style.visibility = 'visible';
-        
-        const streakVal = document.getElementById('streak-val');
-        const res = await fetch(`${API_URL}/get_streak`)
-        const racha_res = res.json()
-        const racha = racha_res["status"] == "success" ? racha_res["racha"] : 0
-
-
-        if (streakVal) streakVal.innerText = racha;
-
-        const authSection = document.getElementById('auth-section');
-        if (authSection) {
-            authSection.innerHTML = `
-                <span style="font-size:0.8rem; color:#aaa;">Hola, <b>${user}</b></span>
-                <button class="auth-btn" onclick="logout()" style="margin-left:10px;">Salir</button>
-            `;
-        }
-    }
-
-    // 3. Llamadas a la API y arranque del cronómetro
-    await cargarTorre();
-    await cargarLeaderboard();
-    startTimer();
-}
-
-        function startTimer() {
-            startTime = Date.now();
-            timerInterval = setInterval(() => {
-                const diff = (Date.now() - startTime) / 1000;
-                document.getElementById('timer').innerText = diff.toFixed(1) + "s";
-            }, 100);
+        function entrarSala() {
+            const c = $('codigo').value.trim().toUpperCase();
+            if (!/^[A-Z]{4}$/.test(c)) { toast('El código tiene 4 letras', 'error'); return; }
+            location.href = `./bomb.html?sala=${c}`;
         }
 
-        async function cargarTorre() {
+        async function pintarRacha() {
+            $('streak-ui').classList.toggle('hidden', !Auth.user);
+            if (!Auth.user) return;
+            $('streak-val').textContent = localStorage.getItem('racha') || '0';
             try {
-                const res = await fetch(`${API_URL}/get_tower`);
-                const data = await res.json();
-                document.getElementById('categoria-texto').innerText = `ORDER BY: ${data.categoria_reto}`;
-                
-                const rows = ['fila-1', 'fila-2', 'fila-3', 'fila-4'];
-                let idx = 0;
-                rows.forEach((id, i) => {
-                    const el = document.getElementById(id);
-                    for(let j=0; j <= i; j++) el.appendChild(crearCard(data.pokemon_list[idx++]));
-                    new Sortable(el, { group: 'pyramid', animation: 150, swap: true });
-                });
-            } catch (e) { document.getElementById('categoria-texto').innerText = "Backend Offline"; }
+                const d = await api(`/get_streak?username=${encodeURIComponent(Auth.user)}`);
+                if (d.status === 'success') $('streak-val').textContent = d.racha;
+            } catch (e) { /* sin conexión */ }
         }
 
-        function crearCard(p) {
-            const div = document.createElement('div');
-            div.className = 'pokemon-card';
-            div.setAttribute('data-name', p.name);
-            div.innerHTML = `<img src="${p.image}"><span>${p.name}</span>`;
-            return div;
-        }
-
-        async function verificar() {
-            if (juegoTerminado) return;
-            
-            const cards = document.querySelectorAll('.pokemon-card');
-            const names = Array.from(cards).map(c => c.getAttribute('data-name'));
-            const tiempo = (Date.now() - startTime) / 1000;
-            const user = localStorage.getItem('username') || "null";
-
-            cards.forEach(c => c.classList.remove('card-error'));
-
+        function estadoTorre() {
             try {
-                const res = await fetch(`${API_URL}/verify?username=${user}&tiempo=${tiempo}`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(names)
-                });
-                const data = await res.json();
-                
-                if (data.aciertos) {
-                    cards.forEach((card, index) => {
-                        if (data.aciertos[index]) {
-                            card.classList.add('card-correct');
-                            card.classList.add('card-fixed'); // Bloquea la carta
-
-                        } else {
-                            card.classList.add('card-error'); 
-                        }
-                    });
+                const r = JSON.parse(localStorage.getItem('poketower_resultado'));
+                if (r && r.fecha === new Date().toISOString().slice(0, 10)) {
+                    const el = $('estado-torre');
+                    el.textContent = r.victoria ? '✓ Completada hoy' : '✗ Hoy no pudo ser';
+                    el.classList.add('hecho');
                 }
-
-                if (data.status === "correct") {
-                    finalizarJuego(true, `✅ ¡INCREÍBLE! Tiempo: ${tiempo}s`, data.info);
-                } else {
-                    intentos--;
-                    actualizarCorazones();
-                    if (intentos <= 0) {
-                        finalizarJuego(false, "❌ GAME OVER", data.info);
-                    } else {
-                        document.getElementById('mensaje').innerHTML = `<span style="color:#ff4d6d">❌ Incorrecto. Vidas: ${intentos}</span>`;
-                        setTimeout(() => cards.forEach(c => c.classList.remove('card-error')), 500);
-                    }
-                }
-            } catch(e) { alert("Error conectando backend."); }
+            } catch (e) { /* nada guardado */ }
         }
 
-        function finalizarJuego(victoria, texto, info) {
-            window.scrollTo(0,0)
-            juegoTerminado = true;
-            clearInterval(timerInterval);
-
-            ['fila-1', 'fila-2', 'fila-3', 'fila-4'].forEach(id => {
-                const el = document.getElementById(id);
-                const sortableInst = Sortable.get(el);
-            if (sortableInst) {
-                sortableInst.option("disabled", true); // Deshabilita el arrastre
-            }
-            });
-
-            localStorage.setItem('ultima_partida', new Date().toDateString());
-            document.getElementById('btn-verificar').disabled = true;
-            document.getElementById('mensaje').innerHTML = `<span style="color:${victoria?'#80ffdb':'#ff4d6d'}">${texto}</span>`;
-            
-            document.querySelectorAll('.pokemon-card').forEach(card => {
-                const rawName = card.getAttribute('data-name');
-                const capitalized = rawName.charAt(0).toUpperCase() + rawName.slice(1).toLowerCase();
-                const val = info[capitalized] || info[rawName] || info[rawName.toLowerCase()] || "??";
-                
-                const oldInfo = card.querySelector('.info-extra');
-                if (oldInfo) oldInfo.remove();
-
-                const infoDiv = document.createElement('div');
-                infoDiv.className = 'info-extra';
-                infoDiv.innerText = val;
-                card.appendChild(infoDiv);
-                
-                if (!card.classList.contains('card-correct')) {
-                    card.style.border = victoria ? "3px solid #80ffdb" : "3px solid #ff4d6d";
-                }
-            });
-
-            if (victoria) setTimeout(() => cargarLeaderboard(), 6000);
-        }
-
-        // --- Función Actualizada para Corazones Horizontales ---
-        function actualizarCorazones() {
-            // Se quitan los <br> y se generan seguidos
-            const h = '<span class="heart">❤️</span>';
-            const hEmpty = '<span class="heart" style="opacity:0.2">🖤</span>';
-            let html = "";
-            // Generar corazones seguidos en la misma línea
-            for(let i=0; i<3; i++) html += (i < intentos) ? h : hEmpty;
-            document.getElementById('corazones').innerHTML = html;
-        }
-
-        // --- Auth ---
-        function openModal() { document.getElementById('authModal').style.display = 'block'; }
-        function closeModal() { document.getElementById('authModal').style.display = 'none'; }
-        function switchTab(m) {
-            authMode = m;
-            document.getElementById('tabLogin').className = m==='login' ? 'tab-btn active' : 'tab-btn';
-            document.getElementById('tabReg').className = m==='reg' ? 'tab-btn active' : 'tab-btn';
-        }
-
-        async function procesarAuth() {
-    const u = document.getElementById('auth-user').value;
-    const p = document.getElementById('auth-pass').value;
-    
-    // Determinamos la ruta según la pestaña activa
-    const path = authMode === 'login' ? '/login' : '/register';
-    
-    // Preparamos el cuerpo del JSON para FastAPI
-    const payload = {
-        username: u,
-        password: p,
-    };
-
-    try {
-        const res = await fetch(`${API_URL}${path}`, { 
-            method: 'POST', 
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await res.json();
-
-        if (data.status === "success") {
-            // Guardamos los datos en el navegador
-            localStorage.setItem('username', u);
-            
-            // Si el backend devuelve la racha (en el login), la guardamos
-            if (data.racha !== undefined) {
-                localStorage.setItem('racha', data.racha);
-            }
-            
-            closeModal();
-            location.reload(); // Recargamos para que inicializar() dibuje la interfaz de usuario logueado
-        } else { 
-            alert("Error: " + (data.detail || data.message || "Credenciales incorrectas")); 
-        }
-    } catch(err) { 
-        console.error(err);
-        alert("Error de conexión con el servidor."); 
-    }
-}
-
-        async function cargarLeaderboard() {
+        async function estadoRastreo() {
+            const el = $('estado-rastreo');
             try {
-                const res = await fetch(`${API_URL}/leaderboard_tiempo`);
-                const data = await res.json();
-                document.getElementById('daily-list').innerHTML = data.map(i => 
-                    `<li><b>${i.username}</b>: ${i.tiempo_hoy.toFixed(1)}s</li>`
-                ).join('') || "<li>Nadie hoy</li>";
-            } catch(e) { }
+                const h = await api('/rastreo/hoy');
+                const g = JSON.parse(localStorage.getItem('rastreo_partida') || 'null');
+                if (g && g.fecha === h.fecha && g.resuelto) { el.textContent = `✓ Resuelto en ${g.intentos.length} intentos`; el.classList.add('hecho'); }
+                else el.textContent = `Región de hoy: ${h.region}`;
+            } catch (e) { el.textContent = 'Una región distinta cada día'; }
         }
 
-        function logout() { localStorage.clear(); location.reload(); }
-        window.onload = inicializar;
+        function estadoImpostor() {
+            try {
+                const g = JSON.parse(localStorage.getItem('impostor_partida') || 'null');
+                if (g && g.fecha === new Date().toISOString().slice(0, 10) && g.resultados.length >= 5) {
+                    $('estado-impostor').textContent = `✓ Hoy: ${g.resultados.reduce((a, r) => a + r.aciertos, 0)}/10`;
+                    $('estado-impostor').classList.add('hecho');
+                }
+            } catch (e) { /* nada guardado */ }
+        }
+
+        pintarAuth($('auth-section'));
+        estadoRastreo();
+        estadoImpostor();
+        Auth.onChange(pintarRacha);
+        pintarRacha();
+        estadoTorre();
     </script>
 </body>
 </html>
