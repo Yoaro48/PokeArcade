@@ -59,9 +59,6 @@ def columnas(gen: int) -> list[dict]:
         {"id": "fase", "nombre": "Fase evolutiva"},
         {"id": "huevo", "nombre": "Grupo huevo"},
     ]
-    # PokeAPI solo tiene hábitat para las tres primeras regiones; en el resto lo cambiamos por el color.
-    if 1 <= gen <= 3:
-        cols.append({"id": "habitat", "nombre": "Hábitat"})
     cols += [
         {"id": "color", "nombre": "Color"},
         {"id": "altura", "nombre": "Altura"},
@@ -100,9 +97,6 @@ def comparar(p: dict, s: dict, gen: int) -> dict:
         celdas["gen"] = {"valor": f"{p['gen']}ª · {REGIONES[p['gen']]}",
                          "estado": "ok" if d == 0 else ("parcial" if abs(d) == 1 else "no"),
                          **({"flecha": "up" if d > 0 else "down"} if d else {})}
-    if 1 <= gen <= 3:
-        celdas["habitat"] = {"valor": (p["habitat"] or "—").capitalize(),
-                             "estado": "ok" if p["habitat"] == s["habitat"] else "no"}
     return celdas
 
 

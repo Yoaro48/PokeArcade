@@ -106,7 +106,9 @@ class Sala:
     contador_elim: int = 0
     record: Optional[dict] = None   # resultado de la partida en solitario en el marcador mundial
     temas: set = field(default_factory=lambda: set(pd.TEMAS))   # temas de pregunta activos en Rareza
+    balls_iniciales: int = BALLS_INICIALES                        # Poké Balls de cada jugador en Rareza (1-9)
     claves_usadas: set = field(default_factory=set)              # preguntas ya salidas en la partida
+    reservado_hasta: float = 0.0    # al venir de otro juego, el anfitrión tiene unos segundos para llegar
 
     # --- utilidades ---
     def ritmo(self) -> float:
@@ -138,6 +140,7 @@ class Sala:
             datos.update({
                 "ronda": self.ronda,
                 "temas": sorted(self.temas),
+                "balls_iniciales": self.balls_iniciales,
                 "temas_disponibles": pd.TEMAS,
                 "categoria": self.categoria.texto if self.categoria else None,
                 "n_validos": len(self.categoria.validos) if self.categoria else 0,
@@ -413,7 +416,7 @@ async def empezar(sala: Sala) -> None:
         j.espectador = not j.conectado
         j.vivo = not j.espectador
         j.vidas, j.letras, j.palabras = VIDAS_INICIALES, set(), 0
-        j.balls, j.respuesta, j.puntos_total, j.rondas, j.eliminado_en = BALLS_INICIALES, None, 0, 0, 0
+        j.balls, j.respuesta, j.puntos_total, j.rondas, j.eliminado_en = sala.balls_iniciales, None, 0, 0, 0
     bucle = bucle_bomba if sala.modo == "bomb" else bucle_rareza
     sala.tarea = asyncio.create_task(_proteger(sala, bucle))
 
@@ -446,6 +449,8 @@ def guardar_record(sala: Sala, j: Jugador) -> Optional[dict]:
     if sala.modo == "bomb":
         dificultad, puntos, extra = sala.dificultad, j.palabras, 0
     else:
+        if sala.balls_iniciales != BALLS_INICIALES:   # con más o menos Poké Balls no sería justo comparar
+            return {"puntos": j.rondas, "posicion": None, "mejor_personal": False, "sin_record": True}
         dificultad = "facil" if sala.dificultad == "facil" else "dificil"
         puntos, extra = j.rondas, j.puntos_total
     if puntos <= 0:
@@ -486,11 +491,16 @@ def records(modo: str = "bomb", dificultad: str = "normal", limite: int = 20):
             for n, u, a, p, e, f in filas]
 
 
+def SALAS_SUBASTA() -> dict:
+    import subasta   # los códigos no pueden chocar con los de la Subasta
+    return subasta.SALAS
+
+
 def generar_codigo() -> str:
     letras = "ABCDEFGHJKLMNPQRSTUVWXYZ"   # sin I ni O para no confundir con 1 y 0
     while True:
         codigo = "".join(secrets.choice(letras) for _ in range(4))
-        if codigo not in SALAS:
+        if codigo not in SALAS and codigo not in SALAS_SUBASTA():
             return codigo
 
 
@@ -507,15 +517,20 @@ class CrearSala(BaseModel):
     modo: str = "bomb"
 
 
+def crear_sala_para(modo: str, anfitrion: str = "") -> str:
+    limpiar_salas()
+    codigo = generar_codigo()
+    SALAS[codigo] = Sala(codigo=codigo, anfitrion=anfitrion, modo=modo, vacia_desde=time.time(),
+                         dificultad="facil" if modo == "rareza" else "normal",
+                         reservado_hasta=time.time() + 10 if anfitrion else 0.0)
+    return codigo
+
+
 @router.post("/pokebomb/salas")
 def crear_sala(body: CrearSala):
-    limpiar_salas()
     if body.modo not in ("bomb", "rareza"):
         raise HTTPException(400, "Modo desconocido")
-    codigo = generar_codigo()
-    SALAS[codigo] = Sala(codigo=codigo, anfitrion="", modo=body.modo, vacia_desde=time.time(),
-                         dificultad="facil" if body.modo == "rareza" else "normal")
-    return {"codigo": codigo}
+    return {"codigo": crear_sala_para(body.modo)}
 
 
 @router.get("/pokebomb/pokedex")
@@ -531,6 +546,24 @@ def info_sala(codigo: str):
         raise HTTPException(404, "Esa sala no existe")
     return {"codigo": sala.codigo, "modo": sala.modo, "estado": sala.estado,
             "jugadores": len(sala.jugadores)}
+
+
+def necesita_anfitrion(sala: Sala) -> bool:
+    actual = sala.jugadores.get(sala.anfitrion)
+    if actual:
+        return not actual.conectado
+    return time.time() > sala.reservado_hasta   # sin anfitrión, o el que venía no ha llegado a tiempo
+
+
+async def pasar_a_subasta(sala: Sala, j: Jugador) -> Optional[str]:
+    """Lleva a todos los de la sala a una sala nueva de Subasta (que es solo para 2)."""
+    import subasta
+    conectados = [x for x in sala.jugadores.values() if x.conectado]
+    if len(conectados) > subasta.MAX_JUGADORES:
+        return f"La Subasta es para {subasta.MAX_JUGADORES} jugadores y aquí sois {len(conectados)}"
+    codigo = subasta.crear_sala_para(j.id)
+    await sala.difundir({"t": "ir", "juego": "subasta", "url": f"./subasta.html?sala={codigo}"})
+    return None
 
 
 def _limpiar_nombre(nombre: str) -> str:
@@ -570,7 +603,7 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
     j.username = usuario_de_token(token) or None
     if j.username:   # con sesión iniciada sales con tu nombre de cuenta en el marcador
         j.nombre = j.username
-    if not sala.anfitrion or not sala.jugadores.get(sala.anfitrion, j).conectado:
+    if necesita_anfitrion(sala):
         sala.anfitrion = pid
     sala.vacia_desde = None
     await sala.difundir_estado()
@@ -579,6 +612,8 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
         while True:
             msg = await ws.receive_json()
             t = msg.get("t")
+            if necesita_anfitrion(sala):   # el anfitrión que venía de otro juego no ha llegado
+                sala.anfitrion = j.id
             es_anfitrion = sala.anfitrion == j.id
             if t == "escribiendo" and sala.portador == j.id:
                 j.escribiendo = str(msg.get("texto", ""))[:30]
@@ -596,12 +631,19 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
                     temas = {t for t in msg["temas"] if t in pd.TEMAS}
                     if temas:   # al menos un tema
                         sala.temas = temas
+                if isinstance(msg.get("balls"), int) and 1 <= msg["balls"] <= 9:
+                    sala.balls_iniciales = msg["balls"]
                 if msg.get("dificultad") in pd.DIFICULTADES:
                     sala.dificultad = msg["dificultad"]
                 sala.estado = "lobby"
                 await sala.difundir_estado()
             elif t == "empezar" and es_anfitrion and sala.estado in ("lobby", "fin"):
                 await empezar(sala)
+            elif t == "cambiar_juego" and es_anfitrion and sala.estado in ("lobby", "fin"):
+                if msg.get("juego") == "subasta":
+                    error = await pasar_a_subasta(sala, j)
+                    if error:
+                        await sala.enviar(j, {"t": "error", "msg": error})
             elif t == "avatar" and sala.estado in ("lobby", "fin"):
                 nuevo = int(msg.get("avatar", 0) or 0)
                 if nuevo in pd.POR_ID:

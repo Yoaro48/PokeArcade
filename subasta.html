@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subasta · PokeArcade</title>
+    <meta name="description" content="Dos entrenadores, 20 monedas de oro cada uno. Puja por los Pokémon, colócalos en una estadística y gana el combate final.">
+    <meta name="theme-color" content="#0d0b2b">
+    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/common.css?v=14">
+    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        main { max-width: 1100px; margin: 0 auto; padding: 22px clamp(10px, 3vw, 28px) 60px; }
+        .cabecera { text-align: center; margin-bottom: 14px; }
+        .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
+        .centro { max-width: 520px; margin: 0 auto; padding: 22px; text-align: center; }
+        .centro .fila { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+        .centro .input { text-align: center; }
+        .reglas { text-align: left; color: #d4d6f0; line-height: 1.55; font-size: 0.93rem; padding-left: 18px; }
+        .reglas b { color: var(--yellow); }
+
+        /* Lobby */
+        .codigo { font-family: var(--font-display); font-size: 2.6rem; letter-spacing: 8px; color: var(--yellow); }
+        .asientos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+        .asiento { border-radius: 16px; padding: 12px; background: rgba(255,255,255,0.05); border: 2px dashed rgba(255,255,255,0.15); min-height: 130px; display: grid; place-items: center; }
+        .asiento.lleno { border-style: solid; border-color: rgba(255,203,5,0.4); }
+        .asiento .retrato { width: 64px; height: 64px; border-radius: 14px; }
+
+        /* Partida */
+        .mesa { display: grid; grid-template-columns: 1fr minmax(280px, 380px) 1fr; gap: 16px; align-items: start; }
+        @media (max-width: 900px) { .mesa { grid-template-columns: 1fr 1fr; } .mesa .subasta { grid-column: 1 / -1; order: -1; } }
+        .equipo { padding: 14px; }
+        .equipo.activo { box-shadow: 0 0 0 2px var(--yellow), 0 10px 30px rgba(0,0,0,0.4); }
+        .equipo .quien { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .equipo .quien .retrato { width: 46px; height: 46px; border-radius: 12px; }
+        .equipo .quien .n { font-weight: 700; }
+        .dinero { margin-left: auto; font-family: var(--font-display); font-size: 1.5rem; color: var(--yellow); white-space: nowrap; }
+        .huecos { display: grid; gap: 6px; }
+        .hueco {
+            display: grid; grid-template-columns: 78px 40px 1fr auto; align-items: center; gap: 6px;
+            padding: 4px 8px; border-radius: 10px; background: rgba(0,0,0,0.22); border: 2px solid transparent;
+            min-height: 46px; font-size: 0.85rem; color: var(--text); font-family: inherit; text-align: left; width: 100%;
+        }
+        .hueco .s { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.5px; text-transform: uppercase; color: var(--cyan); }
+        .hueco img { width: 40px; height: 40px; image-rendering: pixelated; }
+        .hueco .pk { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .hueco .v { font-family: var(--font-display); color: var(--muted); }
+        .hueco.vacio .pk { color: var(--muted); font-style: italic; font-weight: 400; }
+        button.hueco.elegible { cursor: pointer; border-color: var(--yellow); background: rgba(255,203,5,0.12); animation: latido 1.1s ease-in-out infinite; }
+        button.hueco.elegible:hover { background: rgba(255,203,5,0.25); }
+        @keyframes latido { 50% { box-shadow: 0 0 0 4px rgba(255,203,5,0.15); } }
+
+        .subasta { padding: 16px; text-align: center; position: relative; }
+        .lote { font-size: 0.8rem; color: var(--muted); }
+        .pokemon-actual { width: min(230px, 60vw); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,0.45)); animation: aparecer 0.45s cubic-bezier(.2,1.4,.4,1); }
+        @keyframes aparecer { from { transform: scale(0.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+        .nombre-actual { font-family: var(--font-display); font-size: 1.8rem; margin: 0; }
+        .puja-actual { margin: 8px 0 4px; font-size: 1rem; }
+        .puja-actual b { font-family: var(--font-display); font-size: 2.2rem; color: var(--yellow); }
+        .reloj { font-family: var(--font-display); font-size: 1.5rem; margin-top: 6px; transition: color 0.2s; }
+        .reloj.urgente { color: #ff4d6d; animation: latido-reloj 0.5s ease-in-out infinite alternate; }
+        @keyframes latido-reloj { to { transform: scale(1.15); } }
+        .barra { height: 8px; border-radius: 8px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 10px 0; }
+        .barra span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #e63946, #ffcb05); transform-origin: left; }
+        .botones-puja { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        .botones-puja .btn { min-width: 64px; }
+        .aviso { font-size: 0.82rem; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+        .sello-venta {
+            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg);
+            font-family: var(--font-display); font-size: 1.6rem; padding: 6px 14px; border: 4px solid currentColor; border-radius: 10px;
+            background: rgba(13,11,43,0.85); color: #2ecc71; animation: sello 0.35s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; white-space: nowrap;
+        }
+        .sello-venta.descartado { color: #a3a7c9; }
+        @keyframes sello { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); opacity: 0; } }
+        .log { margin-top: 12px; font-size: 0.8rem; color: var(--muted); text-align: left; max-height: 110px; overflow: auto; }
+        .log div { padding: 2px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+
+        /* Telón que revela al Pokémon */
+        .escenario { position: relative; width: min(230px, 60vw); aspect-ratio: 1; margin: 6px auto 0; border-radius: 18px; overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, rgba(255,235,170,0.22), transparent 65%); }
+        .escenario .pokemon-actual { width: 100%; }
+        .telon { position: absolute; inset: 0; pointer-events: none; }
+        .telon .cortina {
+            position: absolute; top: 0; bottom: 0; width: 51%;
+            background: repeating-linear-gradient(90deg, #7a0d1c 0 10px, #b3192f 10px 22px, #8f1124 22px 30px);
+            box-shadow: inset 0 -30px 40px rgba(0,0,0,0.45);
+        }
+        .telon .cortina.izq { left: 0; animation: abrir-izq 2.4s cubic-bezier(.6,0,.3,1) 0.6s forwards; }
+        .telon .cortina.der { right: 0; animation: abrir-der 2.4s cubic-bezier(.6,0,.3,1) 0.6s forwards; }
+        .telon .cenefa { position: absolute; top: 0; left: 0; right: 0; height: 18px; background: linear-gradient(#ffd166, #b8860b); box-shadow: 0 4px 8px rgba(0,0,0,0.5); z-index: 1;
+            animation: subir-cenefa 0.6s ease-in 2.9s forwards; }
+        /* Al terminar, cortinas y cenefa salen del todo para no tapar al Pokémon */
+        @keyframes abrir-izq { to { transform: translateX(-110%) skewY(4deg); } }
+        @keyframes abrir-der { to { transform: translateX(110%) skewY(-4deg); } }
+        @keyframes subir-cenefa { to { transform: translateY(-160%); box-shadow: none; } }
+        .revelar-nombre { animation: revelar 0.6s ease 2.9s both; }
+        @keyframes revelar { from { opacity: 0; transform: scale(0.6); letter-spacing: 8px; } to { opacity: 1; transform: none; } }
+        .anuncio { font-weight: 700; color: var(--yellow); margin-top: 6px; }
+
+        /* Combate final */
+        .combate { max-width: 760px; margin: 0 auto; padding: 18px; }
+        .duelo { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; margin: 6px 0; background: rgba(0,0,0,0.2); opacity: 0; transform: translateY(10px); transition: all 0.35s ease; }
+        .duelo.visible { opacity: 1; transform: none; }
+        .duelo .lado { display: flex; align-items: center; gap: 8px; }
+        .duelo .lado.der { flex-direction: row-reverse; text-align: right; }
+        .duelo .lado img { width: 56px; height: 56px; image-rendering: pixelated; }
+        .duelo .lado .num { font-family: var(--font-display); font-size: 1.7rem; margin: 0 6px; }
+        .duelo .lado.gana .num { color: #2ecc71; } .duelo .lado.pierde { opacity: 0.55; }
+        .duelo .lado .num { min-width: 2.2ch; display: inline-block; }
+        .duelo .lado .bst { font-size: 0.78rem; color: #ffd166; font-weight: 800; }
+        .duelo.empate { animation: temblor 0.5s ease; background: rgba(255, 209, 102, 0.12); box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.5); }
+        .duelo .st .flash { display: block; font-family: var(--font-display); font-size: 1.1rem; color: #ffd166; animation: flash 0.35s ease-in-out 4 alternate; }
+        .duelo .st .rayo { display: block; font-size: 1.6rem; animation: rayo 0.5s cubic-bezier(.2,1.8,.4,1) both; }
+        @keyframes flash { from { opacity: 0.2; transform: scale(0.9); } to { opacity: 1; transform: scale(1.25); } }
+        @keyframes rayo { from { transform: scale(3) rotate(-30deg); opacity: 0; } }
+        @keyframes temblor { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+        .duelo .lado.gana img { animation: salto 0.5s ease; }
+        @keyframes salto { 40% { transform: translateY(-10px) scale(1.15); } }
+        .marcador.pop { animation: pop 0.4s ease; }
+        @keyframes pop { 50% { transform: scale(1.3); color: var(--yellow); } }
+        .desempate-final { text-align: center; margin: 14px auto 0; padding: 16px; border-radius: 16px; background: rgba(255, 209, 102, 0.08); border: 2px solid rgba(255, 209, 102, 0.4); }
+        .desempate-final .titular { font-family: var(--font-display); font-size: 2rem; color: #ffd166; animation: flash 0.4s ease-in-out 6 alternate; }
+        .barras-bst { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
+        .barras-bst .fila-bst { display: grid; grid-template-columns: 110px 1fr 60px; align-items: center; gap: 8px; font-weight: 700; }
+        .barras-bst .pista { height: 18px; border-radius: 9px; background: rgba(255,255,255,0.08); overflow: hidden; }
+        .barras-bst .relleno { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #ffd166, #e63946); transition: width 2.4s cubic-bezier(.3,0,.2,1); }
+        .barras-bst .relleno.gana { background: linear-gradient(90deg, #2ecc71, #a8ff78); }
+        .saltar { display: block; margin: 10px auto 0; }
+        .duelo .st { text-align: center; font-weight: 800; color: var(--cyan); font-size: 0.8rem; text-transform: uppercase; }
+        .marcador { text-align: center; font-family: var(--font-display); font-size: 2.4rem; margin: 6px 0; }
+        .veredicto { text-align: center; margin-top: 12px; }
+        .veredicto h2 { font-family: var(--font-display); font-size: 1.8rem; margin: 0; }
+        .cabeza-combate { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 8px; font-weight: 700; }
+        .cabeza-combate .der { text-align: right; }
+            .cambiar-juego { flex-basis: 100%; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./templates/Logo_web.png" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub">Subasta</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji">🔨</span> Subasta</h1>
+            <p class="sub">20 🪙 de oro para montar el mejor equipo. Puja, coloca y que hablen las stats.</p>
+        </section>
+
+        <!-- Inicio -->
+        <section class="panel centro" id="pantalla-inicio">
+            <label class="muted" for="nombre">Tu nombre</label>
+            <input class="input" id="nombre" maxlength="16" placeholder="Entrenador" style="width:100%;margin-top:6px">
+            <div class="fila">
+                <button class="btn primary big" onclick="crearSala(false)">👥 Crear sala</button>
+                <button class="btn big" onclick="crearSala(true)">🤖 Contra la CPU</button>
+            </div>
+            <div class="fila">
+                <input class="input" id="codigo-unirse" maxlength="4" placeholder="CÓDIGO" style="width:130px;text-transform:uppercase">
+                <button class="btn" onclick="unirse()">Unirme</button>
+            </div>
+        </section>
+
+        <!-- Lobby -->
+        <section class="panel centro hidden" id="pantalla-lobby">
+            <div class="muted">Código de la sala</div>
+            <div class="codigo" id="lobby-codigo">----</div>
+            <button class="btn ghost" onclick="copiarEnlace()">🔗 Copiar enlace para tu rival</button>
+            <div class="asientos" id="asientos"></div>
+            <div class="fila" id="lobby-acciones"></div>
+            <p class="muted" id="lobby-msg" style="margin:10px 0 0"></p>
+        </section>
+
+        <!-- Partida -->
+        <section class="mesa hidden" id="pantalla-juego">
+            <div class="panel equipo" id="equipo-yo"></div>
+            <div class="panel subasta" id="subasta"></div>
+            <div class="panel equipo" id="equipo-rival"></div>
+        </section>
+
+        <!-- Combate final -->
+        <section class="panel combate hidden" id="pantalla-fin"></section>
+    </main>
+
+    <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
+        <div class="modal-card wide">
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <h2 id="ayuda-titulo">Cómo se juega</h2>
+            <ul class="steps">
+                <li><span class="ico">🪙</span><span>Cada entrenador empieza con <b>20 monedas de oro</b>. Van saliendo Pokémon al azar y se subastan uno a uno.</span></li>
+                <li><span class="ico">⬆️</span><span>Para pujar hay que <b>subir al menos 1 de oro</b>: no se puede igualar. Hay un <b>temporizador de 6 segundos</b> que vuelve a empezar con cada puja; cuando llega a cero, el que va ganando se lo lleva.</span></li>
+                <li><span class="ico">🔄</span><span><b>Por turnos</b>, a uno le toca <b>abrir la puja</b> de cada Pokémon (mínimo 1 de oro). No se puede saltar ninguno: si en 6 segundos no abres, se abre solo por 1. Antes de cada puja se levanta un <b>telón</b> para que veas bien quién sale.</span></li>
+                <li><span class="ico">📊</span><span>El que lo compra lo <b>coloca en una de sus 6 estadísticas</b>: PS, Ataque, Defensa, At. Esp., Def. Esp. o Velocidad. Los números <b>no se ven hasta el final</b>: tienes que saberte tus Pokémon.</span></li>
+                <li><span class="ico">💸</span><span>Puedes apostarlo todo, pero <b>si te quedas sin oro, te quedas sin Pokémon</b> en las estadísticas que te falten: cuentan como <b>0</b> en el combate. También tienes 20 segundos para colocar cada Pokémon.</span></li>
+                <li><span class="ico">⚔️</span><span>Con los dos equipos completos, se enfrentan <b>stat contra stat</b>. Gana quien gane más de las 6. Si una stat empata, nadie se lleva ese punto. Si el marcador acaba empatado, gana quien tenga más <b>suma total</b> de sus 6 stats colocadas (el PS de su Pokémon de PS + el Ataque de su Pokémon de Ataque + …).</span></li>
+            </ul>
+            <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A pujar!</button>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        let pid = localStorage.getItem('pb_pid');
+        if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
+        let ws = null, sala = null, desfase = 0, espectador = false, autoCPU = false;
+        let ultimoActual = null, combatePintado = false, reconectar = true;
+        $('nombre').value = localStorage.getItem('pb_nombre') || Auth.user || '';
+
+        function nombreJugador() {
+            const n = $('nombre').value.trim() || Auth.user || 'Entrenador';
+            localStorage.setItem('pb_nombre', n);
+            return n;
+        }
+        function mostrar(id) {
+            ['pantalla-inicio', 'pantalla-lobby', 'pantalla-juego', 'pantalla-fin'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+        }
+
+        async function crearSala(cpu) {
+            try {
+                const r = await api('/subasta/salas', { method: 'POST' });
+                autoCPU = cpu;
+                conectar(r.codigo);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+        function unirse() {
+            const c = $('codigo-unirse').value.trim().toUpperCase();
+            if (c.length !== 4) return toast('El código tiene 4 letras', 'error');
+            conectar(c);
+        }
+        function copiarEnlace() {
+            navigator.clipboard.writeText(`${location.origin}${location.pathname}?sala=${sala.codigo}`).then(() => toast('📋 Enlace copiado'));
+        }
+
+        function conectar(codigo) {
+            reconectar = true;
+            const url = `${WS_URL}/ws/subasta/${codigo}?pid=${encodeURIComponent(pid)}&nombre=${encodeURIComponent(nombreJugador())}&avatar=${Avatar.id}`;
+            ws = new WebSocket(url);
+            ws.onopen = () => history.replaceState(null, '', `?sala=${codigo}`);
+            ws.onmessage = e => recibir(JSON.parse(e.data));
+            ws.onclose = () => { if (reconectar && sala) setTimeout(() => conectar(sala.codigo), 1500); };
+        }
+        const enviar = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+
+        function recibir(m) {
+            if (m.t === 'estado') {
+                sala = m.sala;
+                desfase = sala.ahora - Date.now() / 1000;
+                if (autoCPU && sala.anfitrion === pid && sala.estado === 'lobby') {
+                    autoCPU = false;
+                    enviar({ t: 'cpu', activar: true });
+                    setTimeout(() => enviar({ t: 'empezar' }), 300);
+                }
+                pintar();
+            } else if (m.t === 'ir') {   // el anfitrión ha cambiado de juego: todos a la sala nueva
+                reconectar = false;
+                ws?.close();
+                location.href = m.url;
+            } else if (m.t === 'hola') {
+                espectador = m.espectador;
+                if (espectador) toast('La sala ya está llena: entras como espectador');
+            } else if (m.t === 'error') {
+                toast(m.msg, 'error');
+                if (m.fatal) { reconectar = false; sala = null; history.replaceState(null, '', location.pathname); mostrar('pantalla-inicio'); }
+            } else if (m.t === 'vendido') {
+                sello(m.jugador === pid ? `¡Tuyo por ${m.precio} 🪙!` : `Vendido por ${m.precio} 🪙`, false);
+                if (m.jugador === pid) navigator.vibrate?.(80);
+            } else if (m.t === 'descartado') {
+                sello('Descartado', true);
+            } else if (m.t === 'puja' && m.jugador !== pid) {
+                navigator.vibrate?.(40);
+            }
+        }
+
+        const yo = () => sala?.jugadores.find(j => j.id === pid);
+        const rival = () => sala?.jugadores.find(j => j.id !== pid) || (espectador ? sala?.jugadores[1] : null);
+        const izquierda = () => yo() || sala?.jugadores[0];
+
+        function pintar() {
+            if (!sala) return;
+            if (sala.estado === 'lobby') { combatePintado = false; return pintarLobby(); }
+            if (sala.estado === 'fin') return pintarFin();
+            combatePintado = false;
+            mostrar('pantalla-juego');
+            pintarEquipo($('equipo-yo'), izquierda());
+            pintarEquipo($('equipo-rival'), sala.jugadores.find(j => j !== izquierda()));
+            pintarSubasta();
+        }
+
+        // ---------- Lobby ----------
+        function pintarLobby() {
+            mostrar('pantalla-lobby');
+            $('lobby-codigo').textContent = sala.codigo;
+            const asientos = [0, 1].map(i => {
+                const j = sala.jugadores[i];
+                if (!j) return `<div class="asiento"><span class="muted">Esperando rival…<br><small>pásale el código o el enlace</small></span></div>`;
+                return `<div class="asiento lleno"><div>${retratoHTML(j.avatar)}<div style="font-weight:700;margin-top:6px">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</div>
+                    <div class="muted" style="font-size:0.8rem">${j.id === sala.anfitrion ? '👑 Anfitrión' : j.cpu ? '🤖 CPU' : ''}</div></div></div>`;
+            }).join('');
+            $('asientos').innerHTML = asientos;
+            const soyAnfitrion = sala.anfitrion === pid;
+            const hayCPU = sala.jugadores.some(j => j.cpu);
+            $('lobby-acciones').innerHTML = soyAnfitrion ? `
+                ${sala.jugadores.length < 2 ? `<button class="btn" onclick="enviar({t:'cpu',activar:true})">🤖 Jugar contra la CPU</button>` : ''}
+                ${hayCPU ? `<button class="btn ghost" onclick="enviar({t:'cpu',activar:false})">Quitar CPU</button>` : ''}
+                <button class="btn primary big" ${sala.jugadores.length < 2 ? 'disabled' : ''} onclick="enviar({t:'empezar'})">🔨 Empezar subasta</button>
+                ${botonesCambiarJuego()}` : '';
+            $('lobby-msg').textContent = soyAnfitrion ? '' : 'Esperando a que el anfitrión empiece…';
+        }
+
+        // El anfitrión puede llevarse a todos a una sala de PokeBomb o de Rareza.
+        function botonesCambiarJuego() {
+            return `<div class="cambiar-juego"><span class="muted">Cambiar de juego:</span>
+                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'bomb'})">💣 Bomba</button>
+                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'rareza'})">🔍 Rareza</button></div>`;
+        }
+
+        // ---------- Partida ----------
+        function pintarEquipo(el, j) {
+            if (!j) { el.innerHTML = ''; return; }
+            const colocandoYo = sala.estado === 'colocar' && sala.colocando === pid && j.id === pid;
+            const turno = (sala.estado === 'subasta' && sala.lider === j.id) || (sala.estado === 'colocar' && sala.colocando === j.id);
+            el.classList.toggle('activo', turno);
+            el.innerHTML = `
+                <div class="quien">${retratoHTML(j.avatar)}<div><div class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</div>
+                    <div class="muted" style="font-size:0.78rem">${j.cpu ? '🤖 CPU · ' : ''}${Object.keys(j.equipo).length}/6 ${j.dinero === 0 && Object.keys(j.equipo).length < 6 ? ' · 💸 sin oro' : ''}${j.conectado ? '' : ' · 🔌 desconectado'}</div></div>
+                    <div class="dinero">${j.dinero} 🪙</div></div>
+                <div class="huecos">${sala.stats.map(s => {
+                    const p = j.equipo[s.id];
+                    if (p) return `<div class="hueco"><span class="s">${s.nombre}</span><img src="${spriteURL(p.id)}" alt=""><span class="pk">${escapeHTML(p.name)}</span><span class="v">${p.pagado} 🪙 · ???</span></div>`;
+                    if (colocandoYo) return `<button class="hueco vacio elegible" onclick="colocar('${s.id}')"><span class="s">${s.nombre}</span><span></span><span class="pk">Colocar aquí</span><span class="v">👆</span></button>`;
+                    return `<div class="hueco vacio"><span class="s">${s.nombre}</span><span></span><span class="pk">${j.dinero === 0 ? 'vacío · contará 0' : 'vacío'}</span><span></span></div>`;
+                }).join('')}</div>`;
+        }
+
+        function pintarSubasta() {
+            const a = sala.actual, mio = yo();
+            const el = $('subasta');
+            if (!a) {
+                el.innerHTML = `<div class="lote">Quedan ${sala.quedan} Pokémon en la caja</div><p class="muted" style="margin:40px 0">Siguiente Pokémon…</p>${logHTML()}`;
+                ultimoActual = null;
+                return;
+            }
+            const lider = sala.jugadores.find(j => j.id === sala.lider);
+            let acciones = '';
+            if (sala.estado === 'subasta' && mio && !espectador) {
+                const min = sala.puja + 1, max = mio.puja_maxima;
+                const lleno = Object.keys(mio.equipo).length >= 6;
+                if (lleno) acciones = `<p class="muted">Tu equipo está completo. Mira cómo puja tu rival.</p>`;
+                else if (sala.lider === pid) acciones = `<p style="color:#2ecc71;font-weight:700">Vas ganando la puja 🙌</p>`;
+                else if (!sala.lider && sala.abridor !== pid) acciones = `<p class="muted">Esperando a que ${escapeHTML(sala.jugadores.find(j => j.id === sala.abridor)?.nombre || 'tu rival')} abra la puja…</p>`;
+                else if (!sala.lider) acciones = `<p style="color:var(--yellow);font-weight:700">🔄 Te toca abrir la puja (no se puede saltar)</p><div class="botones-puja">
+                        ${[1, 2, 5].map(c => c <= max ? `<button class="btn primary" onclick="pujar(${c})">${c} 🪙</button>` : '').join('')}
+                        ${max > 5 ? `<button class="btn" onclick="pujar(${max})" title="Todo tu oro">Todo (${max} 🪙)</button>` : ''}</div>`;
+                else if (sala.pasados.includes(pid)) acciones = `<p class="muted">Has pasado de este Pokémon.</p>`;
+                else if (min > max) acciones = `<p class="muted">No te llega para subir (te quedan ${max} 🪙).</p><div class="botones-puja"><button class="btn" onclick="enviar({t:'pasar'})">Pasar</button></div>`;
+                else acciones = `<div class="botones-puja">
+                        ${[1, 2, 5].map(d => sala.puja + d <= max ? `<button class="btn primary" onclick="pujar(${sala.puja + d})">${sala.puja + d} 🪙</button>` : '').join('')}
+                        ${max > sala.puja + 5 ? `<button class="btn" onclick="pujar(${max})" title="Todo tu oro">Todo (${max} 🪙)</button>` : ''}
+                        <button class="btn ghost" onclick="enviar({t:'pasar'})">Pasar</button></div>`;
+            } else if (sala.estado === 'telon') {
+                const ab = sala.jugadores.find(j => j.id === sala.abridor);
+                acciones = `<p class="anuncio">🎭 Se levanta el telón…</p><p class="muted">Después abre la puja ${ab?.id === pid ? '<b>tú</b>' : escapeHTML(ab?.nombre || '')}.</p>`;
+            } else if (sala.estado === 'vendido') {
+                acciones = `<p class="anuncio">🔨 ¡Adjudicado!</p>`;
+            } else if (sala.estado === 'colocar') {
+                const quien = sala.jugadores.find(j => j.id === sala.colocando);
+                acciones = sala.colocando === pid
+                    ? `<p style="color:var(--yellow);font-weight:700">👈 Elige en qué estadística lo colocas</p>`
+                    : `<p class="muted">${escapeHTML(quien?.nombre || '')} está colocando a ${escapeHTML(a.name)}…</p>`;
+            }
+            const nuevo = ultimoActual !== a.id;
+            ultimoActual = a.id;
+            el.innerHTML = `
+                <div class="lote">Pokémon ${sala.vendidos + 1} · quedan ${sala.quedan} en la caja</div>
+                <div class="escenario">
+                    <img class="pokemon-actual" src="${artURL(a.id)}" alt="" style="animation:none">
+                    ${sala.estado === 'telon' && nuevo ? '<div class="telon"><div class="cenefa"></div><div class="cortina izq"></div><div class="cortina der"></div></div>' : ''}
+                </div>
+                <h2 class="nombre-actual ${sala.estado === 'telon' && nuevo ? 'revelar-nombre' : ''}">${escapeHTML(a.name)}</h2>
+                <div class="puja-actual">${lider ? `<b>${sala.puja} 🪙</b><br>${escapeHTML(lider.nombre)}${lider.id === pid ? ' (tú)' : ''} va ganando` : `<span class="muted">Le toca abrir a ${escapeHTML(sala.jugadores.find(j => j.id === sala.abridor)?.nombre || '…')}${sala.abridor === pid ? ' (tú)' : ''} · desde 1 🪙</span>`}</div>
+                ${['subasta', 'colocar'].includes(sala.estado) ? '<div class="reloj" id="reloj">⏱ --</div><div class="barra"><span id="barra"></span></div>' : ''}
+                ${acciones}
+                <div class="aviso">Solo se puede subir: mínimo +1 🪙</div>
+                ${logHTML()}`;
+            tic();
+        }
+        const logHTML = () => `<div class="log">${sala.log.slice().reverse().map(l => `<div>${escapeHTML(l)}</div>`).join('')}</div>`;
+
+        // Cuenta atrás con la hora del servidor.
+        function tic() {
+            const b = $('barra');
+            if (!b || !sala || !['subasta', 'colocar'].includes(sala.estado)) return;
+            const total = sala.estado === 'colocar' ? 20 : 6;
+            const quedan = Math.max(0, sala.fin_en - (Date.now() / 1000 + desfase));
+            b.style.transform = `scaleX(${Math.min(1, quedan / total)})`;
+            const r = $('reloj');
+            if (r) { r.textContent = `⏱ ${Math.ceil(quedan)} s`; r.classList.toggle('urgente', quedan <= 3); }
+        }
+        setInterval(tic, 100);
+
+        function pujar(c) { enviar({ t: 'pujar', cantidad: c }); }
+        function colocar(stat) { enviar({ t: 'colocar', stat }); }
+
+        function sello(texto, descartado) {
+            const el = $('subasta');
+            if (!el) return;
+            el.insertAdjacentHTML('beforeend', `<div class="sello-venta ${descartado ? 'descartado' : ''}">${escapeHTML(texto)}</div>`);
+        }
+
+        // ---------- Combate final (con calma y drama) ----------
+        let combateId = 0, rapido = false;
+        let despertar = [];
+        const pausa = ms => new Promise(r => {
+            if (rapido) return r();
+            const t = setTimeout(r, ms);
+            despertar.push(() => { clearTimeout(t); r(); });
+        });
+        function saltarAnimacion() {   // corta las pausas que estén en marcha, no solo las siguientes
+            rapido = true;
+            despertar.splice(0).forEach(f => f());
+        }
+        function contar(el, hasta, ms) {   // el número sube poco a poco (setTimeout: también va en pestañas de fondo)
+            return new Promise(res => {
+                if (rapido || !el) { if (el) el.textContent = hasta; return res(); }
+                const t0 = Date.now();
+                (function paso() {
+                    const k = Math.min(1, (Date.now() - t0) / ms);
+                    el.textContent = Math.round(hasta * (1 - Math.pow(1 - k, 3)));
+                    if (k < 1 && !rapido) setTimeout(paso, 30); else { el.textContent = hasta; res(); }
+                })();
+            });
+        }
+
+        async function pintarFin() {
+            mostrar('pantalla-fin');
+            if (combatePintado) return pintarAccionesFin();
+            combatePintado = true; rapido = false; despertar = [];
+            const id = ++combateId, vivo = () => id === combateId && sala?.estado === 'fin';
+            const A = izquierda(), B = sala.jugadores.find(j => j !== A), r = sala.resultado;
+            const vacio = { id: 0, name: 'Hueco vacío' };
+            const img = p => p.id ? `<img src="${spriteURL(p.id)}" alt="">` : '<img alt="" style="visibility:hidden">';
+            $('pantalla-fin').innerHTML = `
+                <h2 style="font-family:var(--font-display);text-align:center;margin:0 0 6px">⚔️ ¡Combate de stats!</h2>
+                <div class="marcador" id="marcador">0 – 0</div>
+                <div class="cabeza-combate"><span>${escapeHTML(A.nombre)}${A.id === pid ? ' (tú)' : ''}</span><span></span><span class="der">${escapeHTML(B.nombre)}${B.id === pid ? ' (tú)' : ''}</span></div>
+                ${r.duelos.map((d, i) => {
+                    const pa = A.equipo[d.stat] || vacio, pb = B.equipo[d.stat] || vacio;
+                    return `<div class="duelo" id="duelo-${i}">
+                        <div class="lado" id="la-${i}">${img(pa)}<span>${escapeHTML(pa.name)}<br><span class="bst" id="bsta-${i}"></span></span><span class="num" id="na-${i}">?</span></div>
+                        <div class="st" id="st-${i}">${d.nombre}</div>
+                        <div class="lado der" id="lb-${i}">${img(pb)}<span>${escapeHTML(pb.name)}<br><span class="bst" id="bstb-${i}"></span></span><span class="num" id="nb-${i}">?</span></div>
+                    </div>`;
+                }).join('')}
+                <div id="final-combate"></div>
+                <div class="veredicto" id="veredicto"></div>
+                <button class="btn ghost saltar" id="btn-saltar" onclick="saltarAnimacion()">⏩ Saltar animación</button>`;
+
+            const puntos = { [A.id]: 0, [B.id]: 0 };
+            const marcar = () => { const m = $('marcador'); if (!m) return; m.textContent = `${puntos[A.id]} – ${puntos[B.id]}`; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); };
+            await pausa(900);
+            for (const [i, d] of r.duelos.entries()) {
+                if (!vivo()) return;
+                const fila = $(`duelo-${i}`);
+                fila.classList.add('visible');
+                await pausa(800);
+                await Promise.all([contar($(`na-${i}`), d.valores[A.id], 1100), contar($(`nb-${i}`), d.valores[B.id], 1100)]);
+                await pausa(350);
+                if (d.valores[A.id] === d.valores[B.id]) {
+                    // ¡Empate en la stat! Nadie se lleva el punto.
+                    fila.classList.add('empate');
+                    $(`st-${i}`).innerHTML = `${d.nombre}<span class="flash">¡EMPATE!</span>`;
+                    navigator.vibrate?.([60, 40, 60]);
+                    await pausa(1500);
+                    $(`st-${i}`).innerHTML = `${d.nombre}<br><small>nadie puntúa</small>`;
+                }
+                if (d.gana) {
+                    $(d.gana === A.id ? `la-${i}` : `lb-${i}`).classList.add('gana');
+                    $(d.gana === A.id ? `lb-${i}` : `la-${i}`).classList.add('pierde');
+                    puntos[d.gana]++;
+                    marcar();
+                }
+                await pausa(1100);
+            }
+            if (!vivo()) return;
+
+            if (r.por !== 'stats') {
+                // Empate en el marcador: gran final por la suma de las 6 stats.
+                const max = Math.max(r.totales[A.id], r.totales[B.id], 1);
+                $('final-combate').innerHTML = `<div class="desempate-final">
+                    <div class="titular">¡EMPATE A ${puntos[A.id]}!</div>
+                    <p class="muted" style="margin:6px 0 0">Lo decide la <b>suma de las 6 stats</b> con las que ha competido cada uno…</p>
+                    <div class="barras-bst">
+                        <div class="fila-bst"><span>${escapeHTML(A.nombre)}</span><div class="pista"><div class="relleno" id="rel-a"></div></div><span id="tot-a">0</span></div>
+                        <div class="fila-bst"><span>${escapeHTML(B.nombre)}</span><div class="pista"><div class="relleno" id="rel-b"></div></div><span id="tot-b">0</span></div>
+                    </div></div>`;
+                navigator.vibrate?.([80, 50, 80, 50, 120]);
+                await pausa(2200);
+                if (!vivo()) return;
+                $('rel-a').style.width = `${100 * r.totales[A.id] / max}%`;
+                $('rel-b').style.width = `${100 * r.totales[B.id] / max}%`;
+                await Promise.all([contar($('tot-a'), r.totales[A.id], 2400), contar($('tot-b'), r.totales[B.id], 2400)]);
+                if (r.ganador) $(r.ganador === A.id ? 'rel-a' : 'rel-b').classList.add('gana');
+                await pausa(900);
+            }
+            if (!vivo()) return;
+            $('btn-saltar')?.remove();
+            if (r.ganador === pid) lanzarConfeti();
+            pintarAccionesFin();
+        }
+        function pintarAccionesFin() {
+            const v = $('veredicto'); if (!v || $('btn-saltar')) return;   // aún se está revelando
+            const r = sala.resultado, g = sala.jugadores.find(j => j.id === r.ganador);
+            const titulo = !r.ganador ? '🤝 ¡Empate total!' : r.ganador === pid ? '🏆 ¡Has ganado!' : `🏆 Gana ${escapeHTML(g?.nombre || 'tu rival')}`;
+            v.innerHTML = `<h2>${titulo}</h2>
+                <div class="centro" style="padding:12px 0 0"><div class="fila">
+                    ${sala.anfitrion === pid && sala.jugadores.length === 2 ? `<button class="btn primary big" onclick="enviar({t:'empezar'})">🔁 Revancha</button>` : '<span class="muted">El anfitrión puede pedir la revancha</span>'}
+                    <a class="btn" href="./">🎮 Otros juegos</a>
+                </div>${sala.anfitrion === pid ? botonesCambiarJuego() : ''}</div>`;
+        }
+
+        // Entrar directamente con ?sala=XXXX
+        const codigoURL = new URLSearchParams(location.search).get('sala');
+        if (codigoURL) conectar(codigoURL.toUpperCase());
+        if (!localStorage.getItem('subasta_visto')) { localStorage.setItem('subasta_visto', '1'); openModal('ayudaModal'); }
+    </script>
+</body>
+</html>

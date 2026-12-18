@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rastreo · PokeArcade</title>
-    <meta name="description" content="Adivina el Pokémon secreto del día por pistas: tipos, fase evolutiva, grupo huevo, hábitat, altura y peso. Cada día, una región.">
+    <meta name="description" content="Adivina el Pokémon secreto del día por pistas: tipos, fase evolutiva, grupo huevo, color, altura y peso. Cada día, una región.">
     <meta name="theme-color" content="#0d0b2b">
     <link rel="icon" type="image/png" href="./templates/Logo_web.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=12">
-    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=14">
+    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1180px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 18px; }
@@ -168,10 +168,9 @@
                 <li><span class="ico">🗺️</span><span>Cada día toca <b>una región</b> (Kanto, Johto, Hoenn… hasta Paldea, por turnos) y un <b>Pokémon secreto</b> de esa región.</span></li>
                 <li><span class="ico">🔎</span><span>Escribe cualquier Pokémon de la región. Cada columna se pone <b>verde</b> si coincide, <b>naranja</b> si se parece y <b>roja</b> si no.</span></li>
                 <li><span class="ico">↕️</span><span>En altura, peso y stats la flecha te dice si el secreto es <b>mayor o menor</b>.</span></li>
-                <li><span class="ico">👑</span><span><b>Modo Maestro</b>: otro reto diario, pero el Pokémon puede ser de <b>cualquier generación</b>. Se añade la columna Generación (con flechas) y no hay hábitat.</span></li>
+                <li><span class="ico">👑</span><span><b>Modo Maestro</b>: otro reto diario, pero el Pokémon puede ser de <b>cualquier generación</b>. Se añade la columna Generación (con flechas).</span></li>
                 <li><span class="ico">✏️</span><span>Se perdona <b>una letra</b> mal escrita si no hay dudas de qué Pokémon es.</span></li>
                 <li><span class="ico">💡</span><span>Si te atascas: a los 5 intentos puedes ver la inicial, y a los 8 la silueta.</span></li>
-                <li><span class="ico">🌿</span><span>El hábitat solo existe en los datos de Kanto, Johto y Hoenn; en el resto de regiones no sale esa columna.</span></li>
             </ul>
             <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A rastrear!</button>
         </div>
@@ -386,8 +385,13 @@
         function textoCompartir() {
             const emo = { ok: '🟩', parcial: '🟨', no: '🟥' };
             const filas = partida.intentos.map(r => reto.columnas.map(c => emo[r.celdas[c.id].estado]).join('')).join('\n');
-            const res = partida.resuelto ? `${partida.intentos.length} intentos` : 'me rendí';
-            return `🕵️ ${NOMBRE_JUEGO} #${reto.numero} · ${reto.region} · ${res}\n${filas}\n${location.origin}/rastreo.html${MODO === 'maestro' ? '?modo=maestro' : ''}`;
+            const n = partida.intentos.length;
+            const donde = MODO === 'maestro' ? `👑 Modo Maestro #${reto.numero} · las 9 regiones` : `🗺️ Rastreo #${reto.numero} · región de ${reto.region}`;
+            const cabecera = partida.resuelto
+                ? `🕵️ ¡He rastreado al Pokémon secreto en PokeArcade!\n${donde}\n🎯 ${n === 1 ? '¡A la primera! 🤯' : `Lo he resuelto en ${n} intentos`}`
+                : `🕵️ Hoy el Pokémon secreto se me ha escapado en PokeArcade 😅\n${donde}\n🏳️ Me rendí tras ${n} intentos`;
+            const url = `${location.origin}/rastreo.html${MODO === 'maestro' ? '?modo=maestro' : ''}`;
+            return `${cabecera}\n\n${filas}\n\n${partida.resuelto ? '¿Lo encuentras antes que yo?' : '¿Tú lo encuentras?'} 👉 ${url}`;
         }
         async function compartir() {
             const t = textoCompartir();

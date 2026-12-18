@@ -1,0 +1,181 @@
+# Cómo funciona PokeArcade por dentro
+
+Guía rápida del flujo de trabajo: qué hace el servidor, qué endpoints hay, cuándo los llama cada página y dónde se guarda cada cosa (rachas incluidas).
+
+---
+
+## 1. La idea general
+
+```
+ Navegador (HTML + JS)                    Servidor (FastAPI, un solo proceso)
+ ────────────────────                     ──────────────────────────────────
+ index.html, tower.html, …   ── HTTP ──▶  main.py  (+ routers: pokebomb, rastreo,
+ assets/common.js / .css     ◀── JSON ──            impostor, subasta)
+                             ── WebSocket ─▶ salas en memoria (PokeBomb, Subasta)
+                                              │
+                                              ├─ data/pokedex.json  (se carga al arrancar)
+                                              └─ usuarios.db (SQLite: cuentas, rachas, récords)
+```
+
+- **Un único servidor** sirve las páginas HTML *y* la API. No hay frontend separado ni build: cada `.html` lleva su CSS y JS dentro, y lo común está en `assets/common.js` y `assets/common.css`.
+- **La Pokédex** (`data/pokedex.json`) se carga en memoria una vez al arrancar (`pokedata.py`). Ningún endpoint lee el disco para buscar Pokémon.
+- **Retos diarios** (Pirámide, Rastreo, Impostor): el servidor los genera con una semilla `sha256(SAL + fecha)`. Así son iguales para todo el mundo y **no hace falta guardarlos** en la base de datos. Cambian a medianoche **UTC** (las 01:00 o 02:00 en España).
+- **Juegos online** (PokeBomb, Rareza, Subasta): viven en memoria, en un diccionario `SALAS`. Si reinicias el servidor, las partidas en curso se pierden (las cuentas y los récords no, que están en SQLite).
+- **Lo que guarda tu navegador** (`localStorage`): tu partida del día, tus estadísticas, tu Pokémon avatar, tu nombre y la sesión. Por eso puedes recargar sin perder nada.
+
+### Arranque
+
+`iniciar.bat` → crea `.venv` si no existe → instala `requirements.txt` → genera la Pokédex si falta (`builder/build_pokedex.py`) → `uvicorn main:app --port 8000` → abre el navegador.
+
+Al arrancar, `main.py` carga la Pokédex, crea las tablas que falten en `usuarios.db` e incluye los routers de cada juego.
+
+---
+
+## 2. Endpoints
+
+### Páginas y estáticos (`main.py`)
+
+| Ruta | Qué devuelve |
+|---|---|
+| `GET /` y `GET /{pagina}.html` | La página HTML (solo las de la lista `PAGINAS`). |
+| `/assets/…`, `/templates/…` | CSS, JS e imágenes. |
+| `GET /salud` | `{"ok": true}`. Sirve para comprobar que el servidor está vivo. |
+
+Un *middleware* pone `Cache-Control: no-cache` para que el navegador siempre coja la última versión de los HTML.
+
+### Cuentas (`main.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /register` | Al crear cuenta en el modal de inicio de sesión. Devuelve un **token**. |
+| `POST /login` | Al iniciar sesión. Devuelve el token y tu racha. |
+| `POST /logout` | Al cerrar sesión (borra el token del servidor). |
+| `GET /get_streak?username=` | Al cargar `index.html` y `tower.html`, para pintar la 🔥 racha. |
+
+El token se guarda en `localStorage` y viaja en la cabecera `Authorization: Bearer …` (o como `?token=` en el WebSocket de PokeBomb).
+
+### 🔺 La Pirámide (`main.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /start_tower` | Al pulsar **Empezar**. Devuelve los 10 Pokémon y la categoría de hoy (sin valores), crea la partida y pone en marcha el cronómetro **en el servidor**. Si recargas, te devuelve tus vidas y el tiempo que llevas; si ya la has jugado hoy, devuelve `played`. |
+| `GET /get_tower` | Lo mismo pero sin empezar partida. La web ya no lo usa; queda por compatibilidad. |
+| `POST /verify` | Cada vez que compruebas el orden. El servidor compara, resta vidas y calcula el tiempo. Solo revela la solución al ganar o al perder. |
+| `GET /leaderboard_tiempo` | Pestaña **Hoy** del ranking (mejores tiempos del día). |
+| `GET /leaderboard_racha` | Pestaña **🔥 Rachas** (mejores rachas de siempre). |
+
+### 🕵️ Rastreo (`rastreo.py`)
+
+Todos aceptan `modo=region` (por defecto) o `modo=maestro`.
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `GET /rastreo/hoy` | Al abrir la página: región del día, columnas y **la lista completa de Pokémon posibles** (ver el apartado 3). |
+| `POST /rastreo/intento` | Cada intento. Devuelve las celdas verde/amarillo/rojo con flechas y si has acertado. El Pokémon secreto nunca sale del servidor. |
+| `GET /rastreo/pista?nivel=1\|2` | Cuando pides pista (1: primera letra y longitud; 2: silueta). |
+| `GET /rastreo/solucion` | Al rendirte, para enseñarte cuál era. |
+
+### 🎭 Impostor (`impostor.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `GET /impostor/hoy` | Al abrir el reto diario: las 5 rondas (10 Pokémon por ronda, sin decir quién es impostor). |
+| `GET /impostor/libre` | Cada ronda nueva del modo libre (con una semilla aleatoria). |
+| `POST /impostor/desenmascarar` | Al acusar a tus 2 sospechosos. Devuelve quiénes eran, los dos rasgos y tus aciertos. |
+
+### 💣 PokeBomb y 🔍 Rareza (`pokebomb.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /pokebomb/salas` | Al pulsar **Crear sala** o **Jugar solo**. Devuelve un código de 4 letras. |
+| `GET /pokebomb/salas/{codigo}` | Para saber si una sala existe (lo usa el hub al poner un código). |
+| `WS /ws/pokebomb/{codigo}` | **Toda la partida**: te conectas y a partir de ahí todo son mensajes (ver abajo). |
+| `GET /pokebomb/records?modo=&dificultad=` | Ranking mundial del modo solitario. |
+| `GET /pokebomb/pokedex` | Lista ligera `{id, name}` de todos los Pokémon (para el buscador del avatar). |
+
+Mensajes del WebSocket:
+
+- **Del navegador al servidor:** `ajustes` (modo, dificultad, temas, Poké Balls), `empezar`, `palabra` (bomba), `escribiendo` (para que los demás vean lo que tecleas), `respuesta` (rareza), `avatar`, `ping` y `cambiar_juego` (pasar la sala a la Subasta).
+- **Del servidor al navegador:** `estado` (la foto completa de la sala, cada vez que cambia algo), `acierto`, `fallo`, `explosion`, `respuesta`, `escribiendo`, `error` e `ir` (redirige a todos a otro juego).
+
+El récord del modo solitario lo guarda el **servidor** al acabar la partida. El navegador no puede mandarte una puntuación inventada.
+
+### 🔨 Subasta (`subasta.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /subasta/salas` | Al crear sala (o jugar contra la CPU). |
+| `GET /subasta/salas/{codigo}` | El hub lo usa para saber si un código es de Subasta o de PokeBomb. |
+| `WS /ws/subasta/{codigo}` | Toda la partida. |
+
+Mensajes del WebSocket:
+
+- **Del navegador al servidor:** `pujar`, `pasar`, `colocar`, `cpu`, `empezar`, `avatar`, `ping` y `cambiar_juego` (pasar a Bomba o Rareza).
+- **Del servidor al navegador:** `estado`, `hola` (si entras como espectador), `puja`, `vendido`, `descartado`, `error` e `ir`.
+
+Las stats de cada Pokémon **no se envían** hasta el combate final, así que no se pueden mirar con las herramientas del navegador.
+
+> Para ver y probar todos los endpoints con formularios, abre **http://127.0.0.1:8000/docs** con el servidor encendido (lo genera FastAPI solo).
+
+---
+
+## 3. ¿Cómo salen todos los Pokémon al escribir una letra?
+
+**No se pregunta al servidor en cada tecla.** El filtrado se hace en el navegador, y por eso es instantáneo:
+
+1. Al abrir Rastreo, `GET /rastreo/hoy` devuelve en `opciones` **todos los Pokémon posibles de hoy**: los de la región del día, o los ~1000 en Maestro. Cada uno lleva solo `id` y `name`, así que pesa muy poco.
+2. Cada vez que escribes (`input`), la función `filtrar()` de `rastreo.html`:
+   - Normaliza lo escrito con `normalizarTexto()` (de `common.js`): quita tildes, mayúsculas, espacios y guiones. Así `"mr mime"`, `"Mr. Mime"` y `"mrmime"` valen igual.
+   - Recorre la lista y separa los que **empiezan** por el texto de los que solo lo **contienen**.
+   - Salta los que ya has probado.
+   - Se queda con los **8 primeros**: primero los que empiezan, luego los que contienen.
+3. `pintarSugerencias()` dibuja la lista con el sprite de cada uno (la imagen sale del repositorio de sprites de PokeAPI a partir del `id`). Se navega con ↑/↓ y Enter.
+4. Al elegir uno se manda el intento al servidor (`POST /rastreo/intento`). Si escribes un nombre a mano con una letra mal, el servidor lo corrige con `buscar_tolerante()` y te avisa.
+
+El selector de avatar funciona igual: descarga una vez `GET /pokebomb/pokedex` y `pintarGridAvatar()` filtra en el navegador (muestra hasta 60; también acepta el número de la Pokédex).
+
+---
+
+## 4. ¿Dónde se guardan las rachas?
+
+| Juego | Racha | Dónde se guarda | ¿Necesita cuenta? |
+|---|---|---|---|
+| 🔺 **La Pirámide** | 🔥 Días seguidos completándola | **Servidor** (`usuarios.db`, tabla `perfiles`: `racha_actual`, `mejor_racha`, `ultima_fecha_jugada`) | **Sí.** Sin sesión juegas, pero no cuenta ni para la racha ni para el ranking. |
+| 🕵️ **Rastreo** | Días seguidos resolviéndolo, mejor racha, partidas y % de victorias | **Solo en tu navegador** (`localStorage`: `rastreo_stats`, y `rastreo_maestro_stats` aparte para Maestro) | No |
+| 🎭 **Impostor** | Reto diario: partidas, perfectas y mejor puntuación. Modo libre: racha de rondas perfectas | **Solo en tu navegador** (`impostor_stats`, `impostor_libre`) | No |
+
+**Cómo funciona la de la Pirámide:**
+
+- Al ganar, `/verify` mete una fila en la tabla `tiempos`. Un *trigger* de SQLite (`actualizar_racha`, en `builder/createdb.sql`) actualiza la racha solo:
+  - Si jugaste ayer: **+1**.
+  - Si ya contaba la de hoy: se queda igual.
+  - Si no: vuelve a **1**.
+  - La mejor racha se actualiza a la vez.
+- Al mostrarla, `racha_efectiva()` comprueba si tu última victoria fue hoy o ayer; si no, la racha ya está rota y enseña **0**.
+- Perder no rompe la racha en el momento: simplemente ese día no suma, y al día siguiente se ve que se cortó.
+
+**Cómo funciona la de Rastreo:** `anotarEstadistica()` la apunta al acabar:
+
+- Si ganas y la última fue ayer: **+1**.
+- Si ganas y no jugaste ayer: **1**.
+- Si te rindes: **0**.
+
+**Ojo:** las rachas de Rastreo e Impostor **se pierden si borras los datos del navegador o cambias de móvil o de PC**, y no salen en ningún ranking. Si algún día quieres que cuenten con la cuenta (como la Pirámide), se pueden subir al servidor con un endpoint nuevo.
+
+---
+
+## 5. Qué hay en cada archivo
+
+| Archivo | Para qué sirve |
+|---|---|
+| `main.py` | Arranque, páginas, cuentas, Pirámide y rankings. Incluye los routers de cada juego. |
+| `database.py` | Conexión a SQLite y creación de tablas (`sesiones`, `partidas_tower`, `records_solo`, `rareza_respuestas`). |
+| `builder/createdb.sql` | Tablas `perfiles` y `tiempos` y el trigger de la racha. |
+| `pokedata.py` | Pokédex en memoria, búsqueda tolerante a erratas, categorías y temas de Rareza. |
+| `pokebomb.py` | Salas de Bomba y Rareza, bucles de juego, récords. |
+| `rastreo.py` | Pokémon secreto del día, comparación de columnas, pistas. |
+| `impostor.py` | Generación de rondas (rasgo real + rasgo señuelo). |
+| `subasta.py` | Salas de 2, pujas, temporizadores, CPU y combate final. |
+| `assets/common.js` | `api()`, sesión (`Auth`), avatar, `normalizarTexto`, toasts, modales y retratos. |
+| `data/pokedex.json` | Todos los Pokémon con stats, tipos, generación, color, etc. |
+| `usuarios.db` | La base de datos (no se sube a GitHub). |

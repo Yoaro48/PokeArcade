@@ -25,7 +25,7 @@ SAL = os.environ.get("POKETOWER_SAL", "poketower-impostor")
 
 # Rasgos que se pueden adivinar mirando o pensando un poco. Fuera el nombre (se ve a simple vista)
 # y el color del shiny (demasiado rebuscado).
-_FAMILIAS_RASGO = {"tipo", "ntipos", "gen", "color", "habitat", "especial", "fase", "peso", "altura", "total", "fan"}
+_FAMILIAS_RASGO = {"tipo", "ntipos", "gen", "color", "especial", "fase", "peso", "altura", "total", "fan"}
 _FAMILIAS_SENUELO = _FAMILIAS_RASGO | {"stat-spe", "stat-atk", "stat-def", "stat-spa", "stat-spd", "stat-hp"}
 
 

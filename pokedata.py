@@ -139,8 +139,6 @@ def _condiciones() -> list[Condicion]:
         c.append(Condicion("gen", f"gen:{g}", f"de la {g}ª generación", lambda p, g=g: p["gen"] == g))
     for color in sorted({p["color"] for p in POKEDEX if p["color"]}):
         c.append(Condicion("color", f"color:{color}", f"de color {color}", lambda p, col=color: p["color"] == col))
-    for h in sorted({p["habitat"] for p in POKEDEX if p["habitat"]}):
-        c.append(Condicion("habitat", f"habitat:{h}", f"que viven en {h}", lambda p, h=h: p["habitat"] == h))
     c.append(Condicion("especial", "legendario", "legendarios o singulares", lambda p: p["legendary"] or p["mythical"]))
     c.append(Condicion("especial", "bebe", "bebé", lambda p: p["baby"]))
     c.append(Condicion("especial", "inicial", "de la línea de un inicial (o Pikachu/Eevee)", lambda p: p["starter"]))
@@ -235,7 +233,6 @@ TEMAS = {
     "evolucion": "Evolución y especiales",
     "stats": "Estadísticas (BST)",
     "tamano": "Altura y peso",
-    "habitat": "Hábitat",
     "color": "Color",
     "nombre": "Nombre",
     "shiny": "Color del shiny",
@@ -244,7 +241,7 @@ TEMAS = {
 }
 _TEMA_FAMILIA = {
     "tipo": "tipos", "ntipos": "tipos", "gen": "generacion", "fase": "evolucion", "especial": "evolucion",
-    "total": "stats", "captura": "stats", "altura": "tamano", "peso": "tamano", "habitat": "habitat",
+    "total": "stats", "captura": "stats", "altura": "tamano", "peso": "tamano",
     "color": "color", "nombre": "nombre", "nombre-fin": "nombre", "largo": "nombre", "shiny": "shiny",
 }
 
@@ -318,7 +315,7 @@ def generar_categoria(rng: random.Random, modo: str = "dificil", temas: Optional
 
 
 _ORDEN_TEXTO = {f: i for i, f in enumerate(
-    ["especial", "tipo", "ntipos", "color", "fase", "gen", "habitat", "peso", "altura",
+    ["especial", "tipo", "ntipos", "color", "fase", "gen", "peso", "altura",
      "stat", "total", "captura", "shiny", "fan", "nombre", "largo"])}
 
 

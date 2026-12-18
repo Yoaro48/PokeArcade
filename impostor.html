@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=12">
-    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=14">
+    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1000px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 16px; }
@@ -117,7 +117,7 @@
             <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
             <h2 id="ayuda-titulo">Cómo se juega</h2>
             <ul class="steps">
-                <li><span class="ico">🔟</span><span>En cada ronda salen <b>10 Pokémon</b>. Ocho comparten un rasgo secreto: un tipo, la generación, el color, el hábitat, el peso, la fase evolutiva, ser de Ash…</span></li>
+                <li><span class="ico">🔟</span><span>En cada ronda salen <b>10 Pokémon</b>. Ocho comparten un rasgo secreto: un tipo, la generación, el color, el peso, la fase evolutiva, ser de Ash…</span></li>
                 <li><span class="ico">🎭</span><span><b>Dos son impostores</b>: no tienen ese rasgo. Ojo, se camuflan: comparten otra cosa con algunos de los auténticos.</span></li>
                 <li><span class="ico">👆</span><span>Marca a tus 2 sospechosos y pulsa <b>Desenmascarar</b>. Cada impostor pillado es un punto.</span></li>
                 <li><span class="ico">📅</span><span>El <b>reto diario</b> son 5 rondas, iguales para todo el mundo (máximo 10 puntos). En el <b>modo libre</b> juegas sin fin a por la racha de rondas perfectas.</span></li>
@@ -287,7 +287,10 @@
         function textoCompartir() {
             const total = partida.resultados.reduce((a, r) => a + r.aciertos, 0);
             const filas = partida.resultados.map(r => '🟩'.repeat(r.aciertos) + '🟥'.repeat(2 - r.aciertos)).join(' ');
-            return `🎭 Impostor #${reto.numero} · ${total}/10\n${filas}\n${location.origin}/impostor.html`;
+            const cabecera = total === 10 ? `🎭 ¡He pillado a los 10 impostores en PokeArcade! 🕵️ Detective legendario`
+                : total === 0 ? '🎭 Los impostores me la han colado todos en PokeArcade 😅'
+                : `🎭 ¡He desenmascarado ${total} de 10 impostores en PokeArcade!`;
+            return `${cabecera}\n🔎 Impostor #${reto.numero} · ${reto.rondas.length} rondas · ${total}/10\n\n${filas}\n\n¿Los pillas tú? 👉 ${location.origin}/impostor.html`;
         }
         async function compartir() {
             const t = textoCompartir();
