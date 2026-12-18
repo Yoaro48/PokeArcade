@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=12">
-    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=14">
+    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1060px; margin: 0 auto; padding: 32px clamp(12px, 3vw, 28px) 60px; }
         .hero { text-align: center; margin-bottom: 32px; }
@@ -39,6 +39,7 @@
         .juego.rareza { --c: rgba(108, 92, 231, 0.65); }
         .juego.rastreo { --c: rgba(0, 180, 216, 0.55); }
         .juego.impostor { --c: rgba(181, 23, 158, 0.6); }
+        .juego.subasta { --c: rgba(255, 167, 81, 0.6); }
         a.juego:hover { transform: translateY(-6px) rotate(-0.4deg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45); }
         a.juego:hover::before { opacity: 1; }
         a.juego:hover .deco { transform: rotate(-4deg) scale(1.08) translateY(-6px); opacity: 0.55; }
@@ -117,15 +118,14 @@
                 <h2 style="font-family:var(--font-display)">Rareza</h2>
                 <div class="etiquetas"><span class="etiqueta">Supervivencia</span><span class="etiqueta">Online con amigos</span></div>
                 <p>«Pokémon de tipo Fuego de 3ª generación que pesan más de 100 kg». Responde en secreto: gana quien piense en el más raro. Los peores pierden una Poké Ball.</p>
-                <div class="pie"><span class="estado">3 Poké Balls · último en pie gana</span></div>
+                <div class="pie"><span class="estado">Tú eliges las Poké Balls · último en pie gana</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
             </a>
             <a class="panel juego rastreo" href="./rastreo.html">
-                <span class="nuevo">NUEVO</span>
                 <span class="icono">🕵️</span>
                 <h2 style="font-family:var(--font-display)">Rastreo</h2>
                 <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Una región al día</span><span class="etiqueta">👑 Modo Maestro</span></div>
-                <p>Adivina el Pokémon secreto del día. Cada intento te dice si aciertas el tipo, la fase, el grupo huevo, el hábitat, la altura…</p>
+                <p>Adivina el Pokémon secreto del día. Cada intento te dice si aciertas el tipo, la fase, el grupo huevo, el color, la altura…</p>
                 <div class="pie"><span class="estado" id="estado-rastreo">Región de hoy: …</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
             </a>
@@ -138,6 +138,16 @@
                 <p>Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores… que se camuflan muy bien.</p>
                 <div class="pie"><span class="estado" id="estado-impostor">5 rondas · 10 puntos</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
+            </a>
+
+            <a class="panel juego subasta" href="./subasta.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🔨</span>
+                <h2 style="font-family:var(--font-display)">Subasta</h2>
+                <div class="etiquetas"><span class="etiqueta">2 jugadores</span><span class="etiqueta">Online</span><span class="etiqueta">Contra la CPU</span></div>
+                <p>20 monedas de oro para montar tu equipo. Si te quedas sin oro, te quedas sin Pokémon. Puja por cada Pokémon, colócalo en una estadística a ciegas y gana el combate final de stats.</p>
+                <div class="pie"><span class="estado">⚔️ PS · Ataque · Defensa · Esp. · Velocidad</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
             </a>
         </section>
 
@@ -155,10 +165,12 @@
     </footer>
 
     <script>
-        function entrarSala() {
+        async function entrarSala() {
             const c = $('codigo').value.trim().toUpperCase();
             if (!/^[A-Z]{4}$/.test(c)) { toast('El código tiene 4 letras', 'error'); return; }
-            location.href = `./bomb.html?sala=${c}`;
+            // El código puede ser de PokeBomb o de la Subasta: preguntamos al servidor de cuál es.
+            try { await api(`/subasta/salas/${c}`); location.href = `./subasta.html?sala=${c}`; }
+            catch (e) { location.href = `./bomb.html?sala=${c}`; }
         }
 
         async function pintarRacha() {

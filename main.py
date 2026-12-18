@@ -76,6 +76,8 @@ from rastreo import router as rastreo_router  # noqa: E402
 app.include_router(rastreo_router)
 from impostor import router as impostor_router  # noqa: E402
 app.include_router(impostor_router)
+from subasta import router as subasta_router  # noqa: E402
+app.include_router(subasta_router)
 
 # ---------------------------------------------------------------------------
 # Páginas: el mismo servidor sirve la web, así todo arranca con un solo comando.
@@ -94,7 +96,7 @@ async def sin_cache_vieja(request, call_next):
 app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 app.mount("/templates", StaticFiles(directory="templates"), name="templates")
 
-PAGINAS = {"": "index.html", "index.html": "index.html", "tower.html": "tower.html", "bomb.html": "bomb.html", "rastreo.html": "rastreo.html", "impostor.html": "impostor.html"}
+PAGINAS = {"": "index.html", "index.html": "index.html", "tower.html": "tower.html", "bomb.html": "bomb.html", "rastreo.html": "rastreo.html", "impostor.html": "impostor.html", "subasta.html": "subasta.html"}
 
 
 @app.get("/salud", include_in_schema=False)

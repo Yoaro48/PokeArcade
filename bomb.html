@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=12">
-    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=14">
+    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1100px; margin: 0 auto; padding: 24px clamp(12px, 3vw, 28px) 60px; }
         .pantalla { display: none; }
@@ -57,7 +57,10 @@
             position: absolute; bottom: -8px; right: -10px; background: var(--accent); border-radius: 50%; border: 2px solid var(--bg-2);
             width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; cursor: pointer;
         }
-        .modos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .modos { display: grid; grid-template-columns: 1fr; gap: 16px; }
+        .modos .modo { cursor: default; }
+        .modos .modo:hover { transform: none; }
+        .tab:disabled { opacity: 0.4; cursor: not-allowed; }
         .modo {
             text-align: left; cursor: pointer; border: 2px solid var(--border); color: var(--text);
             display: flex; flex-direction: column; gap: 8px; transition: border-color 0.2s ease, transform 0.2s ease;
@@ -243,10 +246,16 @@
         }
         .carril.corriendo .corredor { animation: trote 0.22s ease-in-out infinite alternate; }
         @keyframes trote { from { transform: translate(-50%, -55%); } to { transform: translate(-50%, -68%); } }
+        .selector-balls { display: flex; align-items: center; gap: 10px; }
+        .selector-balls #aj-balls { display: inline-flex; align-items: center; gap: 8px; min-width: 60px; }
+        /* Respuesta repetida: la barra va a rayas y se ve cuánto valía antes de partirla */
+        .carril.compartida .barra { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 6px, transparent 6px 12px), linear-gradient(90deg, #4cc9f0, #6c5ce7 50%, #ff4d6d); }
+        .etiqueta-compartida { display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; background: rgba(255, 209, 102, 0.18); color: #ffd166; white-space: nowrap; }
         .pista .fantasma {   /* rareza antes de repartir puntos por coincidir */
             position: absolute; top: 4px; bottom: 4px; width: 0; border-right: 2px dashed rgba(255,255,255,0.6);
         }
-        .pista .fantasma span { position: absolute; left: calc(100% + 4px); bottom: -5px; font-size: 0.65rem; color: rgba(255,255,255,0.7); white-space: nowrap; }
+        .pista .fantasma span { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); font-size: 0.72rem; font-weight: 700; color: #ffd166; white-space: nowrap; }
+        .pista .fantasma { border-right-color: #ffd166; }
         .carril .marcador { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; text-align: right; white-space: nowrap; }
         .eje i { font-style: normal; }
         .carril.parado .marcador { animation: pop 0.3s ease; }
@@ -294,8 +303,8 @@
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
             <img src="./templates/Logo_web.png" alt="">
             <div>
-                <div class="brand-title">Poke<span>Bomb</span></div>
-                <div class="brand-sub">Sílabas, rareza y amigos</div>
+                <div class="brand-title" id="brand-title">Poke<span>Bomb</span></div>
+                <div class="brand-sub" id="brand-sub">Sílabas con amigos</div>
             </div>
         </a>
         <div class="topbar-actions">
@@ -311,8 +320,8 @@
     <main>
         <!-- ================= INICIO ================= -->
         <section class="pantalla activa" id="p-inicio">
-            <h1 class="titulo titulo-juego"><span class="emoji">💣</span> PokeBomb</h1>
-            <p class="subtitulo">Juega solo o crea una sala y pasa el código a tus amigos.</p>
+            <h1 class="titulo titulo-juego" id="titulo-pagina"><span class="emoji">💣</span> PokeBomb</h1>
+            <p class="subtitulo" id="subtitulo-pagina">Juega solo o crea una sala y pasa el código a tus amigos.</p>
             <div class="inicio-grid">
                 <div class="panel perfil">
                     <div class="avatar-wrap">
@@ -330,16 +339,17 @@
                 </div>
                 <div>
                     <div class="modos">
-                        <button class="panel modo sel" data-modo="bomb" onclick="elegirModo('bomb')">
+                        <div class="panel modo sel" data-modo="bomb">
                             <span class="emoji">💣</span>
                             <h3>Bomba de sílabas</h3>
                             <p>Escribe un Pokémon que contenga la sílaba antes de que explote la bomba y pásala. Empiezas con <b>2 vidas</b>; si usas todas las letras ganas <b>+1 vida</b>.</p>
-                        </button>
-                        <button class="panel modo" data-modo="rareza" onclick="elegirModo('rareza')">
+                        </div>
+                        <div class="panel modo sel hidden" data-modo="rareza">
                             <span class="emoji">🔍</span>
                             <h3>Rareza · Supervivencia</h3>
-                            <p>Categorías muy concretas. Todos responden en secreto: cuanto <b>más rara</b> tu respuesta, más puntos. Los peores de cada ronda pierden una <b>Poké Ball</b>.</p>
-                        </button>
+                            <p>Categorías muy concretas. Todos responden en secreto: cuanto <b>más rara</b> tu respuesta, más puntos. Los peores de cada ronda pierden una <b>Poké Ball</b>; el último en pie gana. El anfitrión elige cuántas tiene cada uno (3 por defecto; el récord mundial en solitario solo cuenta con 3). Si dos decís <b>el mismo Pokémon</b>, os repartís los puntos: la mitad para cada uno.</p>
+                            <p>La rareza sale de lo que ha respondido la gente en esa categoría: cuantas más partidas, más precisa.</p>
+                        </div>
                     </div>
                     <div class="acciones-inicio">
                         <button class="btn primary big" onclick="crearSala(false)">👥 Crear sala</button>
@@ -350,14 +360,14 @@
                         </form>
                     </div>
                     <div class="dif-solo hidden" id="dif-solo-rz">
-                        <span class="muted" style="font-size:0.85rem;">Preguntas en solitario:</span>
+                        <span class="muted" style="font-size:0.85rem;">Preguntas (solitario y récords):</span>
                         <div class="tabs" role="tablist">
                             <button class="tab" data-dif="facil" onclick="elegirDificultadRz('facil')">🙂 Fáciles</button>
                             <button class="tab" data-dif="dificil" onclick="elegirDificultadRz('dificil')">🔥 Difíciles</button>
                         </div>
                     </div>
                     <div class="dif-solo" id="dif-solo">
-                        <span class="muted" style="font-size:0.85rem;">Sílabas en solitario:</span>
+                        <span class="muted" style="font-size:0.85rem;">Sílabas (solitario y récords):</span>
                         <div class="tabs" role="tablist">
                             <button class="tab" data-dif="facil" onclick="elegirDificultad('facil')">Fáciles</button>
                             <button class="tab" data-dif="normal" onclick="elegirDificultad('normal')">Normales</button>
@@ -365,18 +375,12 @@
                         </div>
                     </div>
                     <section class="panel records">
-                        <h2>🏆 Récords mundiales · solitario</h2>
-                        <div class="tabs" role="tablist" id="tabs-records">
-                            <button class="tab" data-rec="bomb:facil" onclick="cargarRecords('bomb:facil')">💣 Fácil</button>
-                            <button class="tab" data-rec="bomb:normal" onclick="cargarRecords('bomb:normal')">💣 Normal</button>
-                            <button class="tab" data-rec="bomb:dificil" onclick="cargarRecords('bomb:dificil')">💣 Difícil</button>
-                            <button class="tab" data-rec="rareza:facil" onclick="cargarRecords('rareza:facil')">🔍 Fácil</button>
-                            <button class="tab" data-rec="rareza:dificil" onclick="cargarRecords('rareza:dificil')">🔍 Difícil</button>
-                        </div>
+                        <h2>🏆 Récords mundiales · solitario <span class="muted" id="rec-dif" style="font-size:0.9rem; font-weight:600;"></span></h2>
+                        
                         <ol class="ranking" id="ranking"><li class="vacio">Cargando…</li></ol>
                         <p class="muted" style="font-size:0.75rem; margin:10px 0 0;">Inicia sesión para salir con tu nombre de cuenta (si no, sales con el nombre que pongas).</p>
                     </section>
-                    <details class="reglas panel">
+                    <details class="reglas panel" id="reglas-bomba">
                         <summary>¿Cómo funciona el tiempo de la bomba?</summary>
                         <p>Es una mezcla de las dos cosas: cada bomba nace con una <b>mecha aleatoria y secreta</b> (entre 10 y 28 segundos) que sigue consumiéndose mientras la bomba pasa de jugador en jugador. Nadie sabe cuándo va a explotar, así que cuanto más rápido la pases, menos riesgo. Para que no sea injusto, cada jugador tiene <b>al menos 5 segundos</b> en su turno aunque a la mecha le quede menos.</p>
                         <p><b>Y se acelera:</b> cada Pokémon que se coloca acorta las mechas un 3 % (hasta quedarse en el 40 %), y el mínimo por turno baja de 5 a 2,5 segundos. En solitario es lo que hace que la partida acabe.</p>
@@ -384,7 +388,6 @@
                             <li>Vale cualquier Pokémon cuyo nombre contenga la sílaba (da igual mayúsculas, tildes o guiones).</li>
                             <li><b>No se puede repetir</b> un Pokémon en la misma partida: los gastados ya no valen.</li>
                             <li><b>Autocorrector:</b> se perdona una letra mal escrita (de más, de menos, cambiada o dos letras al revés) si está claro qué Pokémon querías. Solo en nombres de 4 letras o más.</li>
-                            <li>En Rareza, la rareza sale de lo que ha respondido la gente en esa categoría: cuantas más partidas, más precisa.</li>
                         </ul>
                     </details>
                 </div>
@@ -405,11 +408,13 @@
                 <div id="sala-ajustes">
                     <div class="ajustes">
                         <div>
-                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">MODO</div>
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">JUEGO</div>
                             <div class="tabs">
                                 <button class="tab" id="aj-bomb" onclick="enviarAjustes({modo:'bomb'})">💣 Bomba</button>
                                 <button class="tab" id="aj-rareza" onclick="enviarAjustes({modo:'rareza'})">🔍 Rareza</button>
+                                <button class="tab" id="aj-subasta" onclick="pasarASubasta()" title="Solo para 2 jugadores">🔨 Subasta</button>
                             </div>
+                            <div class="muted" id="aj-juego-nota" style="font-size:0.75rem; margin-top:6px;"></div>
                         </div>
                         <div id="aj-dificultad-wrap">
                             <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">SÍLABAS</div>
@@ -424,6 +429,12 @@
                             <div class="tabs">
                                 <button class="tab" id="aj-rz-facil" onclick="enviarAjustes({dificultad:'facil'})" title="Una sola condición: «Pokémon de tipo Fuego»">🙂 Fáciles</button>
                                 <button class="tab" id="aj-rz-dificil" onclick="enviarAjustes({dificultad:'dificil'})" title="Condiciones combinadas: «de tipo Fuego y que pesan más de 100 kg»">🔥 Difíciles</button>
+                            </div>
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin:12px 0 6px;">POKÉ BALLS POR JUGADOR</div>
+                            <div class="selector-balls">
+                                <button class="btn icon" onclick="cambiarBalls(-1)" aria-label="Menos Poké Balls">−</button>
+                                <span id="aj-balls"></span>
+                                <button class="btn icon" onclick="cambiarBalls(1)" aria-label="Más Poké Balls">+</button>
                             </div>
                         </div>
                     </div>
@@ -515,7 +526,9 @@
         // El Pokémon elegido (Avatar.id) se comparte con el resto de juegos; ver assets/common.js.
         let pid = localStorage.getItem('pb_pid');
         if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
-        let modoElegido = 'bomb';
+        // bomb.html es PokeBomb; bomb.html?modo=rareza es Rareza: cada uno con su portada y sus récords.
+        const PAGINA = new URLSearchParams(location.search).get('modo') === 'rareza' ? 'rareza' : 'bomb';
+        let modoElegido = PAGINA;
         const emocionTemporal = {};   // id de jugador -> { emocion, hasta }
 
         let ws = null;
@@ -617,7 +630,7 @@
         }
         async function cargarRecords(clave, destino = 'ranking', limite = 10) {
             const [modo, dificultad] = clave.split(':');
-            if (destino === 'ranking') document.querySelectorAll('#tabs-records .tab').forEach(b => b.classList.toggle('active', b.dataset.rec === clave));
+            if (destino === 'ranking') $('rec-dif').textContent = `· ${modo === 'bomb' ? 'sílabas' : 'preguntas'} ${({ facil: 'fáciles', normal: 'normales', dificil: 'difíciles' })[dificultad]}`;
             const ol = $(destino);
             if (!ol) return;
             try {
@@ -635,11 +648,19 @@
         }
 
         function elegirModo(m) {
+            modoElegido = m;
             $('dif-solo').classList.toggle('hidden', m !== 'bomb');
             $('dif-solo-rz').classList.toggle('hidden', m !== 'rareza');
+            $('reglas-bomba').classList.toggle('hidden', m !== 'bomb');
+            document.querySelectorAll('.modo').forEach(b => b.classList.toggle('hidden', b.dataset.modo !== m));
             cargarRecords(m === 'bomb' ? `bomb:${difSolo}` : `rareza:${difSoloRz}`);
-            modoElegido = m;
-            document.querySelectorAll('.modo').forEach(b => b.classList.toggle('sel', b.dataset.modo === m));
+        }
+        function pintarCabecera(modo = PAGINA) {
+            const rz = modo === 'rareza';
+            document.title = `${rz ? 'Rareza' : 'PokeBomb'} · PokeArcade`;
+            $('brand-title').innerHTML = rz ? 'Poke<span>Rareza</span>' : 'Poke<span>Bomb</span>';
+            $('brand-sub').textContent = rz ? 'Supervivencia con amigos' : 'Sílabas con amigos';
+            $('titulo-pagina').innerHTML = rz ? '<span class="emoji">🔍</span> Rareza · Supervivencia' : '<span class="emoji">💣</span> PokeBomb';
         }
         function nombreJugador() {
             const n = $('nombre').value.trim() || Auth.user || 'Entrenador';
@@ -701,9 +722,10 @@
 
         function volverAlInicio() {
             codigoSala = null; sala = null; ws = null;
-            history.replaceState(null, '', location.pathname);
+            history.replaceState(null, '', location.pathname + (PAGINA === 'rareza' ? '?modo=rareza' : ''));
             $('conexion').classList.add('hidden');
             mostrar('p-inicio');
+            pintarCabecera();
             $('btn-salir-sala').classList.add('hidden');
         }
 
@@ -724,6 +746,11 @@
                 case 'fallo': alFallar(m); break;
                 case 'explosion': alExplotar(m); break;
                 case 'respuesta': alResponder(m); break;
+                case 'ir':   // el anfitrión ha cambiado de juego: todos a la sala nueva
+                    cerrandoAdrede = true;
+                    ws?.close();
+                    location.href = m.url;
+                    break;
                 case 'error':
                     toast(m.msg, 'error');
                     if (m.fatal) { cerrandoAdrede = true; volverAlInicio(); }
@@ -743,6 +770,7 @@
 
         function render() {
             $('btn-salir-sala').classList.remove('hidden');
+            pintarCabecera(sala.modo);   // la sala puede ser de otro modo que la portada (código, cambio de juego)
             if (sala.estado === 'lobby') return renderSala();
             if (sala.estado === 'fin') return renderFin();
             if (sala.modo === 'bomb') return renderBomba();
@@ -759,12 +787,18 @@
                     <span class="tag">${j.id === sala.anfitrion ? '👑 Anfitrión' : ''}${j.id === pid ? ' (tú)' : ''}</span>
                 </div>`).join('');
             ['bomb', 'rareza'].forEach(m => $(`aj-${m}`).classList.toggle('active', sala.modo === m));
+            const conectados = sala.jugadores.filter(j => j.conectado).length;
+            $('aj-subasta').disabled = conectados > 2;
+            $('aj-juego-nota').textContent = conectados > 2
+                ? `🔨 La Subasta es solo para 2 jugadores (aquí sois ${conectados}).`
+                : '🔨 Subasta os lleva a una sala nueva de 2 jugadores.';
             ['facil', 'normal', 'dificil'].forEach(d => $(`aj-${d}`).classList.toggle('active', sala.dificultad === d));
             $('aj-dificultad-wrap').classList.toggle('hidden', sala.modo !== 'bomb');
             $('aj-rareza-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
             $('aj-temas-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
             $('aj-rz-facil').classList.toggle('active', sala.dificultad === 'facil');
             $('aj-rz-dificil').classList.toggle('active', sala.dificultad !== 'facil');
+            $('aj-balls').innerHTML = `${bolas(sala.balls_iniciales, sala.balls_iniciales)} <b>${sala.balls_iniciales}</b>`;
             if (sala.modo === 'rareza' && sala.temas_disponibles) {
                 const activos = new Set(sala.temas);
                 $('aj-temas').innerHTML = Object.entries(sala.temas_disponibles).map(([k, nombre]) =>
@@ -781,6 +815,11 @@
         }
 
         function enviarAjustes(a) { enviar({ t: 'ajustes', ...a }); }
+        function pasarASubasta() { if (!$('aj-subasta').disabled) enviar({ t: 'cambiar_juego', juego: 'subasta' }); }
+        function cambiarBalls(d) {
+            const n = Math.min(9, Math.max(1, (sala.balls_iniciales || 3) + d));
+            if (n !== sala.balls_iniciales) enviarAjustes({ balls: n });
+        }
         function alternarTema(t) {
             const temas = new Set(sala.temas);
             if (temas.has(t)) temas.delete(t); else temas.add(t);
@@ -961,7 +1000,7 @@
         }
 
         // ---------- Rareza ----------
-        function bolas(n, max = 3) {
+        function bolas(n, max = sala?.balls_iniciales || 3) {
             return `<span class="balls">${Array.from({ length: max }, (_, i) => `<span class="ball ${i < n ? '' : 'perdida'}"></span>`).join('')}</span>`;
         }
 
@@ -1065,14 +1104,18 @@
             const carriles = filas.map(f => {
                 const j = jugador(f.jugador);
                 const poke = f.pokemon;
-                const fantasma = poke && f.repetido > 1
-                    ? `<div class="fantasma" style="width:${f.rareza}%"><span>${f.rareza} ÷ ${f.repetido}</span></div>` : '';
+                const con = poke && f.repetido > 1
+                    ? filas.filter(o => o !== f && o.pokemon?.id === poke.id).map(o => jugador(o.jugador)?.nombre || '¿?') : [];
+                const parte = f.repetido === 2 ? 'la mitad' : `÷${f.repetido}`;
+                const fantasma = con.length
+                    ? `<div class="fantasma" style="width:${f.rareza}%"><span>🤝 valía ${f.rareza}, ${parte} por repetir con ${escapeHTML(con.join(', '))}</span></div>` : '';
                 return `
-                <div class="carril ${poke ? 'corriendo' : 'sin'}" data-id="${escapeHTML(f.jugador)}">
+                <div class="carril ${poke ? 'corriendo' : 'sin'} ${con.length ? 'compartida' : ''}" data-id="${escapeHTML(f.jugador)}">
                     <div class="quien">
                         <div class="marco-retrato lista-retrato">${retratoHTML(j?.avatar || 25, 'Normal')}</div>
                         <div style="min-width:0"><b>${escapeHTML(j?.nombre || '¿?')}</b>
                             <small>${poke ? escapeHTML(poke.name) : '—'}</small>
+                            ${con.length ? `<span class="etiqueta-compartida" title="Repetida con ${escapeHTML(con.join(', '))}: os repartís los puntos">🤝 ${f.repetido === 2 ? '½' : '÷' + f.repetido}</span>` : ''}
                             <span class="etiqueta-pierde hidden">−1 Poké Ball</span></div>
                     </div>
                     <div class="pista">${fantasma}<div class="barra"></div>
@@ -1174,6 +1217,8 @@
                     <ol class="ranking" id="ranking-fin" style="margin-top:12px; text-align:left;"></ol>`;
                     if (r.mejor_personal) lanzarConfeti();
                     setTimeout(() => cargarRecords(`${sala.modo}:${esBomba ? sala.dificultad : (sala.dificultad === 'facil' ? 'facil' : 'dificil')}`, 'ranking-fin', 5), 0);
+                } else if (r?.sin_record) {
+                    cabecera += `<p class="muted" style="font-size:0.85rem">Has jugado con ${sala.balls_iniciales} Poké Balls: el récord mundial solo cuenta partidas con 3.</p>`;
                 }
             } else if (ganador) {
                 cabecera = `<div class="ganador marco-retrato">${retratoHTML(ganador.avatar, 'Joyous')}</div>
@@ -1206,11 +1251,12 @@
             $('nombre').value = localStorage.getItem('pb_nombre') || Auth.user || '';
             Auth.onChange(() => { if (!$('nombre').value) $('nombre').value = Auth.user || ''; });
             pintarAvatar();
+            pintarCabecera();
             elegirDificultad(difSolo);
             elegirDificultadRz(difSoloRz);
             api('/pokebomb/pokedex').then(l => { listaPokedex = l; pintarAvatar(); }).catch(() => {});
             const params = new URLSearchParams(location.search);
-            if (params.get('modo') === 'rareza') elegirModo('rareza');
+            elegirModo(PAGINA);
             const codigo = params.get('sala');
             if (codigo) {
                 $('codigo-input').value = codigo.toUpperCase();

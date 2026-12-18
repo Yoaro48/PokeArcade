@@ -4,7 +4,8 @@ Minijuegos Pokémon en el navegador, con un backend en Python (FastAPI) que tamb
 
 - **La Pirámide** (`tower.html`): reto diario. Ordena 10 Pokémon por una categoría con 3 vidas.
 - **PokeBomb** (`bomb.html`): la bomba pasa de jugador en jugador; escribe un Pokémon con la sílaba antes de que explote. 2 vidas, +1 si usas todas las letras. No se repiten Pokémon y la bomba se acelera con cada acierto. En solitario hay marcador mundial de récords.
-- **Rastreo** (`rastreo.html`): adivina el Pokémon secreto del día por pistas (tipos, fase, grupo huevo, hábitat, color, altura, peso, stats). Cada día una región.
+- **Rastreo** (`rastreo.html`): adivina el Pokémon secreto del día por pistas (tipos, fase, grupo huevo, color, altura, peso, stats). Cada día una región.
+- **Subasta** (`subasta.html`): dos jugadores (o contra la CPU) con 20 de oro pujan por Pokémon, los colocan a ciegas en una estadística y se enfrentan stat contra stat.
 - **Impostor** (`impostor.html`): entre 10 Pokémon, 8 comparten un rasgo secreto y 2 son impostores camuflados. Reto diario de 5 rondas y modo libre.
 - **Rareza** (dentro de PokeBomb): supervivencia con categorías muy concretas; cuanto más rara tu respuesta, más puntos. Los peores pierden una Poké Ball. Preguntas fáciles (una condición) o difíciles (combinadas), y el anfitrión elige qué temas salen. Las preguntas pueden incluir «Pokémon que ha tenido Ash», «que han ganado un Mundial» (lista editable en `data/categorias_fan.json`) o «cuyo shiny es de color X» (calculado del sprite shiny al generar la Pokédex; necesita `pillow`).
 
@@ -35,6 +36,7 @@ Las salas de PokeBomb y Rareza funcionan entre dispositivos conectados al servid
 |---|---|
 | `main.py` | API de la Pirámide, cuentas y servidor de las páginas |
 | `pokebomb.py` | Salas multijugador por WebSocket (bomba y rareza) y récords en solitario |
+| `subasta.py` | Salas de la Subasta (pujas, CPU y combate final) |
 | `impostor.py` | Rondas del Impostor (diarias y libres) |
 | `rastreo.py` | Reto diario de Rastreo (la solución solo la sabe el servidor) |
 | `pokedata.py` | Nombres, sílabas y generador de categorías |

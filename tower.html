@@ -13,9 +13,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=12">
+    <link rel="stylesheet" href="./assets/common.css?v=14">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-    <script src="./assets/common.js?v=12" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         :root {
             /* El ancho depende también del alto para que la pirámide quepa en portátiles sin scroll */
@@ -688,10 +688,14 @@
         function textoCompartir(r) {
             const c = CATEGORIAS[r.categoria] || { emoji: '🔺', label: r.categoria };
             const vidas = '❤️'.repeat(r.vidas) + '🤍'.repeat(VIDAS_MAX - r.vidas);
-            const cabecera = `PokeArcade · La Pirámide #${r.reto} ${c.emoji} ${c.label}`;
-            const pie = r.victoria ? `⏱️ ${formatearTiempo(r.tiempo)} · ${vidas}` : `💀 ${vidas}`;
-            const url = location.protocol.startsWith('http') ? `\n${location.origin}${location.pathname}` : '';
-            return `${cabecera}\n${gridEmoji(r.historial || [])}\n${pie}${url}`;
+            const historial = r.historial || [];
+            const aciertos = historial.length ? historial[historial.length - 1].filter(Boolean).length : 0;
+            const url = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}` : '';
+            const cabecera = r.victoria
+                ? `🔺 ¡He completado La Pirámide #${r.reto} en PokeArcade!\n${c.emoji} Categoría: ${c.label}\n⏱️ En ${formatearTiempo(r.tiempo)} · ${vidas}${historial.length === 1 ? ' · ¡a la primera! 🤯' : ''}`
+                : `🔺 La Pirámide #${r.reto} de PokeArcade me ha ganado hoy 💀\n${c.emoji} Categoría: ${c.label}\n🎯 Me quedé en ${aciertos}/10 aciertos`;
+            const reto = r.victoria ? '¿Me superas?' : '¿Lo haces mejor?';
+            return `${cabecera}\n\n${gridEmoji(historial)}\n\n${reto}${url ? ` 👉 ${url}` : ''}`;
         }
 
         async function compartir() {
