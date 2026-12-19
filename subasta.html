@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=14">
-    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=15">
+    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1100px; margin: 0 auto; padding: 22px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 14px; }
@@ -327,7 +327,8 @@
         function botonesCambiarJuego() {
             return `<div class="cambiar-juego"><span class="muted">Cambiar de juego:</span>
                 <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'bomb'})">💣 Bomba</button>
-                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'rareza'})">🔍 Rareza</button></div>`;
+                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'rareza'})">🔍 Rareza</button>
+                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'mentiroso'})">🤥 Mentiroso</button></div>`;
         }
 
         // ---------- Partida ----------

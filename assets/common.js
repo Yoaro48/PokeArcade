@@ -348,3 +348,14 @@ function lanzarConfeti() {
         else ctx.clearRect(0, 0, canvas.width, canvas.height);
     })(inicio);
 }
+
+// ---------- Tipos: color oficial de cada uno (para chapas de tipo) ----------
+const TIPO_COLORES = {
+    'Normal': '#9fa19f', 'Fuego': '#e62829', 'Agua': '#2980ef', 'Planta': '#3fa129', 'Eléctrico': '#fac000',
+    'Hielo': '#3dcef3', 'Lucha': '#ff8000', 'Veneno': '#9141cb', 'Tierra': '#915121', 'Volador': '#81b9ef',
+    'Psíquico': '#ef4179', 'Bicho': '#91a119', 'Roca': '#afa981', 'Fantasma': '#704170', 'Dragón': '#5060e1',
+    'Siniestro': '#624d4e', 'Acero': '#60a1b8', 'Hada': '#ef70ef',
+};
+function chapaTipo(t, extra = '') {
+    return `<span class="chapa-tipo ${extra}" style="--tc:${TIPO_COLORES[t] || '#888'}">${escapeHTML(t)}</span>`;
+}

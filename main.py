@@ -78,6 +78,10 @@ from impostor import router as impostor_router  # noqa: E402
 app.include_router(impostor_router)
 from subasta import router as subasta_router  # noqa: E402
 app.include_router(subasta_router)
+from adivina import router as adivina_router  # noqa: E402
+app.include_router(adivina_router)
+from mentiroso import router as mentiroso_router  # noqa: E402
+app.include_router(mentiroso_router)
 
 # ---------------------------------------------------------------------------
 # Páginas: el mismo servidor sirve la web, así todo arranca con un solo comando.
@@ -96,7 +100,10 @@ async def sin_cache_vieja(request, call_next):
 app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 app.mount("/templates", StaticFiles(directory="templates"), name="templates")
 
-PAGINAS = {"": "index.html", "index.html": "index.html", "tower.html": "tower.html", "bomb.html": "bomb.html", "rastreo.html": "rastreo.html", "impostor.html": "impostor.html", "subasta.html": "subasta.html"}
+PAGINAS = {"": "index.html", "index.html": "index.html", "tower.html": "tower.html", "bomb.html": "bomb.html", "rastreo.html": "rastreo.html", "impostor.html": "impostor.html", "subasta.html": "subasta.html",
+           # Los cuatro juegos de adivinar comparten página: cada uno con su dirección.
+           "pixel.html": "adivina.html", "sonido.html": "adivina.html", "pokedex.html": "adivina.html",
+           "emojis.html": "adivina.html", "mentiroso.html": "mentiroso.html"}
 
 
 @app.get("/salud", include_in_schema=False)

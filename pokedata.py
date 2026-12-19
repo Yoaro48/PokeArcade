@@ -117,6 +117,47 @@ def soluciones_silaba(silaba: str) -> int:
 
 
 # ---------------------------------------------------------------------------
+# PokeBomb: variante de tipos ("Bicho/Roca": vale cualquiera que tenga los dos)
+# ---------------------------------------------------------------------------
+
+def _claves_tipo(p: dict) -> list[str]:
+    claves = list(p["types"])
+    if len(p["types"]) == 2:
+        claves.append("/".join(sorted(p["types"])))
+    return claves
+
+
+RETOS_TIPO: Counter = Counter()
+for _p in POKEDEX:
+    RETOS_TIPO.update(_claves_tipo(_p))
+
+# Fácil: un solo tipo. Normal: un tipo o combinaciones con muchos Pokémon. Difícil: solo combinaciones.
+_RETOS_POR_DIFICULTAD = {
+    "facil": [r for r in RETOS_TIPO if "/" not in r],
+    "normal": [r for r, n in RETOS_TIPO.items() if "/" not in r or n >= 7],
+    "dificil": [r for r, n in RETOS_TIPO.items() if "/" in r and n >= 4],
+}
+
+
+def cumple_tipos(reto: str, p: dict) -> bool:
+    return all(t in p["types"] for t in reto.split("/"))
+
+
+def reto_tipos(dificultad: str, rng: random.Random, evitar: str = "", usados: frozenset = frozenset()) -> str:
+    """Un tipo o una pareja de tipos que todavía tenga al menos 2 Pokémon sin usar en la partida."""
+    candidatos = [r for r in _RETOS_POR_DIFICULTAD.get(dificultad, _RETOS_POR_DIFICULTAD["normal"]) if r != evitar]
+    rng.shuffle(candidatos)
+    for r in candidatos:
+        if sum(1 for p in POKEDEX if cumple_tipos(r, p) and p["id"] not in usados) >= 2:
+            return r
+    return rng.choice([r for r in RETOS_TIPO if "/" not in r])
+
+
+def soluciones_tipos(reto: str) -> int:
+    return sum(1 for p in POKEDEX if cumple_tipos(reto, p))
+
+
+# ---------------------------------------------------------------------------
 # Rareza: categorías muy específicas
 # ---------------------------------------------------------------------------
 
@@ -377,3 +418,32 @@ def puntuaciones_rareza(cat: Categoria, picks_categoria: dict[int, int],
     for pid, c in cuota.items():
         rareza[pid] = puntos_de[c]
     return rareza
+
+
+# ---------------------------------------------------------------------------
+# Juegos de adivinar: qué Pokémon salen en cada dificultad
+# ---------------------------------------------------------------------------
+
+# Muy conocidos aunque no sean de 1ª generación: iniciales, legendarios de portada y los más populares.
+_ICONICOS = """
+Chikorita Bayleef Meganium Cyndaquil Quilava Typhlosion Totodile Croconaw Feraligatr Pichu Cleffa Igglybuff
+Togepi Togetic Marill Azumarill Sudowoodo Wobbuffet Espeon Umbreon Steelix Scizor Heracross Ampharos Mareep
+Raikou Entei Suicune Larvitar Tyranitar Lugia Ho-Oh Celebi Treecko Grovyle Sceptile Torchic Combusken Blaziken
+Mudkip Marshtomp Swampert Ralts Kirlia Gardevoir Sableye Mawile Aggron Wailord Flygon Milotic Absol Bagon
+Salamence Metagross Latias Latios Kyogre Groudon Rayquaza Jirachi Deoxys Turtwig Grotle Torterra Chimchar
+Monferno Infernape Piplup Prinplup Empoleon Bidoof Shinx Luxray Pachirisu Drifloon Gible Garchomp Munchlax
+Riolu Lucario Weavile Togekiss Leafeon Glaceon Gallade Mamoswine Rotom Dialga Palkia Giratina Darkrai Arceus
+Snivy Serperior Tepig Emboar Oshawott Samurott Victini Zorua Zoroark Litwick Chandelure Axew Haxorus Reshiram
+Zekrom Kyurem Froakie Frogadier Greninja Chespin Fennekin Delphox Sylveon Hawlucha Goodra Aegislash Dedenne
+Xerneas Yveltal Rowlet Decidueye Litten Incineroar Popplio Primarina Mimikyu Rockruff Lycanroc Solgaleo Lunala
+Grookey Rillaboom Scorbunny Cinderace Sobble Inteleon Wooloo Yamper Corviknight Zacian Zamazenta Eternatus
+Sprigatito Fuecoco Quaxly Pawmi Fidough Tinkatink Gholdengo Koraidon Miraidon
+""".split()
+
+FACIL_IDS: set[int] = set(range(1, 152)) | {buscar(n)["id"] for n in _ICONICOS}
+NORMAL_IDS: set[int] = {p["id"] for p in POKEDEX if p["gen"] <= 4} | FACIL_IDS
+GRUPOS_ADIVINAR: dict[str, list[int]] = {
+    "facil": sorted(FACIL_IDS),            # 1ª generación + los más famosos (~300)
+    "normal": sorted(NORMAL_IDS),          # hasta la 4ª generación + los famosos (~550)
+    "maestro": sorted(POR_ID),             # todos
+}

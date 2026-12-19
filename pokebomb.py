@@ -83,6 +83,7 @@ class Sala:
     codigo: str
     anfitrion: str
     modo: str = "bomb"
+    variante: str = "silabas"       # en la bomba: "silabas" o "tipos"
     dificultad: str = "normal"
     estado: str = "lobby"           # lobby | jugando | resultados | fin
     jugadores: dict = field(default_factory=dict)   # id -> Jugador (orden de llegada)
@@ -134,7 +135,8 @@ class Sala:
             "ahora": time.time(),
         }
         if self.modo == "bomb":
-            datos.update({"portador": self.portador, "silaba": self.silaba, "usados": len(self.usados),
+            datos.update({"portador": self.portador, "silaba": self.silaba, "variante": self.variante,
+                          "usados": len(self.usados),
                           "ritmo": round(1 / self.ritmo(), 2)})
         else:
             datos.update({
@@ -186,13 +188,27 @@ class Sala:
 
 
 # ---------------------------------------------------------------------------
-# Modo bomba
+# Modo bomba (variantes: sílabas o tipos)
 # ---------------------------------------------------------------------------
+
+def nuevo_reto(sala: "Sala", evitar: str = "") -> str:
+    if sala.variante == "tipos":
+        return pd.reto_tipos(sala.dificultad, sala.rng, evitar, frozenset(sala.usados))
+    return pd.silaba_aleatoria(sala.dificultad, sala.rng, evitar=evitar)
+
+
+def cumple_reto(sala: "Sala", p: dict) -> bool:
+    return pd.cumple_tipos(sala.silaba, p) if sala.variante == "tipos" else sala.silaba in p["norm"]
+
+
+def soluciones_reto(sala: "Sala") -> int:
+    return pd.soluciones_tipos(sala.silaba) if sala.variante == "tipos" else pd.soluciones_silaba(sala.silaba)
+
 
 async def bucle_bomba(sala: Sala) -> None:
     sala.portador = sala.rng.choice(sala.activos()).id
     sala.explota_en = sala.mecha_nueva()
-    sala.silaba = pd.silaba_aleatoria(sala.dificultad, sala.rng)
+    sala.silaba = nuevo_reto(sala)
     while not sala.partida_acabada():
         # Cada turno tiene un mínimo garantizado aunque a la mecha le quede poco.
         minimo = max(TURNO_MIN_FINAL, TURNO_MIN * sala.ritmo())
@@ -205,12 +221,12 @@ async def bucle_bomba(sala: Sala) -> None:
             await asyncio.wait_for(sala.turno_resuelto.wait(), timeout=sala.explota_en - time.time())
             # Respuesta correcta: la bomba (con la misma mecha) pasa al siguiente.
             sala.portador = sala.siguiente_vivo(sala.portador)
-            sala.silaba = pd.silaba_aleatoria(sala.dificultad, sala.rng, evitar=sala.silaba)
+            sala.silaba = nuevo_reto(sala, evitar=sala.silaba)
         except asyncio.TimeoutError:
             victima = sala.jugadores[sala.portador]
             victima.vidas -= 1
             sala.ultimo = {"tipo": "explosion", "jugador": victima.id, "silaba": sala.silaba,
-                           "soluciones": pd.soluciones_silaba(sala.silaba),
+                           "soluciones": soluciones_reto(sala), "variante": sala.variante,
                            "ejemplo": _ejemplo_silaba(sala), "t": time.time()}
             if victima.vidas <= 0:
                 sala.eliminar(victima)
@@ -222,12 +238,12 @@ async def bucle_bomba(sala: Sala) -> None:
             # Bomba nueva, mecha nueva y secreta.
             sala.portador = sala.siguiente_vivo(victima.id)
             sala.explota_en = sala.mecha_nueva()
-            sala.silaba = pd.silaba_aleatoria(sala.dificultad, sala.rng, evitar=sala.silaba)
+            sala.silaba = nuevo_reto(sala, evitar=sala.silaba)
     await terminar(sala)
 
 
 def _ejemplo_silaba(sala: Sala) -> Optional[str]:
-    opciones = [p["name"] for p in pd.POKEDEX if sala.silaba in p["norm"] and p["id"] not in sala.usados]
+    opciones = [p["name"] for p in pd.POKEDEX if cumple_reto(sala, p) and p["id"] not in sala.usados]
     return sala.rng.choice(opciones) if opciones else None
 
 
@@ -238,12 +254,13 @@ async def intentar_palabra(sala: Sala, j: Jugador, texto: str) -> None:
         return
     # Una letra de error se perdona; si hay dudas, gana el Pokémon que sí valdría aquí.
     poke, corregido = pd.buscar_tolerante(
-        texto, lambda p: sala.silaba in p["norm"] and p["id"] not in sala.usados)
+        texto, lambda p: cumple_reto(sala, p) and p["id"] not in sala.usados)
     motivo = None
     if not poke:
         motivo = "Ese Pokémon no existe"
-    elif sala.silaba not in poke["norm"]:
-        motivo = f"No contiene «{sala.silaba.upper()}»"
+    elif not cumple_reto(sala, poke):
+        motivo = (f"{poke['name']} no es de tipo {sala.silaba.replace('/', ' y ')}" if sala.variante == "tipos"
+                  else f"No contiene «{sala.silaba.upper()}»")
     elif poke["id"] in sala.usados:
         motivo = "Ya se ha usado en esta partida"
     if motivo:
@@ -446,6 +463,7 @@ async def terminar(sala: Sala) -> None:
 
 def guardar_record(sala: Sala, j: Jugador) -> Optional[dict]:
     """Apunta la partida en solitario en el marcador mundial. Todo lo calcula el servidor, no el cliente."""
+    modo_record = "tipos" if sala.modo == "bomb" and sala.variante == "tipos" else sala.modo
     if sala.modo == "bomb":
         dificultad, puntos, extra = sala.dificultad, j.palabras, 0
     else:
@@ -459,15 +477,15 @@ def guardar_record(sala: Sala, j: Jugador) -> Optional[dict]:
     conn = get_db()
     previo = conn.execute(
         "SELECT MAX(puntos) FROM records_solo WHERE modo=? AND dificultad=? AND COALESCE(username, nombre)=?",
-        (sala.modo, dificultad, quien)).fetchone()[0]
+        (modo_record, dificultad, quien)).fetchone()[0]
     conn.execute(
         "INSERT INTO records_solo (modo, dificultad, nombre, username, avatar, puntos, extra) VALUES (?,?,?,?,?,?,?)",
-        (sala.modo, dificultad, j.nombre, j.username, j.avatar, puntos, extra))
+        (modo_record, dificultad, j.nombre, j.username, j.avatar, puntos, extra))
     # Posición = cuántos jugadores distintos tienen una marca mejor que esta, +1.
     mejores = conn.execute(
         "SELECT COUNT(*) FROM (SELECT COALESCE(username, nombre) q, MAX(puntos * 100000 + extra) m "
         "FROM records_solo WHERE modo=? AND dificultad=? GROUP BY q) WHERE m > ? AND q != ?",
-        (sala.modo, dificultad, puntos * 100000 + extra, quien)).fetchone()[0]
+        (modo_record, dificultad, puntos * 100000 + extra, quien)).fetchone()[0]
     conn.commit()
     conn.close()
     return {"puntos": puntos, "posicion": mejores + 1, "mejor_personal": previo is None or puntos > previo}
@@ -476,7 +494,7 @@ def guardar_record(sala: Sala, j: Jugador) -> Optional[dict]:
 @router.get("/pokebomb/records")
 def records(modo: str = "bomb", dificultad: str = "normal", limite: int = 20):
     """Marcador mundial del modo solitario: la mejor marca de cada jugador."""
-    if modo not in ("bomb", "rareza") or dificultad not in pd.DIFICULTADES:
+    if modo not in ("bomb", "tipos", "rareza") or dificultad not in pd.DIFICULTADES:
         raise HTTPException(400, "Modo o dificultad desconocidos")
     conn = get_db()
     filas = conn.execute(
@@ -491,16 +509,17 @@ def records(modo: str = "bomb", dificultad: str = "normal", limite: int = 20):
             for n, u, a, p, e, f in filas]
 
 
-def SALAS_SUBASTA() -> dict:
-    import subasta   # los códigos no pueden chocar con los de la Subasta
-    return subasta.SALAS
+def codigo_ocupado(codigo: str) -> bool:
+    import mentiroso
+    import subasta   # los códigos no pueden chocar con los de otros juegos
+    return codigo in SALAS or codigo in subasta.SALAS or codigo in mentiroso.SALAS
 
 
 def generar_codigo() -> str:
     letras = "ABCDEFGHJKLMNPQRSTUVWXYZ"   # sin I ni O para no confundir con 1 y 0
     while True:
         codigo = "".join(secrets.choice(letras) for _ in range(4))
-        if codigo not in SALAS and codigo not in SALAS_SUBASTA():
+        if not codigo_ocupado(codigo):
             return codigo
 
 
@@ -515,6 +534,7 @@ def limpiar_salas() -> None:
 
 class CrearSala(BaseModel):
     modo: str = "bomb"
+    variante: str = "silabas"
 
 
 def crear_sala_para(modo: str, anfitrion: str = "") -> str:
@@ -530,7 +550,10 @@ def crear_sala_para(modo: str, anfitrion: str = "") -> str:
 def crear_sala(body: CrearSala):
     if body.modo not in ("bomb", "rareza"):
         raise HTTPException(400, "Modo desconocido")
-    return {"codigo": crear_sala_para(body.modo)}
+    codigo = crear_sala_para(body.modo)
+    if body.variante == "tipos":
+        SALAS[codigo].variante = "tipos"
+    return {"codigo": codigo}
 
 
 @router.get("/pokebomb/pokedex")
@@ -564,6 +587,12 @@ async def pasar_a_subasta(sala: Sala, j: Jugador) -> Optional[str]:
     codigo = subasta.crear_sala_para(j.id)
     await sala.difundir({"t": "ir", "juego": "subasta", "url": f"./subasta.html?sala={codigo}"})
     return None
+
+
+async def pasar_a_mentiroso(sala: Sala, j: Jugador) -> None:
+    import mentiroso
+    codigo = mentiroso.crear_sala_para(j.id)
+    await sala.difundir({"t": "ir", "juego": "mentiroso", "url": f"./mentiroso.html?sala={codigo}"})
 
 
 def _limpiar_nombre(nombre: str) -> str:
@@ -623,6 +652,8 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
             elif t == "respuesta":
                 await responder_rareza(sala, j, str(msg.get("texto", ""))[:40])
             elif t == "ajustes" and es_anfitrion and sala.estado in ("lobby", "fin"):
+                if msg.get("variante") in ("silabas", "tipos"):
+                    sala.variante = msg["variante"]
                 if msg.get("modo") in ("bomb", "rareza"):
                     if msg["modo"] != sala.modo and "dificultad" not in msg:
                         sala.dificultad = "facil" if msg["modo"] == "rareza" else "normal"
@@ -644,6 +675,8 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
                     error = await pasar_a_subasta(sala, j)
                     if error:
                         await sala.enviar(j, {"t": "error", "msg": error})
+                elif msg.get("juego") == "mentiroso":
+                    await pasar_a_mentiroso(sala, j)
             elif t == "avatar" and sala.estado in ("lobby", "fin"):
                 nuevo = int(msg.get("avatar", 0) or 0)
                 if nuevo in pd.POR_ID:

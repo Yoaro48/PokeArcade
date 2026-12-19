@@ -95,8 +95,10 @@ Todos aceptan `modo=region` (por defecto) o `modo=maestro`.
 
 Mensajes del WebSocket:
 
-- **Del navegador al servidor:** `ajustes` (modo, dificultad, temas, Poké Balls), `empezar`, `palabra` (bomba), `escribiendo` (para que los demás vean lo que tecleas), `respuesta` (rareza), `avatar`, `ping` y `cambiar_juego` (pasar la sala a la Subasta).
+- **Del navegador al servidor:** `ajustes` (modo, variante `silabas`/`tipos`, dificultad, temas, Poké Balls), `empezar`, `palabra` (bomba), `escribiendo` (para que los demás vean lo que tecleas), `respuesta` (rareza), `avatar`, `ping` y `cambiar_juego` (pasar la sala a la Subasta o a ¡Mentiroso!).
 - **Del servidor al navegador:** `estado` (la foto completa de la sala, cada vez que cambia algo), `acierto`, `fallo`, `explosion`, `respuesta`, `escribiendo`, `error` e `ir` (redirige a todos a otro juego).
+
+En la **Bomba de tipos** el reto es un tipo (`Fuego`) o una pareja (`Bicho/Roca`) en vez de una sílaba: Fácil solo da tipos sueltos, Normal mezcla tipos y parejas comunes y Difícil siempre pide dos. Sus récords van aparte (`modo=tipos`).
 
 El récord del modo solitario lo guarda el **servidor** al acabar la partida. El navegador no puede mandarte una puntuación inventada.
 
@@ -114,6 +116,38 @@ Mensajes del WebSocket:
 - **Del servidor al navegador:** `estado`, `hola` (si entras como espectador), `puja`, `vendido`, `descartado`, `error` e `ir`.
 
 Las stats de cada Pokémon **no se envían** hasta el combate final, así que no se pueden mirar con las herramientas del navegador.
+
+### 🤥 ¡Mentiroso! (`mentiroso.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /mentiroso/salas` | Al crear sala. |
+| `GET /mentiroso/salas/{codigo}` | El hub lo usa para saber si un código es de Mentiroso. |
+| `WS /ws/mentiroso/{codigo}` | Toda la partida. |
+
+Fases: `lobby` → `categoria` (sale un tipo) → `pujas` → `reto` → `resultado` → … → `fin`.
+
+- **Del navegador al servidor:** `pujar {n}`, `mentiroso`, `nombrar {texto}` (durante el reto), `empezar`, `ajustes {vidas}`, `avatar`, `ping` y `cambiar_juego`.
+- **Del servidor al navegador:** `estado`, `nombrado`, `fallo`, `error` e `ir`.
+
+El servidor comprueba cada nombre (con la misma búsqueda tolerante a erratas) y lleva el reloj del reto: 8 s + 3 s por Pokémon apostado.
+
+### 🖼️ 🔊 📖 😎 Juegos de adivinar (`adivina.py`)
+
+Los cuatro comparten página (`adivina.html`) y endpoints; cambia el parámetro `juego` (`pixel`, `sonido`, `pokedex`, `emoji`).
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /adivina/partida` | Al entrar o cambiar de modo. `{juego, modo, diario, ronda}`. Devuelve un id de partida; el Pokémon se queda en el servidor. |
+| `POST /adivina/{pid}/intento` | Cada vez que pruebas un nombre. Si fallas, sube un nivel (más píxeles o una pista más). |
+| `POST /adivina/{pid}/pista` | Botón «Pista». |
+| `POST /adivina/{pid}/rendirse` | Botón «Me rindo». |
+| `POST /adivina/{pid}/siguiente` | Siguiente Pokémon. |
+| `GET /adivina/{pid}/imagen` | La imagen pixelada del nivel actual (se genera en el servidor, así no se puede ver la buena). |
+| `GET /adivina/{pid}/silueta` | La silueta, solo cuando esa pista ya está desbloqueada. |
+| `GET /adivina/{pid}/audio` | El grito del Pokémon (el servidor lo trae de PokeAPI para que la URL no revele el número). |
+
+El reto diario sale de una semilla con la fecha, así que es el mismo para todo el mundo. Las imágenes generadas se guardan en `cache/adivina/`.
 
 > Para ver y probar todos los endpoints con formularios, abre **http://127.0.0.1:8000/docs** con el servidor encendido (lo genera FastAPI solo).
 
@@ -142,6 +176,7 @@ El selector de avatar funciona igual: descarga una vez `GET /pokebomb/pokedex` y
 |---|---|---|---|
 | 🔺 **La Pirámide** | 🔥 Días seguidos completándola | **Servidor** (`usuarios.db`, tabla `perfiles`: `racha_actual`, `mejor_racha`, `ultima_fecha_jugada`) | **Sí.** Sin sesión juegas, pero no cuenta ni para la racha ni para el ranking. |
 | 🕵️ **Rastreo** | Días seguidos resolviéndolo, mejor racha, partidas y % de victorias | **Solo en tu navegador** (`localStorage`: `rastreo_stats`, y `rastreo_maestro_stats` aparte para Maestro) | No |
+| 🖼️🔊📖😎 **Juegos de adivinar** | Reto diario: partidas, mejor puntuación y perfectos. Modo libre: racha de aciertos por dificultad | **Solo en tu navegador** (`adivina_{juego}_stats`, `adivina_{juego}_libre_{modo}`, y el progreso del día en `adivina_{juego}_{modo}`) | No |
 | 🎭 **Impostor** | Reto diario: partidas, perfectas y mejor puntuación. Modo libre: racha de rondas perfectas | **Solo en tu navegador** (`impostor_stats`, `impostor_libre`) | No |
 
 **Cómo funciona la de la Pirámide:**
@@ -176,6 +211,9 @@ El selector de avatar funciona igual: descarga una vez `GET /pokebomb/pokedex` y
 | `rastreo.py` | Pokémon secreto del día, comparación de columnas, pistas. |
 | `impostor.py` | Generación de rondas (rasgo real + rasgo señuelo). |
 | `subasta.py` | Salas de 2, pujas, temporizadores, CPU y combate final. |
+| `mentiroso.py` | Salas de ¡Mentiroso!: pujas, reto contra el reloj, vidas. |
+| `adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis. |
+| `data/entradas.json` / `data/emojis.json` | Entradas de la Pokédex en español y pistas de emojis. |
 | `assets/common.js` | `api()`, sesión (`Auth`), avatar, `normalizarTexto`, toasts, modales y retratos. |
 | `data/pokedex.json` | Todos los Pokémon con stats, tipos, generación, color, etc. |
 | `usuarios.db` | La base de datos (no se sube a GitHub). |

@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=14">
-    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=15">
+    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1060px; margin: 0 auto; padding: 32px clamp(12px, 3vw, 28px) 60px; }
         .hero { text-align: center; margin-bottom: 32px; }
@@ -40,6 +40,12 @@
         .juego.rastreo { --c: rgba(0, 180, 216, 0.55); }
         .juego.impostor { --c: rgba(181, 23, 158, 0.6); }
         .juego.subasta { --c: rgba(255, 167, 81, 0.6); }
+        .juego.mentiroso { --c: rgba(255, 92, 141, 0.6); }
+        .juego.pixel { --c: rgba(80, 200, 120, 0.55); }
+        .juego.sonido { --c: rgba(0, 180, 216, 0.6); }
+        .juego.pokedex { --c: rgba(230, 57, 70, 0.6); }
+        .juego.emojis { --c: rgba(255, 203, 5, 0.5); }
+        .juego .deco.pix { image-rendering: pixelated; }
         a.juego:hover { transform: translateY(-6px) rotate(-0.4deg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45); }
         a.juego:hover::before { opacity: 1; }
         a.juego:hover .deco { transform: rotate(-4deg) scale(1.08) translateY(-6px); opacity: 0.55; }
@@ -149,6 +155,56 @@
                 <div class="pie"><span class="estado">⚔️ PS · Ataque · Defensa · Esp. · Velocidad</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
             </a>
+
+            <a class="panel juego mentiroso" href="./mentiroso.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🤥</span>
+                <h2 style="font-family:var(--font-display)">¡Mentiroso!</h2>
+                <div class="etiquetas"><span class="etiqueta">2–8 jugadores</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Faroles</span></div>
+                <p>«Te nombro 5 de tipo Lucha». «Yo 8». Sube la apuesta o llama mentiroso al otro… y entonces tendrá que demostrarlo contra el reloj.</p>
+                <div class="pie"><span class="estado">❤️ Pierde vidas quien falla</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/302.png" alt="">
+            </a>
+
+            <a class="panel juego pixel" href="./pixel.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🖼️</span>
+                <h2 style="font-family:var(--font-display)">Pixelado</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Modo libre</span><span class="etiqueta">👑 Modo Maestro</span></div>
+                <p>El Pokémon empieza en 4×4 píxeles y se va aclarando con cada fallo. Cuanto antes lo adivines, más puntos.</p>
+                <div class="pie"><span class="estado" id="estado-pixel">5 Pokémon · 30 puntos</span></div>
+                <img class="deco pix" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="">
+            </a>
+
+            <a class="panel juego sonido" href="./sonido.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🔊</span>
+                <h2 style="font-family:var(--font-display)">¿Quién suena?</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Modo libre</span><span class="etiqueta">👑 Modo Maestro</span></div>
+                <p>Escucha el grito del Pokémon y adivina quién es. Si no caes, pide pistas: generación, tipos, color, silueta…</p>
+                <div class="pie"><span class="estado" id="estado-sonido">5 Pokémon · 30 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="">
+            </a>
+
+            <a class="panel juego pokedex" href="./pokedex.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">📖</span>
+                <h2 style="font-family:var(--font-display)">Entrada Pokédex</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Modo libre</span><span class="etiqueta">👑 Modo Maestro</span></div>
+                <p>Lee la entrada de la Pokédex (con el nombre tapado) y adivina de qué Pokémon habla.</p>
+                <div class="pie"><span class="estado" id="estado-pokedex">5 Pokémon · 30 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="">
+            </a>
+
+            <a class="panel juego emojis" href="./emojis.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">😎</span>
+                <h2 style="font-family:var(--font-display)">Emojis</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Modo libre</span><span class="etiqueta">Fácil · Normal</span></div>
+                <p>🔥🦎🔥 ¿Quién es? Adivina el Pokémon solo con emojis. Más de 500 Pokémon conocidos.</p>
+                <div class="pie"><span class="estado" id="estado-emojis">5 Pokémon · 30 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png" alt="">
+            </a>
         </section>
 
         <form class="unirse-rapido" onsubmit="event.preventDefault(); entrarSala()">
@@ -168,9 +224,11 @@
         async function entrarSala() {
             const c = $('codigo').value.trim().toUpperCase();
             if (!/^[A-Z]{4}$/.test(c)) { toast('El código tiene 4 letras', 'error'); return; }
-            // El código puede ser de PokeBomb o de la Subasta: preguntamos al servidor de cuál es.
-            try { await api(`/subasta/salas/${c}`); location.href = `./subasta.html?sala=${c}`; }
-            catch (e) { location.href = `./bomb.html?sala=${c}`; }
+            // El código puede ser de PokeBomb, de la Subasta o de Mentiroso: preguntamos al servidor de cuál es.
+            for (const [ruta, pagina] of [['subasta', 'subasta'], ['mentiroso', 'mentiroso']]) {
+                try { await api(`/${ruta}/salas/${c}`); location.href = `./${pagina}.html?sala=${c}`; return; } catch (e) { /* no es de este juego */ }
+            }
+            location.href = `./bomb.html?sala=${c}`;
         }
 
         async function pintarRacha() {
@@ -214,7 +272,25 @@
             } catch (e) { /* nada guardado */ }
         }
 
+        // Reto diario de los juegos de adivinar: buscamos el progreso de hoy en cualquier dificultad.
+        function estadoAdivina() {
+            const hoy = new Date().toISOString().slice(0, 10);
+            ['pixel', 'sonido', 'pokedex', 'emoji'].forEach(j => {
+                const el = $(`estado-${j === 'emoji' ? 'emojis' : j}`);
+                for (const m of ['facil', 'normal', 'maestro']) {
+                    try {
+                        const g = JSON.parse(localStorage.getItem(`adivina_${j}_${m}`) || 'null');
+                        if (g && g.fecha === hoy && g.resultados.length >= 5) {
+                            el.textContent = `✓ Hoy: ${g.resultados.reduce((a, r) => a + (r.puntos || 0), 0)}/30`;
+                            el.classList.add('hecho'); break;
+                        }
+                    } catch (e) { /* nada guardado */ }
+                }
+            });
+        }
+
         pintarAuth($('auth-section'));
+        estadoAdivina();
         estadoRastreo();
         estadoImpostor();
         Auth.onChange(pintarRacha);

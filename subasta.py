@@ -356,11 +356,12 @@ async def cpu_pujar(sala: Sala) -> None:
 
 # --- HTTP / WebSocket -------------------------------------------------------
 def generar_codigo() -> str:
-    from pokebomb import SALAS as SALAS_BOMBA   # los códigos no pueden chocar con los de PokeBomb
+    import mentiroso
+    from pokebomb import SALAS as SALAS_BOMBA   # los códigos no pueden chocar con los de otros juegos
     letras = "ABCDEFGHJKLMNPQRSTUVWXYZ"
     while True:
         codigo = "".join(secrets.choice(letras) for _ in range(4))
-        if codigo not in SALAS and codigo not in SALAS_BOMBA:
+        if codigo not in SALAS and codigo not in SALAS_BOMBA and codigo not in mentiroso.SALAS:
             return codigo
 
 
@@ -482,6 +483,10 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
             elif t == "cambiar_juego" and j.id == sala.anfitrion and sala.estado in ("lobby", "fin"):
                 if msg.get("juego") in ("bomb", "rareza"):
                     await pasar_a_pokebomb(sala, j, msg["juego"])
+                elif msg.get("juego") == "mentiroso":
+                    import mentiroso
+                    codigo = mentiroso.crear_sala_para(j.id)
+                    await sala.difundir({"t": "ir", "juego": "mentiroso", "url": f"./mentiroso.html?sala={codigo}"})
             elif t == "ping":
                 await sala.enviar(ws, {"t": "pong"})
     except (WebSocketDisconnect, RuntimeError, ValueError):
