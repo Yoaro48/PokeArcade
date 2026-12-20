@@ -11,8 +11,6 @@ Las salas están en memoria: si el servidor se reinicia, las partidas en curso s
 """
 import asyncio
 import random
-import secrets
-import string
 import time
 from dataclasses import dataclass, field
 from typing import Optional
@@ -20,8 +18,12 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
-import pokedata as pd
-from database import get_db, usuario_de_token
+from comun import pokedata as pd
+from comun import salas
+from comun.cuentas import usuario_de_token
+from comun.db import get_db
+from comun.estadisticas import registrar
+from comun.salas import JugadorBase, SalaBase
 
 router = APIRouter()
 
@@ -46,13 +48,9 @@ MAX_JUGADORES = 10
 SALAS: dict[str, "Sala"] = {}
 
 
+# --- Estado interno -----------------------------------------------------------
 @dataclass
-class Jugador:
-    id: str
-    nombre: str
-    avatar: int
-    ws: Optional[WebSocket] = None
-    conectado: bool = True
+class Jugador(JugadorBase):
     vivo: bool = True
     espectador: bool = False
     # bomba
@@ -70,8 +68,7 @@ class Jugador:
 
     def publico(self) -> dict:
         return {
-            "id": self.id, "nombre": self.nombre, "avatar": self.avatar,
-            "conectado": self.conectado, "vivo": self.vivo, "espectador": self.espectador,
+            **super().publico(), "vivo": self.vivo, "espectador": self.espectador,
             "vidas": self.vidas, "letras": "".join(sorted(self.letras)), "palabras": self.palabras,
             "balls": self.balls, "respondido": self.respuesta is not None,
             "puntos_total": self.puntos_total, "rondas": self.rondas, "eliminado_en": self.eliminado_en,
@@ -79,23 +76,19 @@ class Jugador:
 
 
 @dataclass
-class Sala:
-    codigo: str
-    anfitrion: str
+class Sala(SalaBase):
+    # estado: lobby | jugando | resultados | fin
     modo: str = "bomb"
     variante: str = "silabas"       # en la bomba: "silabas" o "tipos"
     dificultad: str = "normal"
-    estado: str = "lobby"           # lobby | jugando | resultados | fin
-    jugadores: dict = field(default_factory=dict)   # id -> Jugador (orden de llegada)
-    tarea: Optional[asyncio.Task] = None
     rng: random.Random = field(default_factory=random.Random)
-    vacia_desde: Optional[float] = None
     # bomba
     portador: Optional[str] = None
     silaba: str = ""
     usados: set = field(default_factory=set)
     explota_en: float = 0.0
     turno_resuelto: Optional[asyncio.Event] = None
+    explosiones_reto: int = 0       # cuántos han explotado ya con el reto actual (máx. 1 antes de cambiarlo)
     ultimo: Optional[dict] = None   # último evento (para quien se reconecta)
     # rareza
     ronda: int = 0
@@ -109,7 +102,6 @@ class Sala:
     temas: set = field(default_factory=lambda: set(pd.TEMAS))   # temas de pregunta activos en Rareza
     balls_iniciales: int = BALLS_INICIALES                        # Poké Balls de cada jugador en Rareza (1-9)
     claves_usadas: set = field(default_factory=set)              # preguntas ya salidas en la partida
-    reservado_hasta: float = 0.0    # al venir de otro juego, el anfitrión tiene unos segundos para llegar
 
     # --- utilidades ---
     def ritmo(self) -> float:
@@ -125,7 +117,8 @@ class Sala:
     def participantes(self) -> list[Jugador]:
         return [j for j in self.jugadores.values() if not j.espectador]
 
-    def estado_publico(self, para: Jugador) -> dict:
+    # --- lo que ve el navegador (cada jugador ve su propia respuesta de Rareza) ---
+    def publico(self, para: Optional[Jugador] = None) -> dict:
         datos = {
             "codigo": self.codigo, "anfitrion": self.anfitrion, "modo": self.modo,
             "dificultad": self.dificultad, "estado": self.estado,
@@ -148,23 +141,13 @@ class Sala:
                 "n_validos": len(self.categoria.validos) if self.categoria else 0,
                 "fin_ronda": self.fin_ronda,
                 "resultados": self.resultados if self.estado in ("resultados", "fin") else None,
-                "mi_respuesta": pd.resumen(pd.POR_ID[para.respuesta]) if para.respuesta else None,
+                "mi_respuesta": pd.resumen(pd.POR_ID[para.respuesta]) if para and para.respuesta else None,
             })
         return datos
 
-    async def enviar(self, j: Jugador, msg: dict) -> None:
-        if j.ws and j.conectado:
-            try:
-                await j.ws.send_json(msg)
-            except Exception:
-                j.conectado = False
-
     async def difundir_estado(self) -> None:
-        await asyncio.gather(*(self.enviar(j, {"t": "estado", "sala": self.estado_publico(j)})
+        await asyncio.gather(*(self.enviar(j, {"t": "estado", "sala": self.publico(j)})
                                for j in self.jugadores.values()))
-
-    async def difundir(self, msg: dict, excepto: Optional[str] = None) -> None:
-        await asyncio.gather(*(self.enviar(j, msg) for j in self.jugadores.values() if j.id != excepto))
 
     def siguiente_vivo(self, desde: Optional[str]) -> Optional[str]:
         ids = [j.id for j in self.participantes()]
@@ -197,18 +180,25 @@ def nuevo_reto(sala: "Sala", evitar: str = "") -> str:
     return pd.silaba_aleatoria(sala.dificultad, sala.rng, evitar=evitar)
 
 
+# La bomba tiene dos dificultades (normal y difícil); "facil" solo existe en Rareza.
+DIFICULTADES_BOMBA = ("normal", "dificil")
+
+
 def cumple_reto(sala: "Sala", p: dict) -> bool:
-    return pd.cumple_tipos(sala.silaba, p) if sala.variante == "tipos" else sala.silaba in p["norm"]
+    if sala.variante == "tipos":
+        return pd.cumple_tipos(sala.silaba, p, exacto=sala.dificultad == "dificil")
+    return sala.silaba in p["norm"]
 
 
 def soluciones_reto(sala: "Sala") -> int:
-    return pd.soluciones_tipos(sala.silaba) if sala.variante == "tipos" else pd.soluciones_silaba(sala.silaba)
+    return pd.soluciones_tipos(sala.silaba, sala.dificultad == "dificil") if sala.variante == "tipos" else pd.soluciones_silaba(sala.silaba)
 
 
 async def bucle_bomba(sala: Sala) -> None:
     sala.portador = sala.rng.choice(sala.activos()).id
     sala.explota_en = sala.mecha_nueva()
     sala.silaba = nuevo_reto(sala)
+    sala.explosiones_reto = 0
     while not sala.partida_acabada():
         # Cada turno tiene un mínimo garantizado aunque a la mecha le quede poco.
         minimo = max(TURNO_MIN_FINAL, TURNO_MIN * sala.ritmo())
@@ -222,14 +212,21 @@ async def bucle_bomba(sala: Sala) -> None:
             # Respuesta correcta: la bomba (con la misma mecha) pasa al siguiente.
             sala.portador = sala.siguiente_vivo(sala.portador)
             sala.silaba = nuevo_reto(sala, evitar=sala.silaba)
+            sala.explosiones_reto = 0
         except asyncio.TimeoutError:
             victima = sala.jugadores[sala.portador]
             victima.vidas -= 1
-            sala.ultimo = {"tipo": "explosion", "jugador": victima.id, "silaba": sala.silaba,
-                           "soluciones": soluciones_reto(sala), "variante": sala.variante,
-                           "ejemplo": _ejemplo_silaba(sala), "t": time.time()}
             if victima.vidas <= 0:
                 sala.eliminar(victima)
+            # Tras una explosión el siguiente se queda con el mismo reto; si también explota, reto nuevo.
+            # Así nunca hay más de 2 jugadores seguidos con la misma sílaba.
+            ejemplo = _ejemplo_silaba(sala)
+            repite = (sala.explosiones_reto == 0 and ejemplo is not None and not sala.partida_acabada())
+            sala.explosiones_reto = 1 if repite else 0
+            sala.ultimo = {"tipo": "explosion", "jugador": victima.id, "silaba": sala.silaba,
+                           "soluciones": soluciones_reto(sala), "variante": sala.variante, "repite": repite,
+                           # si el reto sigue, no chivamos la solución al siguiente
+                           "ejemplo": None if repite else ejemplo, "t": time.time()}
             await sala.difundir({"t": "explosion", "jugador": victima.id})
             await sala.difundir_estado()
             await asyncio.sleep(PAUSA_EXPLOSION)
@@ -238,7 +235,8 @@ async def bucle_bomba(sala: Sala) -> None:
             # Bomba nueva, mecha nueva y secreta.
             sala.portador = sala.siguiente_vivo(victima.id)
             sala.explota_en = sala.mecha_nueva()
-            sala.silaba = nuevo_reto(sala, evitar=sala.silaba)
+            if not repite:
+                sala.silaba = nuevo_reto(sala, evitar=sala.silaba)
     await terminar(sala)
 
 
@@ -259,7 +257,10 @@ async def intentar_palabra(sala: Sala, j: Jugador, texto: str) -> None:
     if not poke:
         motivo = "Ese Pokémon no existe"
     elif not cumple_reto(sala, poke):
-        motivo = (f"{poke['name']} no es de tipo {sala.silaba.replace('/', ' y ')}" if sala.variante == "tipos"
+        pedido = sala.silaba.replace('/', ' y ')
+        motivo = (f"{poke['name']} es {' / '.join(poke['types'])}: tiene que ser justo {pedido}"
+                  if sala.variante == "tipos" and sala.dificultad == "dificil"
+                  else f"{poke['name']} no es de tipo {pedido}" if sala.variante == "tipos"
                   else f"No contiene «{sala.silaba.upper()}»")
     elif poke["id"] in sala.usados:
         motivo = "Ya se ha usado en esta partida"
@@ -434,20 +435,12 @@ async def empezar(sala: Sala) -> None:
         j.vivo = not j.espectador
         j.vidas, j.letras, j.palabras = VIDAS_INICIALES, set(), 0
         j.balls, j.respuesta, j.puntos_total, j.rondas, j.eliminado_en = sala.balls_iniciales, None, 0, 0, 0
-    bucle = bucle_bomba if sala.modo == "bomb" else bucle_rareza
-    sala.tarea = asyncio.create_task(_proteger(sala, bucle))
-
-
-async def _proteger(sala: Sala, bucle) -> None:
-    try:
-        await bucle(sala)
-    except asyncio.CancelledError:
-        raise
-    except Exception as e:  # que un fallo no deje la sala colgada para siempre
-        print(f"[sala {sala.codigo}] error: {e!r}", flush=True)
-        sala.estado = "lobby"
-        await sala.difundir({"t": "error", "msg": "Error interno en la partida, volvéis a la sala."})
-        await sala.difundir_estado()
+    for j in sala.participantes():
+        if sala.modo == "bomb":
+            registrar("bomba", j.id, sala.variante)
+        else:
+            registrar("rareza", j.id)
+    salas.lanzar_partida(sala, bucle_bomba if sala.modo == "bomb" else bucle_rareza)
 
 
 async def terminar(sala: Sala) -> None:
@@ -509,41 +502,24 @@ def records(modo: str = "bomb", dificultad: str = "normal", limite: int = 20):
             for n, u, a, p, e, f in filas]
 
 
-def codigo_ocupado(codigo: str) -> bool:
-    import mentiroso
-    import subasta   # los códigos no pueden chocar con los de otros juegos
-    return codigo in SALAS or codigo in subasta.SALAS or codigo in mentiroso.SALAS
+# ---------------------------------------------------------------------------
+# HTTP / WebSocket
+# ---------------------------------------------------------------------------
 
-
-def generar_codigo() -> str:
-    letras = "ABCDEFGHJKLMNPQRSTUVWXYZ"   # sin I ni O para no confundir con 1 y 0
-    while True:
-        codigo = "".join(secrets.choice(letras) for _ in range(4))
-        if not codigo_ocupado(codigo):
-            return codigo
-
-
-def limpiar_salas() -> None:
-    ahora = time.time()
-    for codigo, sala in list(SALAS.items()):
-        if sala.vacia_desde and ahora - sala.vacia_desde > 300:
-            if sala.tarea:
-                sala.tarea.cancel()
-            del SALAS[codigo]
-
-
-class CrearSala(BaseModel):
+class CrearSala(BaseModel):     # lo que manda el navegador al crear sala
     modo: str = "bomb"
     variante: str = "silabas"
 
 
 def crear_sala_para(modo: str, anfitrion: str = "") -> str:
-    limpiar_salas()
-    codigo = generar_codigo()
-    SALAS[codigo] = Sala(codigo=codigo, anfitrion=anfitrion, modo=modo, vacia_desde=time.time(),
-                         dificultad="facil" if modo == "rareza" else "normal",
-                         reservado_hasta=time.time() + 10 if anfitrion else 0.0)
-    return codigo
+    return salas.nueva_sala(SALAS, Sala, anfitrion, modo=modo,
+                            dificultad="facil" if modo == "rareza" else "normal")
+
+
+for _modo, _nombre in (("bomb", "PokeBomb"), ("rareza", "Rareza")):
+    salas.registrar_juego(salas.Juego(clave=_modo, nombre=_nombre, salas=SALAS,
+                                      crear=lambda anfitrion, m=_modo: crear_sala_para(m, anfitrion),
+                                      pagina="bomb.html", max_jugadores=MAX_JUGADORES))
 
 
 @router.post("/pokebomb/salas")
@@ -564,75 +540,32 @@ def lista_pokedex():
 
 @router.get("/pokebomb/salas/{codigo}")
 def info_sala(codigo: str):
-    sala = SALAS.get(codigo.upper())
-    if not sala:
-        raise HTTPException(404, "Esa sala no existe")
-    return {"codigo": sala.codigo, "modo": sala.modo, "estado": sala.estado,
-            "jugadores": len(sala.jugadores)}
-
-
-def necesita_anfitrion(sala: Sala) -> bool:
-    actual = sala.jugadores.get(sala.anfitrion)
-    if actual:
-        return not actual.conectado
-    return time.time() > sala.reservado_hasta   # sin anfitrión, o el que venía no ha llegado a tiempo
-
-
-async def pasar_a_subasta(sala: Sala, j: Jugador) -> Optional[str]:
-    """Lleva a todos los de la sala a una sala nueva de Subasta (que es solo para 2)."""
-    import subasta
-    conectados = [x for x in sala.jugadores.values() if x.conectado]
-    if len(conectados) > subasta.MAX_JUGADORES:
-        return f"La Subasta es para {subasta.MAX_JUGADORES} jugadores y aquí sois {len(conectados)}"
-    codigo = subasta.crear_sala_para(j.id)
-    await sala.difundir({"t": "ir", "juego": "subasta", "url": f"./subasta.html?sala={codigo}"})
-    return None
-
-
-async def pasar_a_mentiroso(sala: Sala, j: Jugador) -> None:
-    import mentiroso
-    codigo = mentiroso.crear_sala_para(j.id)
-    await sala.difundir({"t": "ir", "juego": "mentiroso", "url": f"./mentiroso.html?sala={codigo}"})
-
-
-def _limpiar_nombre(nombre: str) -> str:
-    permitido = string.ascii_letters + string.digits + "_-. áéíóúÁÉÍÓÚñÑ"
-    limpio = "".join(c for c in nombre if c in permitido).strip()[:16]
-    return limpio or "Entrenador"
+    return salas.info_sala(SALAS, codigo, "modo")
 
 
 @router.websocket("/ws/pokebomb/{codigo}")
 async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25, token: str = ""):
-    await ws.accept()
-    sala = SALAS.get(codigo.upper())
+    sala = await salas.abrir(ws, SALAS, codigo)
     if not sala:
-        await ws.send_json({"t": "error", "msg": "Esa sala no existe o ha caducado", "fatal": True})
-        await ws.close()
         return
 
     pid = pid[:40]
     j = sala.jugadores.get(pid)
     if j:   # reconexión
-        if j.ws and j.conectado and j.ws is not ws:
-            try:
-                await j.ws.close()
-            except Exception:
-                pass
-        j.ws, j.conectado = ws, True
-        j.nombre = _limpiar_nombre(nombre) if nombre else j.nombre
+        await salas.reconectar(j, ws)
+        j.nombre = salas.limpiar_nombre(nombre) if nombre else j.nombre
     else:
         if len(sala.jugadores) >= MAX_JUGADORES:
-            await ws.send_json({"t": "error", "msg": "La sala está llena", "fatal": True})
-            await ws.close()
+            await salas.rechazar(ws, "La sala está llena")
             return
-        en_curso = sala.estado in ("jugando", "resultados")
-        j = Jugador(id=pid, nombre=_limpiar_nombre(nombre), avatar=avatar if avatar in pd.POR_ID else 25,
+        en_curso = sala.estado in ("jugando", "resultados")   # si ya ha empezado, entra a mirar
+        j = Jugador(id=pid, nombre=salas.limpiar_nombre(nombre), avatar=salas.avatar_valido(avatar),
                     ws=ws, espectador=en_curso, vivo=not en_curso)
         sala.jugadores[pid] = j
     j.username = usuario_de_token(token) or None
     if j.username:   # con sesión iniciada sales con tu nombre de cuenta en el marcador
         j.nombre = j.username
-    if necesita_anfitrion(sala):
+    if sala.necesita_anfitrion():
         sala.anfitrion = pid
     sala.vacia_desde = None
     await sala.difundir_estado()
@@ -641,17 +574,18 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
         while True:
             msg = await ws.receive_json()
             t = msg.get("t")
-            if necesita_anfitrion(sala):   # el anfitrión que venía de otro juego no ha llegado
-                sala.anfitrion = j.id
+            sala.reclamar_anfitrion(j)   # por si el anfitrión que venía de otro juego no ha llegado
             es_anfitrion = sala.anfitrion == j.id
-            if t == "escribiendo" and sala.portador == j.id:
+            if await salas.mensaje_comun(sala, j, msg):
+                pass
+            elif t == "escribiendo" and sala.portador == j.id:
                 j.escribiendo = str(msg.get("texto", ""))[:30]
                 await sala.difundir({"t": "escribiendo", "jugador": j.id, "texto": j.escribiendo}, excepto=j.id)
             elif t == "palabra":
                 await intentar_palabra(sala, j, str(msg.get("texto", ""))[:40])
             elif t == "respuesta":
                 await responder_rareza(sala, j, str(msg.get("texto", ""))[:40])
-            elif t == "ajustes" and es_anfitrion and sala.estado in ("lobby", "fin"):
+            elif t == "ajustes" and es_anfitrion and sala.en_pausa():
                 if msg.get("variante") in ("silabas", "tipos"):
                     sala.variante = msg["variante"]
                 if msg.get("modo") in ("bomb", "rareza"):
@@ -664,45 +598,20 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
                         sala.temas = temas
                 if isinstance(msg.get("balls"), int) and 1 <= msg["balls"] <= 9:
                     sala.balls_iniciales = msg["balls"]
-                if msg.get("dificultad") in pd.DIFICULTADES:
+                if msg.get("dificultad") in (DIFICULTADES_BOMBA if sala.modo == "bomb" else pd.DIFICULTADES):
                     sala.dificultad = msg["dificultad"]
+                if sala.modo == "bomb" and sala.dificultad not in DIFICULTADES_BOMBA:
+                    sala.dificultad = "normal"
                 sala.estado = "lobby"
                 await sala.difundir_estado()
-            elif t == "empezar" and es_anfitrion and sala.estado in ("lobby", "fin"):
+            elif t == "empezar" and es_anfitrion and sala.en_pausa():
                 await empezar(sala)
-            elif t == "cambiar_juego" and es_anfitrion and sala.estado in ("lobby", "fin"):
-                if msg.get("juego") == "subasta":
-                    error = await pasar_a_subasta(sala, j)
-                    if error:
-                        await sala.enviar(j, {"t": "error", "msg": error})
-                elif msg.get("juego") == "mentiroso":
-                    await pasar_a_mentiroso(sala, j)
-            elif t == "avatar" and sala.estado in ("lobby", "fin"):
-                nuevo = int(msg.get("avatar", 0) or 0)
-                if nuevo in pd.POR_ID:
-                    j.avatar = nuevo
-                    await sala.difundir_estado()
-            elif t == "ping":
-                await sala.enviar(j, {"t": "pong"})
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
     finally:
-        if j.ws is ws:
-            j.conectado = False
-            j.ws = None
-            if sala.estado in ("lobby", "fin"):
-                sala.jugadores.pop(j.id, None)
-            if sala.anfitrion == j.id:
-                otro = next((x for x in sala.jugadores.values() if x.conectado), None)
-                sala.anfitrion = otro.id if otro else ""
-            if not any(x.conectado for x in sala.jugadores.values()):
-                sala.vacia_desde = time.time()
-                if sala.tarea and sala.estado != "fin":
-                    sala.tarea.cancel()
-                    sala.estado = "lobby"
-            else:
-                # En rareza, si el que falta era el último por responder, no hacemos esperar al resto.
-                if sala.modo == "rareza" and sala.todos_respondieron and sala.estado == "jugando":
-                    if all(x.respuesta is not None for x in sala.activos() if x.conectado):
-                        sala.todos_respondieron.set()
-                await sala.difundir_estado()
+        salas.al_desconectar(sala, j, ws)
+        # En rareza, si el que falta era el último por responder, no hacemos esperar al resto.
+        if sala.modo == "rareza" and sala.todos_respondieron and sala.estado == "jugando":
+            if all(x.respuesta is not None for x in sala.activos() if x.conectado):
+                sala.todos_respondieron.set()
+        await sala.difundir_estado()

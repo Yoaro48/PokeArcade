@@ -8,15 +8,16 @@ Salas en memoria con WebSocket, como PokeBomb y la Subasta. Toda la lógica y lo
 """
 import asyncio
 import random
-import secrets
-import string
 import time
 from dataclasses import dataclass, field
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-import pokedata as pd
+from comun import pokedata as pd
+from comun import salas
+from comun.estadisticas import registrar
+from comun.salas import JugadorBase, SalaBase
 
 router = APIRouter()
 
@@ -40,13 +41,9 @@ def tiempo_reto(n: int) -> float:
     return min(TIEMPO_MAX_RETO, TIEMPO_BASE + TIEMPO_POR_POKEMON * n)
 
 
+# --- Estado interno -----------------------------------------------------------
 @dataclass
-class Jugador:
-    id: str
-    nombre: str
-    avatar: int
-    ws: Optional[WebSocket] = None
-    conectado: bool = True
+class Jugador(JugadorBase):
     vidas: int = VIDAS
     espectador: bool = False
     eliminado_en: int = 0
@@ -56,17 +53,13 @@ class Jugador:
         return self.vidas > 0 and not self.espectador
 
     def publico(self) -> dict:
-        return {"id": self.id, "nombre": self.nombre, "avatar": self.avatar, "conectado": self.conectado,
-                "vidas": self.vidas, "vivo": self.vivo, "espectador": self.espectador,
+        return {**super().publico(), "vidas": self.vidas, "vivo": self.vivo, "espectador": self.espectador,
                 "eliminado_en": self.eliminado_en}
 
 
 @dataclass
-class Sala:
-    codigo: str
-    anfitrion: str = ""
-    jugadores: dict = field(default_factory=dict)
-    estado: str = "lobby"            # lobby | categoria | pujas | reto | resultado | fin
+class Sala(SalaBase):
+    # estado: lobby | categoria | pujas | reto | resultado | fin
     vidas_iniciales: int = VIDAS
     ronda: int = 0
     tipo: str = ""
@@ -83,22 +76,9 @@ class Sala:
     ganador: Optional[str] = None
     contador_elim: int = 0
     evento: asyncio.Event = field(default_factory=asyncio.Event)
-    tarea: Optional[asyncio.Task] = None
-    vacia_desde: Optional[float] = None
-    reservado_hasta: float = 0.0
 
-    # --- comunicación ---
-    async def enviar(self, j: Jugador, msg: dict) -> None:
-        if j.ws and j.conectado:
-            try:
-                await j.ws.send_json(msg)
-            except Exception:
-                j.conectado = False
-
-    async def difundir(self, msg: dict) -> None:
-        await asyncio.gather(*(self.enviar(j, msg) for j in self.jugadores.values()))
-
-    def estado_publico(self) -> dict:
+    # --- lo que ve el navegador ---
+    def publico(self, para=None) -> dict:
         en_reto = self.estado in ("reto", "resultado", "fin")
         return {
             "codigo": self.codigo, "anfitrion": self.anfitrion, "estado": self.estado,
@@ -111,9 +91,6 @@ class Sala:
             "fin_en": self.fin_en, "ahora": time.time(),
             "resultado": self.resultado, "ganador": self.ganador,
         }
-
-    async def difundir_estado(self) -> None:
-        await self.difundir({"t": "estado", "sala": self.estado_publico()})
 
     def vivos(self) -> list[Jugador]:
         return [j for j in self.jugadores.values() if j.vivo]
@@ -138,21 +115,9 @@ async def empezar(sala: Sala) -> None:
         j.eliminado_en = 0
     sala.ronda, sala.tipos_usados, sala.ganador, sala.contador_elim = 0, [], None, 0
     sala.abre = random.choice(sala.vivos()).id
-    if sala.tarea:
-        sala.tarea.cancel()
-    sala.tarea = asyncio.create_task(_proteger(sala))
-
-
-async def _proteger(sala: Sala) -> None:
-    try:
-        await bucle(sala)
-    except asyncio.CancelledError:
-        raise
-    except Exception as e:   # que un fallo no deje la sala colgada
-        print(f"[mentiroso {sala.codigo}] error: {e!r}", flush=True)
-        sala.estado = "lobby"
-        await sala.difundir({"t": "error", "msg": "Error interno en la partida, volvéis a la sala."})
-        await sala.difundir_estado()
+    for j in sala.jugadores.values():
+        registrar("mentiroso", j.id)
+    salas.lanzar_partida(sala, bucle)
 
 
 async def esperar(sala: Sala, segundos: float) -> bool:
@@ -281,31 +246,12 @@ async def nombrar(sala: Sala, j: Jugador, texto: str) -> None:
 
 
 # --- HTTP / WebSocket --------------------------------------------------------------
-def generar_codigo() -> str:
-    import pokebomb
-    import subasta
-    letras = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-    while True:
-        codigo = "".join(secrets.choice(letras) for _ in range(4))
-        if codigo not in SALAS and codigo not in pokebomb.SALAS and codigo not in subasta.SALAS:
-            return codigo
-
-
-def limpiar_salas() -> None:
-    ahora = time.time()
-    for codigo, sala in list(SALAS.items()):
-        if sala.vacia_desde and ahora - sala.vacia_desde > 300:
-            if sala.tarea:
-                sala.tarea.cancel()
-            del SALAS[codigo]
-
-
 def crear_sala_para(anfitrion: str = "") -> str:
-    limpiar_salas()
-    codigo = generar_codigo()
-    SALAS[codigo] = Sala(codigo=codigo, anfitrion=anfitrion, vacia_desde=time.time(),
-                         reservado_hasta=time.time() + 10 if anfitrion else 0.0)
-    return codigo
+    return salas.nueva_sala(SALAS, Sala, anfitrion)
+
+
+salas.registrar_juego(salas.Juego(clave="mentiroso", nombre="¡Mentiroso!", salas=SALAS, crear=crear_sala_para,
+                                  pagina="mentiroso.html", max_jugadores=MAX_JUGADORES))
 
 
 @router.post("/mentiroso/salas")
@@ -315,68 +261,27 @@ def crear_sala():
 
 @router.get("/mentiroso/salas/{codigo}")
 def info_sala(codigo: str):
-    sala = SALAS.get(codigo.upper())
-    if not sala:
-        raise HTTPException(404, "Esa sala no existe")
-    return {"codigo": sala.codigo, "estado": sala.estado, "jugadores": len(sala.jugadores)}
-
-
-def necesita_anfitrion(sala: Sala) -> bool:
-    actual = sala.jugadores.get(sala.anfitrion)
-    if actual:
-        return not actual.conectado
-    return time.time() > sala.reservado_hasta
-
-
-def _limpiar_nombre(nombre: str) -> str:
-    permitido = string.ascii_letters + string.digits + "_-. áéíóúÁÉÍÓÚñÑ"
-    return "".join(c for c in nombre if c in permitido).strip()[:16] or "Entrenador"
-
-
-async def cambiar_de_juego(sala: Sala, j: Jugador, juego: str) -> Optional[str]:
-    """Lleva a todos a una sala nueva de otro juego (Bomba, Rareza o Subasta)."""
-    import pokebomb
-    import subasta
-    if juego == "subasta":
-        conectados = [x for x in sala.jugadores.values() if x.conectado]
-        if len(conectados) > subasta.MAX_JUGADORES:
-            return f"La Subasta es para {subasta.MAX_JUGADORES} jugadores y aquí sois {len(conectados)}"
-        url = f"./subasta.html?sala={subasta.crear_sala_para(j.id)}"
-    elif juego in ("bomb", "rareza"):
-        url = f"./bomb.html?sala={pokebomb.crear_sala_para(juego, j.id)}"
-    else:
-        return "Juego desconocido"
-    await sala.difundir({"t": "ir", "juego": juego, "url": url})
-    return None
+    return salas.info_sala(SALAS, codigo)
 
 
 @router.websocket("/ws/mentiroso/{codigo}")
 async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25):
-    await ws.accept()
-    sala = SALAS.get(codigo.upper())
+    sala = await salas.abrir(ws, SALAS, codigo)
     if not sala:
-        await ws.send_json({"t": "error", "msg": "Esa sala no existe o ha caducado", "fatal": True})
-        await ws.close()
         return
     pid = pid[:40]
     j = sala.jugadores.get(pid)
     if j:   # reconexión
-        if j.ws and j.ws is not ws:
-            try:
-                await j.ws.close()
-            except Exception:
-                pass
-        j.ws, j.conectado = ws, True
+        await salas.reconectar(j, ws)
     else:
         if len(sala.jugadores) >= MAX_JUGADORES:
-            await ws.send_json({"t": "error", "msg": "La sala está llena", "fatal": True})
-            await ws.close()
+            await salas.rechazar(ws, "La sala está llena")
             return
-        en_curso = sala.estado not in ("lobby", "fin")
-        j = Jugador(id=pid, nombre=_limpiar_nombre(nombre), avatar=avatar if avatar in pd.POR_ID else 25, ws=ws,
+        en_curso = not sala.en_pausa()   # si la partida ya ha empezado, entra a mirar
+        j = Jugador(id=pid, nombre=salas.limpiar_nombre(nombre), avatar=salas.avatar_valido(avatar), ws=ws,
                     espectador=en_curso, vidas=0 if en_curso else sala.vidas_iniciales)
         sala.jugadores[pid] = j
-    if necesita_anfitrion(sala):
+    if sala.necesita_anfitrion():
         sala.anfitrion = pid
     sala.vacia_desde = None
     await sala.difundir_estado()
@@ -385,52 +290,33 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
         while True:
             msg = await ws.receive_json()
             t = msg.get("t")
-            if necesita_anfitrion(sala):
-                sala.anfitrion = j.id
+            sala.reclamar_anfitrion(j)
             es_anfitrion = sala.anfitrion == j.id
             error = None
-            if t == "pujar":
+            if await salas.mensaje_comun(sala, j, msg):
+                pass
+            elif t == "pujar":
                 error = await pujar(sala, j, int(msg.get("n", 0) or 0))
             elif t == "mentiroso":
                 error = await acusar(sala, j)
             elif t == "nombrar":
                 await nombrar(sala, j, str(msg.get("texto", ""))[:40])
-            elif t == "empezar" and es_anfitrion and sala.estado in ("lobby", "fin"):
-                if len([x for x in sala.jugadores.values() if x.conectado]) < MIN_JUGADORES:
+            elif t == "empezar" and es_anfitrion and sala.en_pausa():
+                if len(sala.conectados()) < MIN_JUGADORES:
                     error = "Hacen falta al menos 2 jugadores: pásale el código a alguien"
                 else:
                     await empezar(sala)
-            elif t == "ajustes" and es_anfitrion and sala.estado in ("lobby", "fin"):
+            elif t == "ajustes" and es_anfitrion and sala.en_pausa():
                 if isinstance(msg.get("vidas"), int) and 1 <= msg["vidas"] <= 5:
                     sala.vidas_iniciales = msg["vidas"]
                     for x in sala.jugadores.values():
                         x.vidas = sala.vidas_iniciales
                 sala.estado = "lobby"
                 await sala.difundir_estado()
-            elif t == "cambiar_juego" and es_anfitrion and sala.estado in ("lobby", "fin"):
-                error = await cambiar_de_juego(sala, j, str(msg.get("juego", "")))
-            elif t == "avatar" and sala.estado in ("lobby", "fin"):
-                nuevo = int(msg.get("avatar", 0) or 0)
-                if nuevo in pd.POR_ID:
-                    j.avatar = nuevo
-                    await sala.difundir_estado()
-            elif t == "ping":
-                await sala.enviar(j, {"t": "pong"})
             if error:
                 await sala.enviar(j, {"t": "error", "msg": error})
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
     finally:
-        if j.ws is ws:
-            j.conectado, j.ws = False, None
-            if sala.estado in ("lobby", "fin"):
-                sala.jugadores.pop(j.id, None)
-            if sala.anfitrion == j.id:
-                otro = next((x for x in sala.jugadores.values() if x.conectado), None)
-                sala.anfitrion = otro.id if otro else ""
-            if not any(x.conectado for x in sala.jugadores.values()):
-                sala.vacia_desde = time.time()
-                if sala.tarea and sala.estado not in ("lobby", "fin"):
-                    sala.tarea.cancel()
-                    sala.estado = "lobby"
-            await sala.difundir_estado()
+        salas.al_desconectar(sala, j, ws)
+        await sala.difundir_estado()

@@ -375,7 +375,6 @@
                     <div class="dif-solo" id="dif-solo">
                         <span class="muted" style="font-size:0.85rem;" id="dif-solo-label">Sílabas (solitario y récords):</span>
                         <div class="tabs" role="tablist">
-                            <button class="tab" data-dif="facil" onclick="elegirDificultad('facil')">Fáciles</button>
                             <button class="tab" data-dif="normal" onclick="elegirDificultad('normal')">Normales</button>
                             <button class="tab" data-dif="dificil" onclick="elegirDificultad('dificil')">Difíciles</button>
                         </div>
@@ -431,7 +430,6 @@
                             </div>
                             <div class="muted" style="font-size:0.75rem; font-weight:700; margin:12px 0 6px;" id="aj-dif-label">SÍLABAS</div>
                             <div class="tabs">
-                                <button class="tab" id="aj-facil" onclick="enviarAjustes({dificultad:'facil'})">Fáciles</button>
                                 <button class="tab" id="aj-normal" onclick="enviarAjustes({dificultad:'normal'})">Normales</button>
                                 <button class="tab" id="aj-dificil" onclick="enviarAjustes({dificultad:'dificil'})">Difíciles</button>
                             </div>
@@ -648,17 +646,18 @@
         function ponerEmocion(id, emocion, ms = 1500) {
             emocionTemporal[id] = { emocion, hasta: Date.now() + ms };
             emocionRetrato($('arena').querySelector(`.asiento[data-id="${CSS.escape(id)}"] img.retrato`), emocion);
-            setTimeout(() => { if (sala && sala.modo === 'bomb' && sala.estado !== 'lobby') renderBomba(); }, ms + 50);
+            // Solo mientras se juega: si la partida ya acabó, no hay que tapar la pantalla de resultados.
+            setTimeout(() => { if (sala && sala.modo === 'bomb' && sala.estado === 'jugando') renderBomba(); }, ms + 50);
         }
         // ---------- Récords mundiales del modo solitario ----------
-        let difSolo = localStorage.getItem('pb_dif_solo') || 'normal';
+        let difSolo = localStorage.getItem('pb_dif_solo') === 'dificil' ? 'dificil' : 'normal';   // la bomba ya no tiene «fácil»
         let varSolo = localStorage.getItem('pb_variante') === 'tipos' ? 'tipos' : 'silabas';
         const modoRecord = () => varSolo === 'tipos' ? 'tipos' : 'bomb';
         const VARIANTES = {
             silabas: { emoji: '💣', titulo: 'Bomba de sílabas', label: 'Sílabas (solitario y récords):',
                        desc: 'Escribe un Pokémon que contenga la sílaba antes de que explote la bomba y pásala. Empiezas con <b>2 vidas</b>; si usas todas las letras ganas <b>+1 vida</b>.' },
             tipos: { emoji: '🧬', titulo: 'Bomba de tipos', label: 'Tipos (solitario y récords):',
-                     desc: 'La bomba pide un tipo (<b>Fuego</b>) o una pareja (<b>Bicho / Roca</b>): escribe un Pokémon que los tenga antes de que explote. En Fácil, un solo tipo; en Difícil, siempre dos.' },
+                     desc: 'La bomba pide un tipo (<b>Fuego</b>) o una pareja (<b>Bicho / Roca</b>): escribe un Pokémon que los tenga antes de que explote. En Normal vale cualquiera que los tenga; en Difícil siempre son dos y tienen que ser <b>exactamente</b> esos (da igual el orden).' },
         };
         function elegirVariante(v) {
             varSolo = v;
@@ -846,9 +845,9 @@
             $('aj-juego-nota').textContent = conectados > 2
                 ? `🔨 La Subasta es solo para 2 jugadores (aquí sois ${conectados}).`
                 : '🔨 Subasta y 🤥 Mentiroso os llevan a todos a una sala nueva.';
-            ['facil', 'normal', 'dificil'].forEach(d => $(`aj-${d}`).classList.toggle('active', sala.dificultad === d));
+            ['normal', 'dificil'].forEach(d => $(`aj-${d}`).classList.toggle('active', sala.dificultad === d));
             ['silabas', 'tipos'].forEach(v => $(`aj-${v}`).classList.toggle('active', (sala.variante || 'silabas') === v));
-            $('aj-dif-label').textContent = sala.variante === 'tipos' ? 'TIPOS (FÁCIL: UNO · DIFÍCIL: DOS)' : 'SÍLABAS';
+            $('aj-dif-label').textContent = sala.variante === 'tipos' ? 'TIPOS (DIFÍCIL: LOS DOS EXACTOS)' : 'SÍLABAS';
             $('aj-dificultad-wrap').classList.toggle('hidden', sala.modo !== 'bomb');
             $('aj-rareza-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
             $('aj-temas-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
@@ -959,10 +958,12 @@
 
             // Al reconectar, enseñamos qué pasó en la última explosión.
             const u = sala.ultimo;
-            if (u && u.tipo === 'explosion' && u.t > ultimoEventoVisto && u.ejemplo) {
+            if (u && u.tipo === 'explosion' && u.t > ultimoEventoVisto) {
                 ultimoEventoVisto = u.t;
                 const quien = jugador(u.jugador);
-                setAviso(`💥 ${quien?.nombre || '¿?'} explotó con ${u.variante === 'tipos' ? `el tipo ${u.silaba.replace('/', ' y ')}` : `«${u.silaba.toUpperCase()}»`}. Valía, por ejemplo, ${u.ejemplo}.`, 'mal');
+                const reto = u.variante === 'tipos' ? `el tipo ${u.silaba.replace('/', ' y ')}` : `«${u.silaba.toUpperCase()}»`;
+                if (u.repite) setAviso(`💥 ${quien?.nombre || '¿?'} explotó con ${reto}. ¡El siguiente tiene el mismo reto!`, 'mal');
+                else if (u.ejemplo) setAviso(`💥 ${quien?.nombre || '¿?'} explotó con ${reto}. Valía, por ejemplo, ${u.ejemplo}.`, 'mal');
             }
         }
 

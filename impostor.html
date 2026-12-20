@@ -16,7 +16,6 @@
         main { max-width: 1000px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 16px; }
         .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
-        .modo-tabs { max-width: 360px; margin: 14px auto 0; }
         .progreso { display: flex; justify-content: center; gap: 8px; margin: 16px 0 6px; }
         .progreso span { width: 34px; height: 10px; border-radius: 6px; background: rgba(255,255,255,0.12); }
         .progreso span.actual { background: var(--yellow); box-shadow: 0 0 10px rgba(255,203,5,0.6); }
@@ -67,7 +66,7 @@
         .final .nota { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; line-height: 1; background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; color: transparent; }
         .final .rejilla-emoji { font-size: 1.4rem; letter-spacing: 4px; margin: 12px 0; }
         .muted { color: var(--muted); }
-        .racha-libre { text-align: center; margin-top: 10px; }
+        .otros-retos { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
     </style>
 </head>
 <body>
@@ -90,14 +89,9 @@
         <section class="cabecera">
             <h1 class="titulo-juego"><span class="emoji">🎭</span> Impostor</h1>
             <p class="sub">8 Pokémon comparten un rasgo secreto. 2 son impostores. ¿Quiénes?</p>
-            <div class="tabs modo-tabs" role="tablist">
-                <button class="tab active" id="tab-diario" onclick="cambiarModo('diario')">📅 Reto diario</button>
-                <button class="tab" id="tab-libre" onclick="cambiarModo('libre')">♾️ Modo libre</button>
-            </div>
         </section>
 
         <div class="progreso" id="progreso"></div>
-        <div class="racha-libre hidden" id="racha-libre"></div>
         <p class="instrucciones" id="instrucciones">Toca a los <b>2 impostores</b> y pulsa «Desenmascarar».</p>
 
         <section id="juego">
@@ -120,7 +114,7 @@
                 <li><span class="ico">🔟</span><span>En cada ronda salen <b>10 Pokémon</b>. Ocho comparten un rasgo secreto: un tipo, la generación, el color, el peso, la fase evolutiva, ser de Ash…</span></li>
                 <li><span class="ico">🎭</span><span><b>Dos son impostores</b>: no tienen ese rasgo. Ojo, se camuflan: comparten otra cosa con algunos de los auténticos.</span></li>
                 <li><span class="ico">👆</span><span>Marca a tus 2 sospechosos y pulsa <b>Desenmascarar</b>. Cada impostor pillado es un punto.</span></li>
-                <li><span class="ico">📅</span><span>El <b>reto diario</b> son 5 rondas, iguales para todo el mundo (máximo 10 puntos). En el <b>modo libre</b> juegas sin fin a por la racha de rondas perfectas.</span></li>
+                <li><span class="ico">📅</span><span>El <b>reto diario</b> son 5 rondas, iguales para todo el mundo (máximo 10 puntos).</span></li>
             </ul>
             <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A desenmascarar!</button>
         </div>
@@ -132,10 +126,8 @@
     </footer>
 
     <script>
-        let modo = 'diario';
         let reto = null;        // /impostor/hoy
         let partida = null;     // { fecha, resultados: [{aciertos, elegidos, impostores, rasgo, senuelo}] }
-        let libre = null;       // ronda libre actual { semilla, pokemon }
         let elegidos = new Set();
         let resuelta = null;    // respuesta del servidor de la ronda actual
         const guardar = () => localStorage.setItem('impostor_partida', JSON.stringify(partida));
@@ -149,15 +141,6 @@
             partida = JSON.parse(localStorage.getItem('impostor_partida') || 'null');
             if (!partida || partida.fecha !== reto.fecha) { partida = { fecha: reto.fecha, resultados: [] }; guardar(); }
             pintarDiario();
-        }
-
-        function cambiarModo(m) {
-            modo = m;
-            $('tab-diario').classList.toggle('active', m === 'diario');
-            $('tab-libre').classList.toggle('active', m === 'libre');
-            $('progreso').classList.toggle('hidden', m !== 'diario');
-            $('racha-libre').classList.toggle('hidden', m !== 'libre');
-            if (m === 'diario') pintarDiario(); else nuevaLibre();
         }
 
         // ---------- Reto diario ----------
@@ -174,20 +157,6 @@
             $('final').classList.add('hidden'); $('juego').classList.remove('hidden');
             $('instrucciones').innerHTML = `Ronda <b>${n + 1} de ${reto.rondas.length}</b> · toca a los <b>2 impostores</b> y pulsa «Desenmascarar».`;
             pintarRonda(reto.rondas[n].pokemon);
-        }
-
-        // ---------- Modo libre ----------
-        function estadoLibre() { return JSON.parse(localStorage.getItem('impostor_libre') || '{"racha":0,"mejor":0,"jugadas":0}'); }
-        function pintarRacha() {
-            const s = estadoLibre();
-            $('racha-libre').innerHTML = `<span class="chip">🔥 Racha de rondas perfectas: <b>${s.racha}</b></span> <span class="chip">🏆 Mejor: <b>${s.mejor}</b></span>`;
-        }
-        async function nuevaLibre() {
-            $('final').classList.add('hidden'); $('juego').classList.remove('hidden');
-            pintarRacha();
-            $('instrucciones').innerHTML = 'Modo libre · toca a los <b>2 impostores</b> y pulsa «Desenmascarar».';
-            try { libre = await api('/impostor/libre'); pintarRonda(libre.pokemon); }
-            catch (e) { toast('No se pudo cargar la ronda', 'error'); }
         }
 
         // ---------- Ronda ----------
@@ -217,9 +186,7 @@
         async function acusar() {
             if (elegidos.size !== 2 || resuelta) return;
             $('btn-acusar').disabled = true;
-            const body = modo === 'diario'
-                ? { elegidos: [...elegidos], fecha: partida.fecha, ronda: partida.resultados.length }
-                : { elegidos: [...elegidos], semilla: libre.semilla };
+            const body = { elegidos: [...elegidos], fecha: partida.fecha, ronda: partida.resultados.length };
             try {
                 resuelta = await api('/impostor/desenmascarar', { method: 'POST', body: JSON.stringify(body) });
             } catch (e) {
@@ -229,16 +196,9 @@
                 return;
             }
             revelar(resuelta, [...elegidos]);
-            if (modo === 'diario') {
-                partida.resultados.push({ ...resuelta, elegidos: [...elegidos] });
-                guardar(); pintarProgreso();
-                if (partida.resultados.length >= reto.rondas.length) anotarEstadistica();
-            } else {
-                const s = estadoLibre();
-                s.jugadas++; s.racha = resuelta.aciertos === 2 ? s.racha + 1 : 0; s.mejor = Math.max(s.mejor, s.racha);
-                localStorage.setItem('impostor_libre', JSON.stringify(s));
-                pintarRacha();
-            }
+            partida.resultados.push({ ...resuelta, elegidos: [...elegidos] });
+            guardar(); pintarProgreso();
+            if (partida.resultados.length >= reto.rondas.length) anotarEstadistica();
         }
 
         function revelar(r, mios) {
@@ -263,7 +223,7 @@
                 <p class="muted">Los impostores se camuflaban por ser Pokémon ${escapeHTML(r.senuelo)}, como algunos de los auténticos.</p>`;
             $('revelacion').classList.remove('hidden');
             $('btn-acusar').classList.add('hidden');
-            const ultima = modo === 'diario' && partida.resultados.length + 1 >= reto.rondas.length;
+            const ultima = partida.resultados.length + 1 >= reto.rondas.length;   // aún no se ha apuntado esta ronda
             $('btn-siguiente').textContent = ultima ? 'Ver resultado ➜' : 'Siguiente ronda ➜';
             $('btn-siguiente').classList.remove('hidden');
             if (r.aciertos === 2) lanzarConfeti();
@@ -272,7 +232,7 @@
 
         function siguiente() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            if (modo === 'diario') pintarDiario(); else nuevaLibre();
+            pintarDiario();
         }
 
         // ---------- Final del reto diario ----------
@@ -313,8 +273,15 @@
                 <div class="muted" style="font-size:0.85rem">Jugados: <b>${s.jugadas || 1}</b> · Perfectos: <b>${s.perfectas || 0}</b> · Mejor: <b>${s.mejor || total}/10</b></div>
                 <div class="acciones">
                     <button class="btn primary big" onclick="compartir()">📤 Compartir</button>
-                    <button class="btn big" onclick="cambiarModo('libre')">♾️ Seguir en modo libre</button>
-                    <a class="btn big" href="./rastreo.html">🕵️ Jugar a Rastreo</a>
+                </div>
+                <p class="muted" style="margin:16px 0 0">¿Otro reto de hoy?</p>
+                <div class="otros-retos">
+                    <a class="btn" href="./tower.html">🔺 La Pirámide</a>
+                    <a class="btn" href="./rastreo.html">🕵️ Rastreo</a>
+                    <a class="btn" href="./pixel.html">🖼️ Pixelado</a>
+                    <a class="btn" href="./sonido.html">🔊 ¿Quién suena?</a>
+                    <a class="btn" href="./pokedex.html">📖 Entrada Pokédex</a>
+                    <a class="btn" href="./emojis.html">😎 Emojis</a>
                 </div>
                 <p class="muted" style="margin:16px 0 0">Nuevo reto en <b id="cuenta">--:--:--</b></p>`;
             $('final').classList.remove('hidden');

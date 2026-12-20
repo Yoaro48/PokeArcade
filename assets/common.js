@@ -185,8 +185,16 @@ const Auth = {
 // Las sesiones de la versión anterior no tenían token: hay que volver a entrar.
 if (Auth.user && !Auth.token) localStorage.removeItem('username');
 
+// Id anónimo de este navegador: es el mismo `pid` con el que entras en las salas, y el servidor lo usa
+// para contar cuánta gente juega a cada juego (estadísticas del menú). No dice quién eres.
+const ID_JUGADOR = (() => {
+    let id = localStorage.getItem('pb_pid');
+    if (!id) { id = crypto.randomUUID?.() || String(Math.random()).slice(2); localStorage.setItem('pb_pid', id); }
+    return id;
+})();
+
 async function api(path, options = {}) {
-    const headers = { ...(options.headers || {}) };
+    const headers = { 'X-Jugador': ID_JUGADOR, ...(options.headers || {}) };
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
     const res = await fetch(`${API_URL}${path}`, { ...options, headers });

@@ -117,7 +117,7 @@ def soluciones_silaba(silaba: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-# PokeBomb: variante de tipos ("Bicho/Roca": vale cualquiera que tenga los dos)
+# PokeBomb: variante de tipos ("Bicho/Roca")
 # ---------------------------------------------------------------------------
 
 def _claves_tipo(p: dict) -> list[str]:
@@ -131,30 +131,34 @@ RETOS_TIPO: Counter = Counter()
 for _p in POKEDEX:
     RETOS_TIPO.update(_claves_tipo(_p))
 
-# Fácil: un solo tipo. Normal: un tipo o combinaciones con muchos Pokémon. Difícil: solo combinaciones.
+# Normal: un tipo, o una pareja con muchos Pokémon; vale cualquiera que los tenga (Tierra → Mamoswine).
+# Difícil: siempre una pareja, y el Pokémon tiene que tener exactamente esos dos tipos, en cualquier orden.
 _RETOS_POR_DIFICULTAD = {
-    "facil": [r for r in RETOS_TIPO if "/" not in r],
     "normal": [r for r, n in RETOS_TIPO.items() if "/" not in r or n >= 7],
     "dificil": [r for r, n in RETOS_TIPO.items() if "/" in r and n >= 4],
 }
 
 
-def cumple_tipos(reto: str, p: dict) -> bool:
-    return all(t in p["types"] for t in reto.split("/"))
+def cumple_tipos(reto: str, p: dict, exacto: bool = False) -> bool:
+    pedidos = set(reto.split("/"))
+    return pedidos == set(p["types"]) if exacto else pedidos <= set(p["types"])
 
 
 def reto_tipos(dificultad: str, rng: random.Random, evitar: str = "", usados: frozenset = frozenset()) -> str:
-    """Un tipo o una pareja de tipos que todavía tenga al menos 2 Pokémon sin usar en la partida."""
+    """Un tipo o una pareja de tipos que todavía tenga Pokémon sin usar en la partida (2 si es posible)."""
+    exacto = dificultad == "dificil"
     candidatos = [r for r in _RETOS_POR_DIFICULTAD.get(dificultad, _RETOS_POR_DIFICULTAD["normal"]) if r != evitar]
     rng.shuffle(candidatos)
-    for r in candidatos:
-        if sum(1 for p in POKEDEX if cumple_tipos(r, p) and p["id"] not in usados) >= 2:
-            return r
-    return rng.choice([r for r in RETOS_TIPO if "/" not in r])
+    libres = {r: sum(1 for p in POKEDEX if cumple_tipos(r, p, exacto) and p["id"] not in usados) for r in candidatos}
+    for minimo in (2, 1):
+        for r in candidatos:
+            if libres[r] >= minimo:
+                return r
+    return rng.choice(candidatos)
 
 
-def soluciones_tipos(reto: str) -> int:
-    return sum(1 for p in POKEDEX if cumple_tipos(reto, p))
+def soluciones_tipos(reto: str, exacto: bool = False) -> int:
+    return sum(1 for p in POKEDEX if cumple_tipos(reto, p, exacto))
 
 
 # ---------------------------------------------------------------------------
@@ -440,10 +444,5 @@ Grookey Rillaboom Scorbunny Cinderace Sobble Inteleon Wooloo Yamper Corviknight 
 Sprigatito Fuecoco Quaxly Pawmi Fidough Tinkatink Gholdengo Koraidon Miraidon
 """.split()
 
-FACIL_IDS: set[int] = set(range(1, 152)) | {buscar(n)["id"] for n in _ICONICOS}
-NORMAL_IDS: set[int] = {p["id"] for p in POKEDEX if p["gen"] <= 4} | FACIL_IDS
-GRUPOS_ADIVINAR: dict[str, list[int]] = {
-    "facil": sorted(FACIL_IDS),            # 1ª generación + los más famosos (~300)
-    "normal": sorted(NORMAL_IDS),          # hasta la 4ª generación + los famosos (~550)
-    "maestro": sorted(POR_ID),             # todos
-}
+# Pokémon que pueden salir en los juegos de adivinar: hasta la 4ª generación + los famosos (~550).
+ADIVINAR_IDS: list[int] = sorted({p["id"] for p in POKEDEX if p["gen"] <= 4} | {buscar(n)["id"] for n in _ICONICOS})

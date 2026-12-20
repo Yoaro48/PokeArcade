@@ -6,18 +6,16 @@
     - emoji:   tres emojis que lo describen.
 
 Cada ronda tiene NIVELES oportunidades: cada fallo (o cada pista pedida) destapa el siguiente nivel
-y resta un punto. Hay un reto diario de 5 rondas igual para todos y un modo libre infinito.
+y resta un punto. Cada juego es un reto diario de 5 rondas, igual para todos.
 
 El Pokémon de cada ronda vive solo en el servidor: la imagen pixelada, la silueta y el grito se sirven
 desde aquí, así que en el navegador no hay nada que mirar para hacer trampas.
 """
 import asyncio
 import datetime
-import hashlib
 import io
 import json
 import os
-import random
 import re
 import secrets
 import time
@@ -25,19 +23,20 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-import pokedata as pd
+from comun import pokedata as pd
+from comun.diario import hoy, numero_del_dia, rng, sal, siguiente_en
+from comun.estadisticas import jugador_de, registrar
 
 router = APIRouter()
 
 RONDAS_DIA = 5
 NIVELES = 6                                  # oportunidades por ronda (6 puntos si aciertas a la primera)
 PIXELES = [4, 7, 11, 17, 27, 44]             # resolución de la imagen en cada nivel del juego de píxeles
-INICIO = datetime.date(2026, 1, 1)
-SAL = os.environ.get("POKETOWER_SAL", "poketower-adivina")
+SAL = sal("poketower-adivina")
 CADUCIDAD = 6 * 3600
 CACHE = os.path.join("cache", "adivina")
 
@@ -46,12 +45,10 @@ with open("data/emojis.json", encoding="utf-8") as f:
 with open("data/entradas.json", encoding="utf-8") as f:
     ENTRADAS: dict[int, list[str]] = {int(k): v for k, v in json.load(f).items()}
 
-JUEGOS = {
-    "pixel": {"nombre": "Pixelado", "modos": ["facil", "normal", "maestro"]},
-    "sonido": {"nombre": "¿Quién suena?", "modos": ["facil", "normal", "maestro"]},
-    "pokedex": {"nombre": "Entrada Pokédex", "modos": ["facil", "normal", "maestro"]},
-    "emoji": {"nombre": "Emojis", "modos": ["facil", "normal"]},
-}
+JUEGOS = {"pixel": "Pixelado", "sonido": "¿Quién suena?", "pokedex": "Entrada Pokédex", "emoji": "Emojis"}
+# Una sola dificultad: hasta la 4ª generación y los más famosos (en Emojis, los que tienen pista).
+# Se llama «normal» porque así se llamaba cuando había varias, y la semilla del reto diario la incluye.
+MODO = "normal"
 
 # Qué pista se añade en cada nivel (el nivel 0 es solo el «medio» principal del juego).
 PISTAS = {
@@ -62,20 +59,12 @@ PISTAS = {
 }
 
 
-def grupo(juego: str, modo: str) -> list[int]:
-    if juego == "emoji":
-        ids = sorted(EMOJIS)
-        return [i for i in ids if i in pd.FACIL_IDS] if modo == "facil" else ids
-    return pd.GRUPOS_ADIVINAR[modo]
+def grupo(juego: str) -> list[int]:
+    return sorted(EMOJIS) if juego == "emoji" else pd.ADIVINAR_IDS
 
 
-def hoy() -> datetime.date:
-    return datetime.datetime.now(datetime.timezone.utc).date()
-
-
-def del_dia(juego: str, modo: str, fecha: datetime.date) -> list[int]:
-    semilla = int(hashlib.sha256(f"{SAL}:{juego}:{modo}:{fecha.isoformat()}".encode()).hexdigest(), 16)
-    return random.Random(semilla).sample(grupo(juego, modo), RONDAS_DIA)
+def del_dia(juego: str, fecha: datetime.date) -> list[int]:
+    return rng(SAL, juego, MODO, fecha.isoformat()).sample(grupo(juego), RONDAS_DIA)
 
 
 # --- Partidas (en memoria) -----------------------------------------------------
@@ -83,11 +72,8 @@ def del_dia(juego: str, modo: str, fecha: datetime.date) -> list[int]:
 class Partida:
     id: str
     juego: str
-    modo: str
-    diario: bool
-    fecha: Optional[str] = None
-    cola: list = field(default_factory=list)      # reto diario: los 5 del día
-    vistos: set = field(default_factory=set)      # modo libre: para no repetir
+    fecha: str
+    cola: list = field(default_factory=list)      # los 5 Pokémon del día
     ronda: int = 0
     actual: int = 0
     nivel: int = 0
@@ -118,12 +104,7 @@ def _obtener(pid: str) -> Partida:
 
 
 def _nueva_ronda(p: Partida) -> None:
-    if p.diario:
-        p.actual = p.cola[p.ronda]
-    else:
-        opciones = [i for i in grupo(p.juego, p.modo) if i not in p.vistos] or grupo(p.juego, p.modo)
-        p.actual = random.choice(opciones)
-        p.vistos.add(p.actual)
+    p.actual = p.cola[p.ronda]
     p.nivel, p.fallos, p.terminada, p.acertada = 0, [], False, False
 
 
@@ -170,8 +151,8 @@ def estado(partida: Partida) -> dict:
         medio["emojis"] = EMOJIS[p["id"]]
     pistas = [x for x in (_pista(t, p, partida) for t in PISTAS[partida.juego][1:partida.nivel + 1] if t) if x]
     datos = {
-        "partida": partida.id, "juego": partida.juego, "modo": partida.modo, "diario": partida.diario,
-        "fecha": partida.fecha, "ronda": partida.ronda, "total": RONDAS_DIA if partida.diario else None,
+        "partida": partida.id, "juego": partida.juego,
+        "fecha": partida.fecha, "ronda": partida.ronda, "total": RONDAS_DIA,
         "nivel": partida.nivel, "niveles": NIVELES, "medio": medio, "pistas": pistas,
         "fallos": partida.fallos, "terminada": partida.terminada, "acertada": partida.acertada,
         "puntos": NIVELES - partida.nivel if partida.acertada else 0,
@@ -184,28 +165,20 @@ def estado(partida: Partida) -> dict:
 # --- Endpoints ---------------------------------------------------------------------
 class Empezar(BaseModel):
     juego: str
-    modo: str = "normal"
-    diario: bool = True
     ronda: int = 0          # para retomar el reto diario por donde ibas
 
 
 @router.post("/adivina/partida")
 def empezar(body: Empezar):
-    juego = JUEGOS.get(body.juego)
-    if not juego or body.modo not in juego["modos"]:
-        raise HTTPException(400, "Juego o dificultad desconocidos")
+    if body.juego not in JUEGOS:
+        raise HTTPException(400, "Juego desconocido")
     _limpiar()
     fecha = hoy()
-    partida = Partida(id=secrets.token_urlsafe(12), juego=body.juego, modo=body.modo, diario=body.diario)
-    if body.diario:
-        partida.fecha = fecha.isoformat()
-        partida.cola = del_dia(body.juego, body.modo, fecha)
-        partida.ronda = max(0, min(body.ronda, RONDAS_DIA - 1))
+    partida = Partida(id=secrets.token_urlsafe(12), juego=body.juego, fecha=fecha.isoformat(),
+                      cola=del_dia(body.juego, fecha), ronda=max(0, min(body.ronda, RONDAS_DIA - 1)))
     _nueva_ronda(partida)
     PARTIDAS[partida.id] = partida
-    manana = datetime.datetime.combine(fecha + datetime.timedelta(days=1), datetime.time(),
-                                       tzinfo=datetime.timezone.utc)
-    return {**estado(partida), "numero": (fecha - INICIO).days + 1, "siguiente_en": int(manana.timestamp())}
+    return {**estado(partida), "numero": numero_del_dia(fecha), "siguiente_en": siguiente_en(fecha)}
 
 
 class Intento(BaseModel):
@@ -213,8 +186,9 @@ class Intento(BaseModel):
 
 
 @router.post("/adivina/{pid}/intento")
-def intentar(pid: str, body: Intento):
+def intentar(pid: str, body: Intento, request: Request):
     partida = _obtener(pid)
+    registrar(partida.juego, jugador_de(request))
     if partida.terminada:
         raise HTTPException(409, "Esta ronda ya ha terminado")
     poke, corregido = pd.buscar_tolerante(body.nombre[:40])
@@ -239,17 +213,19 @@ def _subir_nivel(partida: Partida) -> None:
 
 
 @router.post("/adivina/{pid}/pista")
-def pedir_pista(pid: str):
+def pedir_pista(pid: str, request: Request):
     """Destapar el siguiente nivel sin probar nombre (cuesta lo mismo que un fallo)."""
     partida = _obtener(pid)
+    registrar(partida.juego, jugador_de(request))
     if not partida.terminada:
         _subir_nivel(partida)
     return estado(partida)
 
 
 @router.post("/adivina/{pid}/rendirse")
-def rendirse(pid: str):
+def rendirse(pid: str, request: Request):
     partida = _obtener(pid)
+    registrar(partida.juego, jugador_de(request))
     partida.terminada = True
     return estado(partida)
 
@@ -259,12 +235,9 @@ def siguiente(pid: str):
     partida = _obtener(pid)
     if not partida.terminada:
         raise HTTPException(409, "Termina antes esta ronda")
-    if partida.diario:
-        if partida.ronda >= RONDAS_DIA - 1:
-            raise HTTPException(409, "El reto de hoy ya está completo")
-        partida.ronda += 1
-    else:
-        partida.ronda += 1
+    if partida.ronda >= RONDAS_DIA - 1:
+        raise HTTPException(409, "El reto de hoy ya está completo")
+    partida.ronda += 1
     _nueva_ronda(partida)
     return estado(partida)
 

@@ -36,15 +36,15 @@ Las salas de PokeBomb, Rareza, Subasta y ¡Mentiroso! funcionan entre dispositiv
 
 | Archivo | Qué es |
 |---|---|
-| `main.py` | API de la Pirámide, cuentas y servidor de las páginas |
-| `pokebomb.py` | Salas multijugador por WebSocket (bomba y rareza) y récords en solitario |
-| `subasta.py` | Salas de la Subasta (pujas, CPU y combate final) |
-| `mentiroso.py` | Salas de ¡Mentiroso! (pujas, retos contra el reloj y vidas) |
-| `adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis (el Pokémon solo lo sabe el servidor) |
-| `impostor.py` | Rondas del Impostor (diarias y libres) |
-| `rastreo.py` | Reto diario de Rastreo (la solución solo la sabe el servidor) |
-| `pokedata.py` | Nombres, sílabas y generador de categorías |
-| `database.py` | SQLite (`usuarios.db`, se crea sola) |
+| `main.py` | Arranca la app, sirve las páginas e incluye el router de cada juego |
+| `comun/` | Lo compartido: base de datos (`db.py`), cuentas, rachas, salas multijugador, retos diarios, estadísticas y Pokédex (`pokedata.py`) |
+| `juegos/torre.py` | La Pirámide y sus rankings |
+| `juegos/pokebomb.py` | Salas multijugador por WebSocket (bomba y rareza) y récords en solitario |
+| `juegos/subasta.py` | Salas de la Subasta (pujas, CPU y combate final) |
+| `juegos/mentiroso.py` | Salas de ¡Mentiroso! (pujas, retos contra el reloj y vidas) |
+| `juegos/adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis (el Pokémon solo lo sabe el servidor) |
+| `juegos/impostor.py` | Rondas del Impostor (diarias y libres) |
+| `juegos/rastreo.py` | Reto diario de Rastreo (la solución solo la sabe el servidor) |
 | `data/pokedex.json` | Pokédex ampliada; se regenera con `builder/build_pokedex.py` |
 | `data/entradas.json` | Entradas de la Pokédex en español; se regenera con `builder/build_entradas.py` |
 | `data/emojis.json` | Pistas de emojis escritas a mano (editable) |

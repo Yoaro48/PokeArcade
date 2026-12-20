@@ -16,9 +16,6 @@
         main { max-width: 860px; margin: 0 auto; padding: 24px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 10px; }
         .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
-        .selectores { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0 4px; }
-        .selectores .tabs { margin: 0; }
-        .selectores .tab { white-space: nowrap; }
         .juegos-hermanos { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 10px 0 0; }
         .juegos-hermanos a { font-size: 0.8rem; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); text-decoration: none; }
         .juegos-hermanos a.activo { background: var(--c, var(--accent)); color: #fff; border-color: transparent; }
@@ -27,7 +24,8 @@
         .progreso span { width: 34px; height: 10px; border-radius: 6px; background: rgba(255,255,255,0.12); }
         .progreso span.actual { background: var(--yellow); box-shadow: 0 0 10px rgba(255,203,5,0.6); }
         .progreso span.v { background: #2ecc71; } .progreso span.m { background: #f9b233; } .progreso span.f { background: #e63946; }
-        .racha-libre { text-align: center; margin-top: 10px; }
+        .otros-retos { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+        .otros-retos a { text-decoration: none; }
 
         /* Escenario: donde va la pista principal de cada juego */
         .escenario {
@@ -131,17 +129,9 @@
             <h1 class="titulo-juego"><span class="emoji" id="titulo-emoji">❓</span> <span id="titulo">Adivina</span></h1>
             <p class="sub" id="subtitulo"></p>
             <nav class="juegos-hermanos" id="hermanos" aria-label="Otros juegos de adivinar"></nav>
-            <div class="selectores">
-                <div class="tabs" role="tablist">
-                    <button class="tab active" id="tab-diario" onclick="cambiarTipo(true)">📅 Reto diario</button>
-                    <button class="tab" id="tab-libre" onclick="cambiarTipo(false)">♾️ Libre</button>
-                </div>
-                <div class="tabs" role="tablist" id="tabs-modo"></div>
-            </div>
         </section>
 
         <div class="progreso" id="progreso"></div>
-        <div class="racha-libre hidden" id="racha-libre"></div>
 
         <section id="juego">
             <div class="escenario" id="escenario">
@@ -188,7 +178,6 @@
             pixel: {
                 nombre: 'Pixelado', emoji: '🖼️', color: '#3fa9f5', pagina: 'pixel.html',
                 sub: 'La imagen empieza con 4 píxeles. Cada fallo la enfoca un poco más.',
-                modos: ['facil', 'normal', 'maestro'],
                 ayuda: ['🖼️|La ilustración del Pokémon empieza <b>pixeladísima</b> (4×4 píxeles).',
                         '❌|Cada fallo o pista <b>gana resolución</b> y te quita un punto. Tienes 6 oportunidades.',
                         '💡|Más adelante también te dice sus tipos y la inicial de su nombre.'],
@@ -196,7 +185,6 @@
             sonido: {
                 nombre: '¿Quién suena?', emoji: '🔊', color: '#ef4179', pagina: 'sonido.html',
                 sub: 'Escucha su grito y di quién es. Sube el volumen.',
-                modos: ['facil', 'normal', 'maestro'],
                 ayuda: ['🔊|Pulsa el altavoz para oír el <b>grito</b> del Pokémon (todas las veces que quieras).',
                         '❌|Cada fallo te quita un punto y te da una pista: generación, tipos, color, silueta e inicial.',
                         '🎧|Los gritos son los de los juegos más recientes.'],
@@ -204,40 +192,37 @@
             pokedex: {
                 nombre: 'Entrada Pokédex', emoji: '📖', color: '#e62829', pagina: 'pokedex.html',
                 sub: 'Lee su descripción de la Pokédex (con el nombre tapado) y adivina quién es.',
-                modos: ['facil', 'normal', 'maestro'],
                 ayuda: ['📖|Te leemos una <b>entrada de la Pokédex</b> en español con el nombre tapado: ▇▇▇.',
                         '❌|Cada fallo te quita un punto y te da otra pista: una segunda entrada, generación, tipos, silueta e inicial.'],
             },
             emoji: {
                 nombre: 'Emojis', emoji: '😎', color: '#fac000', pagina: 'emojis.html',
                 sub: 'Tres emojis, un Pokémon. ¿Quién es?',
-                modos: ['facil', 'normal'],
                 ayuda: ['😎|Cada Pokémon está descrito con <b>tres emojis</b>. Ej.: 🔥🦎🍼 = Charmander.',
                         '❌|Cada fallo te quita un punto y te da otra pista: generación, tipos, color, silueta e inicial.',
-                        '🙂|Solo salen Pokémon conocidos: en Fácil, los más famosos.'],
+                        '🙂|Solo salen Pokémon conocidos.'],
             },
         };
-        const MODOS = {
-            facil: { nombre: 'Fácil', emoji: '🙂', desc: 'los más conocidos' },
-            normal: { nombre: 'Normal', emoji: '⭐', desc: 'hasta 4ª gen. y famosos' },
-            maestro: { nombre: 'Maestro', emoji: '👑', desc: 'los 1025' },
-        };
+        // Los demás retos diarios, para proponerlos al acabar (clave de localStorage con el resultado de hoy).
+        const OTROS_DIARIOS = [
+            { nombre: 'La Pirámide', emoji: '🔺', pagina: 'tower.html' },
+            { nombre: 'Rastreo', emoji: '🕵️', pagina: 'rastreo.html' },
+            { nombre: 'Impostor', emoji: '🎭', pagina: 'impostor.html' },
+        ];
         const pagina = location.pathname.split('/').pop().replace('.html', '');
         const JUEGO = { pixel: 'pixel', sonido: 'sonido', pokedex: 'pokedex', emojis: 'emoji' }[pagina]
             || new URLSearchParams(location.search).get('juego') || 'pixel';
         const J = JUEGOS[JUEGO];
         const NIVELES = 6;
 
-        let diario = true;
-        let modo = localStorage.getItem(`adivina_${JUEGO}_modo`) || 'normal';
-        if (!J.modos.includes(modo)) modo = 'normal';
         let st = null;            // estado que devuelve el servidor
         let reto = null;          // datos del reto diario (número, fecha, siguiente_en)
         let partidaDia = null;    // { fecha, resultados: [{acertada, puntos, nivel, pokemon}] }
         let opciones = [], sugActiva = 0;
         let escribirT = null;
 
-        const clave = () => `adivina_${JUEGO}_${modo}`;
+        // El progreso de hoy sigue en la clave de cuando había dificultades («normal»), para no perderlo.
+        const clave = (juego = JUEGO) => `adivina_${juego}_normal`;
         const guardarDia = () => localStorage.setItem(clave(), JSON.stringify(partidaDia));
 
         // ---------- Arranque ----------
@@ -247,11 +232,8 @@
             $('titulo').textContent = J.nombre; $('titulo-emoji').textContent = J.emoji; $('subtitulo').textContent = J.sub;
             $('hermanos').innerHTML = Object.values(JUEGOS).map(x =>
                 `<a href="./${x.pagina}" class="${x === J ? 'activo' : ''}" style="--c:${x.color}">${x.emoji} ${x.nombre}</a>`).join('');
-            $('tabs-modo').innerHTML = J.modos.map(m =>
-                `<button class="tab ${m === modo ? 'active' : ''}" onclick="cambiarModo('${m}')" title="${MODOS[m].desc}">${MODOS[m].emoji} ${MODOS[m].nombre}</button>`).join('');
             $('ayuda-pasos').innerHTML = [...J.ayuda,
-                `🙂|Dificultad: <b>Fácil</b> (1ª gen. y los más famosos), <b>Normal</b> (hasta la 4ª gen. y los famosos)${J.modos.includes('maestro') ? ' o <b>Maestro</b> (los 1025)' : ''}.`,
-                '📅|El <b>reto diario</b> son 5 Pokémon, iguales para todo el mundo (máximo 30 puntos). En <b>Libre</b> juegas sin fin a por la racha.']
+                '📅|Cada día hay un <b>reto de 5 Pokémon</b>, el mismo para todo el mundo (máximo 30 puntos). Salen Pokémon hasta la 4ª generación y los más famosos.']
                 .map(l => { const [i, t] = l.split('|'); return `<li><span class="ico">${i}</span><span>${t}</span></li>`; }).join('');
         }
 
@@ -263,47 +245,28 @@
             await empezarPartida();
         }
 
-        function cambiarTipo(d) {
-            diario = d;
-            $('tab-diario').classList.toggle('active', d);
-            $('tab-libre').classList.toggle('active', !d);
-            empezarPartida();
-        }
-        function cambiarModo(m) {
-            modo = m; localStorage.setItem(`adivina_${JUEGO}_modo`, m);
-            pintarCabecera();
-            empezarPartida();
-        }
-
         async function empezarPartida() {
             $('final').classList.add('hidden'); $('juego').classList.remove('hidden');
-            $('progreso').classList.toggle('hidden', !diario);
-            $('racha-libre').classList.toggle('hidden', diario);
-            let ronda = 0;
-            if (diario) {
-                partidaDia = JSON.parse(localStorage.getItem(clave()) || 'null');
-                const hoy = new Date().toISOString().slice(0, 10);
-                if (!partidaDia || partidaDia.fecha !== hoy) partidaDia = { fecha: hoy, resultados: [] };
-                ronda = partidaDia.resultados.length;
-                if (ronda >= 5 && reto && partidaDia.fecha === reto.fecha) return mostrarFinal();
-            } else pintarRacha();
+            partidaDia = JSON.parse(localStorage.getItem(clave()) || 'null');
+            const hoy = new Date().toISOString().slice(0, 10);
+            if (!partidaDia || partidaDia.fecha !== hoy) partidaDia = { fecha: hoy, resultados: [] };
+            const ronda = partidaDia.resultados.length;
+            if (ronda >= 5 && reto && partidaDia.fecha === reto.fecha) return mostrarFinal();
             try {
-                const r = await api('/adivina/partida', { method: 'POST', body: JSON.stringify({ juego: JUEGO, modo, diario, ronda: Math.min(ronda, 4) }) });
-                if (diario) {
-                    reto = { numero: r.numero, fecha: r.fecha, siguiente_en: r.siguiente_en };
-                    if (partidaDia.fecha !== r.fecha) { partidaDia = { fecha: r.fecha, resultados: [] }; }
-                    guardarDia();
-                    $('reto-num').textContent = `${J.nombre} #${r.numero} · ${MODOS[modo].nombre}`;
-                    if (partidaDia.resultados.length >= 5) return mostrarFinal();
-                    if (r.ronda !== partidaDia.resultados.length) return empezarPartida();
-                } else $('reto-num').textContent = `${J.nombre} · Libre`;
+                const r = await api('/adivina/partida', { method: 'POST', body: JSON.stringify({ juego: JUEGO, ronda: Math.min(ronda, 4) }) });
+                reto = { numero: r.numero, fecha: r.fecha, siguiente_en: r.siguiente_en };
+                if (partidaDia.fecha !== r.fecha) { partidaDia = { fecha: r.fecha, resultados: [] }; }
+                guardarDia();
+                $('reto-num').textContent = `${J.nombre} #${r.numero}`;
+                if (partidaDia.resultados.length >= 5) return mostrarFinal();
+                if (r.ronda !== partidaDia.resultados.length) return empezarPartida();
                 pintar(r, true);
             } catch (e) { toast(e.message || 'No se pudo cargar el juego', 'error'); }
         }
 
         // ---------- Pintar una ronda ----------
         function pintarProgreso() {
-            if (!diario || !partidaDia) return;
+            if (!partidaDia) return;
             $('progreso').innerHTML = [0, 1, 2, 3, 4].map(i => {
                 const r = partidaDia.resultados[i];
                 return `<span class="${r ? (r.acertada ? (r.nivel <= 1 ? 'v' : 'm') : 'f') : (i === partidaDia.resultados.length ? 'actual' : '')}"></span>`;
@@ -446,7 +409,7 @@
                 <p class="muted" style="margin:8px 0 2px">${titulo}</p>
                 <div class="puntos">${s.acertada ? `+${s.puntos}` : '+0'}</div>
                 <div class="acciones" style="margin-top:12px">
-                    <button class="btn primary big" onclick="siguiente()">${diario && s.ronda >= 4 ? 'Ver resultado ➜' : 'Siguiente ➜'}</button>
+                    <button class="btn primary big" onclick="siguiente()">${s.ronda >= 4 ? 'Ver resultado ➜' : 'Siguiente ➜'}</button>
                 </div>`;
             $('revelacion').classList.remove('hidden');
             if (s.acertada) lanzarConfeti();
@@ -455,36 +418,22 @@
             $('revelacion').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        // Guarda el resultado de la ronda (una sola vez) en el reto diario o en la racha libre.
+        // Guarda el resultado de la ronda (una sola vez) en el reto diario.
         let apuntada = null;
         function apuntar(s) {
             const id = `${s.partida}:${s.ronda}`;
             if (apuntada === id) return;
             apuntada = id;
-            if (diario) {
-                if (partidaDia.resultados.length !== s.ronda) return;
-                partidaDia.resultados.push({ acertada: s.acertada, puntos: s.puntos, nivel: s.nivel, pokemon: s.solucion.id });
-                guardarDia(); pintarProgreso();
-                if (partidaDia.resultados.length >= 5) anotarEstadistica();
-            } else {
-                const r = estadoLibre();
-                r.jugadas++; r.racha = s.acertada ? r.racha + 1 : 0; r.mejor = Math.max(r.mejor, r.racha);
-                localStorage.setItem(`adivina_${JUEGO}_libre_${modo}`, JSON.stringify(r));
-                pintarRacha();
-            }
+            if (partidaDia.resultados.length !== s.ronda) return;
+            partidaDia.resultados.push({ acertada: s.acertada, puntos: s.puntos, nivel: s.nivel, pokemon: s.solucion.id });
+            guardarDia(); pintarProgreso();
+            if (partidaDia.resultados.length >= 5) anotarEstadistica();
         }
         async function siguiente() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            if (diario && partidaDia.resultados.length >= 5) return mostrarFinal();
+            if (partidaDia.resultados.length >= 5) return mostrarFinal();
             const r = await accion('siguiente');
             if (r) pintar(r, true);
-        }
-
-        // ---------- Libre ----------
-        function estadoLibre() { return JSON.parse(localStorage.getItem(`adivina_${JUEGO}_libre_${modo}`) || '{"racha":0,"mejor":0,"jugadas":0}'); }
-        function pintarRacha() {
-            const r = estadoLibre();
-            $('racha-libre').innerHTML = `<span class="chip">🔥 Racha: <b>${r.racha}</b></span> <span class="chip">🏆 Mejor: <b>${r.mejor}</b></span>`;
         }
 
         // ---------- Final del reto diario ----------
@@ -492,8 +441,8 @@
         function anotarEstadistica() {
             const k = `adivina_${JUEGO}_stats`;
             const s = JSON.parse(localStorage.getItem(k) || '{"jugadas":0,"mejor":0,"perfectos":0,"ultima":null}');
-            const marca = `${partidaDia.fecha}:${modo}`;
-            if (s.ultima === marca) return;
+            const marca = partidaDia.fecha;
+            if (s.ultima === marca || s.ultima?.startsWith(`${marca}:`)) return;
             const total = partidaDia.resultados.reduce((a, r) => a + r.puntos, 0);
             s.jugadas++; s.mejor = Math.max(s.mejor, total);
             if (partidaDia.resultados.every(r => r.acertada)) s.perfectos++;
@@ -506,7 +455,7 @@
             const cabecera = aciertos === 5 ? `${J.emoji} ¡He adivinado los 5 Pokémon de ${J.nombre} en PokeArcade! 🏆`
                 : aciertos === 0 ? `${J.emoji} Hoy ${J.nombre} de PokeArcade me ha ganado 😅`
                 : `${J.emoji} ¡He adivinado ${aciertos} de 5 Pokémon en ${J.nombre} de PokeArcade!`;
-            return `${cabecera}\n${MODOS[modo].emoji} Modo ${MODOS[modo].nombre} · #${reto.numero} · ${total}/30 puntos\n\n${res.map(cuadro).join('')}\n\n¿Los sacas tú? 👉 ${location.origin}/${J.pagina}`;
+            return `${cabecera}\n#${reto.numero} · ${total}/30 puntos\n\n${res.map(cuadro).join('')}\n\n¿Los sacas tú? 👉 ${location.origin}/${J.pagina}`;
         }
         async function compartir() {
             const t = textoCompartir();
@@ -522,9 +471,15 @@
             const total = res.reduce((a, r) => a + r.puntos, 0), aciertos = res.filter(r => r.acertada).length;
             const s = JSON.parse(localStorage.getItem(`adivina_${JUEGO}_stats`) || '{}');
             const frase = aciertos === 5 ? (total >= 27 ? 'Maestro Pokémon 👑' : '¡Pleno! 🏆') : aciertos >= 3 ? 'Nada mal 👏' : aciertos >= 1 ? 'Se te resistieron unos cuantos' : 'Hoy no era tu día 😅';
-            const otros = J.modos.filter(m => m !== modo);
+            // Proponemos los demás retos de hoy: primero los que aún no ha jugado.
+            const hoy = partidaDia.fecha;
+            const hecho = j => { try { const g = JSON.parse(localStorage.getItem(clave(j)) || 'null'); return g && g.fecha === hoy && g.resultados.length >= 5; } catch (e) { return false; } };
+            const otros = [
+                ...Object.entries(JUEGOS).filter(([k]) => k !== JUEGO).map(([k, x]) => ({ ...x, hecho: hecho(k) })),
+                ...OTROS_DIARIOS.map(x => ({ ...x, hecho: false })),
+            ].sort((a, b) => a.hecho - b.hecho);
             $('final').innerHTML = `
-                <div class="muted">${J.nombre} #${reto?.numero ?? ''} · ${MODOS[modo].emoji} ${MODOS[modo].nombre}</div>
+                <div class="muted">${J.nombre} #${reto?.numero ?? ''}</div>
                 <div class="nota">${total}/30</div>
                 <h2 style="font-family:var(--font-display); margin:6px 0 0">${frase}</h2>
                 <div class="rejilla-emoji">${res.map(cuadro).join('')}</div>
@@ -532,9 +487,9 @@
                 <div class="muted" style="font-size:0.85rem">Retos jugados: <b>${s.jugadas || 1}</b> · Plenos: <b>${s.perfectos || 0}</b> · Mejor: <b>${s.mejor || total}/30</b></div>
                 <div class="acciones">
                     <button class="btn primary big" onclick="compartir()">📤 Compartir</button>
-                    <button class="btn big" onclick="cambiarTipo(false)">♾️ Seguir en libre</button>
-                    ${otros.map(m => `<button class="btn" onclick="cambiarModo('${m}')">${MODOS[m].emoji} Reto ${MODOS[m].nombre}</button>`).join('')}
                 </div>
+                <p class="muted" style="margin:16px 0 0">¿Otro reto de hoy?</p>
+                <div class="otros-retos">${otros.map(x => `<a class="btn" href="./${x.pagina}">${x.emoji} ${x.nombre}${x.hecho ? ' ✓' : ''}</a>`).join('')}</div>
                 <p class="muted" style="margin:16px 0 0">Nuevo reto en <b id="cuenta">--:--:--</b></p>`;
             $('final').classList.remove('hidden');
             cuentaAtras();
