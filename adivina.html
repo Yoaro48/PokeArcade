@@ -13,16 +13,17 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=21">
-    <link rel="stylesheet" href="./assets/common.css?v=21">
-    <script src="./assets/i18n.js?v=21"></script>
-    <script src="./assets/common.js?v=21" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=27">
+    <link rel="stylesheet" href="./assets/common.css?v=27">
+    <script src="./assets/i18n.js?v=27"></script>
+    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/top.js?v=27"></script>
     <style>
         main { max-width: 860px; margin: 0 auto; padding: 24px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 10px; }
@@ -172,7 +173,7 @@
 <body class="jugando">
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./assets/logo.svg" alt="">
+            <img src="./assets/logo.svg?v=27" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="reto-num">Adivina el Pokémon</div>
@@ -302,6 +303,7 @@
         async function iniciar() {
             pintarAuth($('auth-section'));
             pintarCabecera();
+            Top.montar(JUEGO);
             if (!localStorage.getItem(`adivina_${JUEGO}_visto`)) { localStorage.setItem(`adivina_${JUEGO}_visto`, '1'); openModal('ayudaModal'); }
             api('/pokebomb/pokedex').then(l => { listaPokedex = l; }).catch(() => {});
             await empezarPartida();
@@ -554,10 +556,12 @@
                     <button class="btn primary big" onclick="compartir()"><i class="ic ic-compartir"></i> Compartir</button>
                     <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
                 </div>
+                <div class="top-final" data-top></div>
                 <p class="muted" style="margin:16px 0 0">¿Otro reto de hoy?</p>
                 <div class="otros-retos">${otros.map(x => `<a class="btn" href="./${x.pagina}">${icono(x.emoji)} ${x.nombre}${x.hecho ? ' <i class="ic ic-check"></i>' : ''}</a>`).join('')}</div>
                 <p class="muted" style="margin:16px 0 0">Nuevo reto en <b id="cuenta">--:--:--</b></p>`;
             $('final').classList.remove('hidden');
+            Top.cargar();
             cuentaAtras();
         }
         function cuentaAtras() {

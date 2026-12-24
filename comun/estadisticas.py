@@ -1,15 +1,16 @@
-"""Cuánto se juega a cada juego: ordena el menú principal y alimenta sus estadísticas.
+"""Cuánto se juega a cada juego: dice cuál es el más jugado y alimenta las estadísticas del admin.
 
 Se apunta una jugada por persona, juego, modo y día (si juegas diez bombas hoy cuenta una), así
 que las cifras dicen cuánta gente distinta juega a cada cosa, no quién se vicia más.
 
-La persona se identifica con el id anónimo que guarda el navegador (cabecera X-Jugador, la pone
-`api()` en assets/common.js; en las salas es el mismo `pid` del WebSocket).
+La persona se identifica con el id anónimo que guarda el navegador (cabecera X-Jugador, la pone `api()` en
+assets/common.js; en las salas, el `pid` del WebSocket). Aquí se guarda disfrazado (`id_publico`).
 
-El orden del menú es público, pero las cifras solo las ve el admin: la cuenta (o cuentas, separadas
+Cuál va por delante es público (el menú marca el más jugado), pero las cifras solo las ve el admin: la cuenta (o cuentas, separadas
 por comas) de la variable de entorno POKEARCADE_ADMIN, por defecto Yoaro48.
 """
 import datetime
+import hashlib
 import os
 import sqlite3
 from typing import Optional
@@ -17,21 +18,29 @@ from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from comun.cuentas import usuario_de_cabecera
-from comun.db import get_db
+from comun.db import get_db, limpiar
 from comun.presencia import hoy, presencia
 
 router = APIRouter()
 
 ADMINS = {n.strip().lower() for n in os.environ.get("POKEARCADE_ADMIN", "Yoaro48").split(",") if n.strip()}
 
-# Claves de los juegos, en el orden por defecto del menú (el de antes de que hubiera datos).
+# Claves de los juegos. A igualdad de jugadas va antes el que sale antes aquí.
 JUEGOS = ["torre", "bomba", "rareza", "rastreo", "impostor", "subasta", "mentiroso",
-          "pixel", "sonido", "pokedex", "emoji", "cuadricula", "streamer", "ultimo"]
+          "raya", "pixel", "sonido", "pokedex", "emoji", "cuadricula", "streamer", "ultimo"]
+
+
+def id_publico(pid: str) -> str:
+    """El id de un navegador, disfrazado: siempre sale igual, pero de él no se puede sacar el de verdad. Es el que
+    se guarda en las estadísticas y el que ven los demás en una sala; con el de verdad se podría ocupar el sitio
+    de otra persona o quedarse con lo que ha jugado sin cuenta (ver comun/marcas.py)."""
+    return hashlib.sha256(f"pokearcade:{pid[:64]}".encode()).hexdigest()[:20]
 
 
 def jugador_de(request: Request) -> str:
-    """Id anónimo del navegador; si no lo manda, su IP (cuenta como una persona)."""
-    return (request.headers.get("x-jugador") or (request.client.host if request.client else ""))[:64]
+    """Quién juega, para las estadísticas. Vacío si el navegador no manda su id: entonces no se apunta nada."""
+    pid = request.headers.get("x-jugador")
+    return id_publico(pid) if pid else ""
 
 
 def registrar(juego: str, jugador: Optional[str], modo: str = "") -> None:
@@ -44,6 +53,7 @@ def registrar(juego: str, jugador: Optional[str], modo: str = "") -> None:
                      (juego, modo or "", jugador[:64]))
         conn.commit()
         conn.close()
+        limpiar()
     except sqlite3.Error as e:
         print(f"[estadisticas] no se pudo apuntar {juego}: {e}", flush=True)
 
@@ -76,7 +86,7 @@ def _solo_admin(authorization: Optional[str]) -> None:
 
 @router.get("/estadisticas/orden")
 def orden_juegos():
-    """Público: los juegos de más a menos jugados en los últimos 30 días, sin cifras (ordena el menú)."""
+    """Público: los juegos de más a menos jugados en los últimos 30 días, sin cifras (el menú marca el primero)."""
     d = _contar(30)
     return {"orden": [x["juego"] for x in d["juegos"]] if d["total"] else []}
 

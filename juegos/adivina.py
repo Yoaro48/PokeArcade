@@ -27,7 +27,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from comun import marcas
 from comun import pokedata as pd
+from comun.cuentas import quien_juega
 from comun.diario import hoy, numero_del_dia, rng, sal, siguiente_en
 from comun.estadisticas import jugador_de, registrar
 
@@ -90,12 +92,15 @@ class Partida:
 
 
 PARTIDAS: dict[str, Partida] = {}
+_EN_CURSO: dict[tuple, str] = {}      # (quién, juego) -> su partida: recargar la página no devuelve los puntos perdidos
 
 
 def _limpiar() -> None:
     limite = time.time() - CADUCIDAD
     for k in [k for k, p in PARTIDAS.items() if p.usado < limite]:
         del PARTIDAS[k]
+    for k in [k for k, pid in _EN_CURSO.items() if pid not in PARTIDAS]:
+        del _EN_CURSO[k]
 
 
 def _obtener(pid: str) -> Partida:
@@ -185,6 +190,14 @@ def estado(partida: Partida) -> dict:
     return datos
 
 
+def respuesta(partida: Partida, request: Request) -> dict:
+    """El estado tras una jugada. Si con ella acaba la ronda, además se apunta para el top."""
+    datos = estado(partida)
+    if partida.terminada and len(partida.cola) == RONDAS_DIA:       # las rondas sueltas del modo streamer no cuentan
+        marcas.paso(quien_juega(request), partida.juego, partida.fecha, partida.ronda, datos["puntos"])
+    return datos
+
+
 # --- Endpoints ---------------------------------------------------------------------
 class Empezar(BaseModel):
     juego: str
@@ -196,11 +209,17 @@ def empezar(body: Empezar, request: Request):
     if body.juego not in JUEGOS:
         raise HTTPException(400, "Juego desconocido")
     _limpiar()
-    fecha = hoy()
-    partida = Partida(id=secrets.token_urlsafe(12), juego=body.juego, fecha=fecha.isoformat(),
-                      cola=del_dia(body.juego, fecha), ronda=max(0, min(body.ronda, RONDAS_DIA - 1)), idioma=idioma_de(request))
-    _nueva_ronda(partida)
-    PARTIDAS[partida.id] = partida
+    fecha, ronda, quien = hoy(), max(0, min(body.ronda, RONDAS_DIA - 1)), quien_juega(request)
+    partida = PARTIDAS.get(_EN_CURSO.get((quien, body.juego), ""))
+    if partida and (partida.fecha, partida.ronda) == (fecha.isoformat(), ronda):
+        partida.idioma = idioma_de(request)
+    else:
+        partida = Partida(id=secrets.token_urlsafe(12), juego=body.juego, fecha=fecha.isoformat(),
+                          cola=del_dia(body.juego, fecha), ronda=ronda, idioma=idioma_de(request))
+        _nueva_ronda(partida)
+        PARTIDAS[partida.id] = partida
+        if quien:
+            _EN_CURSO[quien, body.juego] = partida.id
     return {**estado(partida), "numero": numero_del_dia(fecha), "siguiente_en": siguiente_en(fecha)}
 
 
@@ -225,7 +244,7 @@ def intentar(pid: str, body: Intento, request: Request):
     else:
         partida.fallos.append(poke["name"])
         _subir_nivel(partida)
-    return {**estado(partida), "intento": pd.resumen(poke), "acierto": acierto, "corregido": corregido}
+    return {**respuesta(partida, request), "intento": pd.resumen(poke), "acierto": acierto, "corregido": corregido}
 
 
 def _subir_nivel(partida: Partida) -> None:
@@ -242,7 +261,7 @@ def pedir_pista(pid: str, request: Request):
     registrar(partida.juego, jugador_de(request))
     if not partida.terminada:
         _subir_nivel(partida)
-    return estado(partida)
+    return respuesta(partida, request)
 
 
 @router.post("/adivina/{pid}/rendirse")
@@ -250,7 +269,7 @@ def rendirse(pid: str, request: Request):
     partida = _obtener(pid)
     registrar(partida.juego, jugador_de(request))
     partida.terminada = True
-    return estado(partida)
+    return respuesta(partida, request)
 
 
 @router.post("/adivina/{pid}/siguiente")

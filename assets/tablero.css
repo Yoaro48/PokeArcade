@@ -1,0 +1,52 @@
+/* El tablero 3×3 con una condición en cada fila y columna, y la ventana para responder una casilla.
+   Lo usan Cuadrícula y Tres en raya; el HTML lo pone assets/tablero.js. */
+/* El tablero mide lo que quepa: todo sale de --lado, el lado de una casilla */
+.hueco-tablero { container-type: size; display: grid; place-items: center; height: min(560px, 100vw); }
+.tablero {
+    --gap: clamp(5px, 1.2cqh, 10px); --lado: min((100cqw - 3 * var(--gap)) / 3.8, (100cqh - 3 * var(--gap)) / 3.46, 190px);
+    display: grid; gap: var(--gap);
+    grid-template-columns: calc(var(--lado) * 0.8) repeat(3, var(--lado)); grid-template-rows: calc(var(--lado) * 0.46) repeat(3, var(--lado));
+}
+.esquina { display: grid; place-items: center; font-size: calc(var(--lado) * 0.24); color: var(--c); }
+.condicion {
+    display: grid; place-items: center; text-align: center; padding: 2px 4px; border-radius: 8px; min-width: 0;
+    background: var(--surface); border: 2px solid var(--border); font-weight: 700; line-height: 1.15;
+    font-size: clamp(0.66rem, calc(var(--lado) * 0.115), 1rem); overflow-wrap: break-word; text-wrap: balance;
+}
+.condicion.tipo { background: var(--tc); border-color: transparent; color: #fff; text-transform: uppercase; text-shadow: 0 1px 1px rgba(0,0,0,0.6); }
+/* En el tablero, la palabra más larga (--letras) siempre cabe en el ancho de una fila */
+.tablero .condicion { padding: 0 2px; line-height: 1.1; font-size: min(clamp(0.66rem, calc(var(--lado) * 0.115), 1rem), calc((var(--lado) * 0.8 - 9px) / var(--letras) / 0.55)); }
+@container (max-height: 260px) { .tablero .condicion { font-size: min(calc(var(--lado) * 0.12), calc((var(--lado) * 0.8 - 9px) / var(--letras) / 0.55)); line-height: 1; } }
+.condicion.con-tipo { border-color: var(--tc); }
+.casilla {
+    position: relative; overflow: hidden; padding: 0; border-radius: 10px; cursor: pointer; color: var(--text); font-family: inherit;
+    background: var(--surface); border: 2px solid var(--border); transition: border-color 0.15s, background 0.15s;
+}
+.casilla:hover { border-color: var(--c); }
+.casilla:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.casilla .mas { font-size: calc(var(--lado) * 0.3); color: #4a5465; line-height: 1; }
+.casilla:hover .mas { color: var(--c); }
+.casilla img { position: absolute; left: 8%; top: 4%; width: 84%; height: 76%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35)); }
+.casilla .n { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 4px; background: rgba(13,15,20,0.82); font-weight: 700; font-size: clamp(0.62rem, calc(var(--lado) * 0.1), 0.88rem); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.casilla.nueva img { animation: caer 0.45s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes caer { from { transform: translateY(-40%) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Ventana para responder: arriba del todo, así el teclado del móvil no la tapa */
+#casillaModal { align-items: flex-start; padding-top: clamp(8px, 9dvh, 90px); }
+#casillaModal .modal-card { max-width: 460px; padding: 18px; max-height: calc(var(--alto-visible, 91dvh) - 16px); display: flex; flex-direction: column; }
+.pide { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 48px 14px 0; font-weight: 700; }
+.pide .condicion { font-size: 0.9rem; padding: 7px 12px; }
+.buscador { display: flex; gap: 8px; }
+.buscador .input { flex: 1; min-width: 0; }
+.avisos { margin: 10px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--accent-2); }
+.fallidos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fallidos span { padding: 3px 10px; border-radius: 6px; background: rgba(230,57,70,0.18); color: #ff9aa5; font-size: 0.82rem; text-decoration: line-through; }
+.avisos:empty, .fallidos:empty { display: none; }
+.sugerencias { list-style: none; margin: 10px 0 0; padding: 0; min-height: 0; overflow-y: auto; }
+.sugerencias li { display: flex; align-items: center; gap: 10px; padding: 3px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.sugerencias li img { width: 40px; height: 40px; image-rendering: pixelated; }
+.sugerencias li.activa, .sugerencias li:hover { background: rgba(255,255,255,0.1); }
+.sugerencias li.usado { opacity: 0.4; }
+
+/* En partida, el tablero coge el alto que sobra */
+body.jugando .hueco-tablero { flex: 1 1 0; min-height: 0; height: auto; }

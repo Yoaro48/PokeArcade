@@ -13,17 +13,18 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=21">
-    <link rel="stylesheet" href="./assets/common.css?v=21">
-    <script src="./assets/i18n.js?v=21"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=27">
+    <link rel="stylesheet" href="./assets/common.css?v=27">
+    <script src="./assets/i18n.js?v=27"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-    <script src="./assets/common.js?v=21" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/top.js?v=27"></script>
     <style>
         :root {
             /* El ancho depende también del alto para que la pirámide quepa en portátiles sin scroll */
@@ -34,37 +35,17 @@
 
         .layout {
             display: grid;
-            grid-template-columns: 240px minmax(0, 1fr) 240px;
+            grid-template-columns: 290px minmax(0, 1fr) 290px;
             gap: 24px;
-            max-width: 1280px;
+            max-width: 1380px;
             margin: 0 auto;
             padding: 24px clamp(12px, 3vw, 28px) 60px;
             align-items: start;
         }
         .side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 88px; }
 
-        /* Leaderboard */
-        .board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-        .board li {
-            display: flex; align-items: center; gap: 10px;
-            padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.03);
-            font-size: 0.85rem;
-        }
-        .board li.me { background: rgba(255, 203, 5, 0.12); outline: 1px solid rgba(255, 203, 5, 0.4); }
-        .board .pos { width: 22px; text-align: center; font-weight: 700; color: var(--muted); }
-        .board .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-        .board .val { font-variant-numeric: tabular-nums; color: var(--cyan); font-weight: 600; }
-        .board .empty { justify-content: center; color: var(--muted); font-style: italic; }
-
         .howto { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
         .howto b { color: var(--text); }
-
-        .ad-slot {
-            display: flex; align-items: center; justify-content: center;
-            min-height: 250px;
-            border: 1px dashed rgba(255, 255, 255, 0.10); border-radius: 12px;
-            color: rgba(255, 255, 255, 0.25); font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase;
-        }
 
         /* Zona de juego */
         .game { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -176,7 +157,7 @@
         .offline .big { font-size: 2.5rem; }
 
         @media (max-width: 1100px) {
-            .layout { grid-template-columns: minmax(0, 1fr) 260px; }
+            .layout { grid-template-columns: minmax(0, 1fr) 290px; }
             .side-right { display: none; }
             .side-left { order: 2; }
         }
@@ -184,7 +165,6 @@
             .layout { grid-template-columns: 1fr; padding-top: 16px; }
             .side { position: static; }
             .side-left { order: 2; max-width: 520px; width: 100%; margin: 0 auto; }
-            .ad-slot { display: none; }
         }
         @media (max-width: 480px) {
             .hud-item { min-width: 94px; padding: 6px 10px; }
@@ -231,7 +211,7 @@
             body.jugando #mensaje:empty { display: none; }
         }
         /* Partida acabada en pantalla ancha: el resultado va al lado de la pirámide, también sin bajar */
-        body.jugando.acabada main.layout { grid-template-columns: 240px minmax(0, 1fr); }
+        body.jugando.acabada main.layout { grid-template-columns: 290px minmax(0, 1fr); }
         body.jugando.acabada .side-left { order: 0; }
         body.jugando.acabada .side-right, body.jugando.acabada .hud { display: none; }
         body.jugando.acabada .game {
@@ -255,7 +235,7 @@
 
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./assets/logo.svg" alt="">
+            <img src="./assets/logo.svg?v=27" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="puzzle-num">La Pirámide · reto diario</div>
@@ -278,13 +258,8 @@
         <aside class="side side-left">
             <section class="panel" aria-labelledby="lb-title">
                 <h2 id="lb-title"><i class="ic ic-trofeo"></i> Clasificación</h2>
-                <div class="tabs" role="tablist">
-                    <button class="tab active" role="tab" id="tab-hoy" aria-selected="true" onclick="cambiarLeaderboard('hoy')"><i class="ic ic-reloj"></i> Hoy</button>
-                    <button class="tab" role="tab" id="tab-racha" aria-selected="false" onclick="cambiarLeaderboard('racha')"><i class="ic ic-llama"></i> Rachas</button>
-                </div>
-                <ol class="board" id="daily-list"><li class="empty">Cargando…</li></ol>
+                <div data-top></div>
             </section>
-            <div class="ad-slot ad-left">Anuncio</div>
         </aside>
 
         <section class="game" aria-label="Juego">
@@ -334,7 +309,6 @@
                     <li>Tienes <b>3 vidas</b>. ¡Sé rápido para el ranking!</li>
                 </ol>
             </section>
-            <div class="ad-slot ad-right">Anuncio</div>
         </aside>
     </main>
 
@@ -385,7 +359,6 @@
         let historial = [];          // un array de aciertos por intento
         let seleccionada = null;     // carta seleccionada para intercambio por toque
         let arrastrando = false;
-        let leaderboardModo = 'hoy';
         let countdownInterval = null;
 
         // El backend (Railway) y SQLite trabajan en UTC, así que el "día" del reto es el día UTC.
@@ -410,15 +383,14 @@
             $('puzzle-num').textContent = `La Pirámide · reto #${numeroReto()}`;
             actualizarCorazones();
             pintarAuth($('auth-section'));
-            Auth.onChange(() => { pintarRacha(); cargarLeaderboard(); });
+            Top.montar('torre', { boton: false });
+            Auth.onChange(pintarRacha);
             pintarRacha();
 
             if (!localStorage.getItem('poketower_visto_ayuda')) {
                 openModal('helpModal');
                 localStorage.setItem('poketower_visto_ayuda', '1');
             }
-
-            cargarLeaderboard();
 
             const guardado = leerResultadoGuardado();
             if (guardado) {
@@ -428,18 +400,9 @@
             await cargarTorre();
         }
 
-        async function pintarRacha() {
-            const user = Auth.user;
-            $('streak-ui').classList.toggle('hidden', !user);
-            if (!user) return;
+        function pintarRacha() {
+            $('streak-ui').classList.toggle('hidden', !Auth.user);
             $('streak-val').textContent = localStorage.getItem('racha') || '0';
-            try {
-                const data = await api(`/get_streak?username=${encodeURIComponent(user)}`);
-                if (data.status === 'success') {
-                    $('streak-val').textContent = data.racha;
-                    localStorage.setItem('racha', data.racha);
-                }
-            } catch (e) { /* si falla mantenemos la racha en caché */ }
         }
 
         // ---------- Torre ----------
@@ -572,13 +535,6 @@
         const cartas = () => Array.from(document.querySelectorAll('#pyramid .pokemon-card'));
 
         // ---------- Temporizador y vidas ----------
-        function formatearTiempo(seg) {
-            if (seg < 60) return `${seg.toFixed(1)}s`;
-            const m = Math.floor(seg / 60);
-            const s = (seg % 60).toFixed(1).padStart(4, '0');
-            return `${m}:${s}`;
-        }
-
         // Solo es visual: el tiempo que cuenta para el ranking lo mide el servidor.
         function startTimer(transcurrido = 0) {
             startTime = Date.now() - transcurrido * 1000;
@@ -746,7 +702,8 @@
             if (victoria) {
                 setMensaje('', '');
                 lanzarConfeti();
-                if (Auth.user) setTimeout(() => { cargarLeaderboard(); pintarRacha(); }, 800);
+                Top.cargar();
+                Auth.comprobar();       // la racha de arriba
             } else {
                 setMensaje('Esta era la solución correcta. Las rojas estaban mal colocadas.', 'bad');
             }
@@ -809,7 +766,7 @@
             const aciertosFinales = r.historial?.length ? r.historial[r.historial.length - 1].filter(Boolean).length : (r.victoria ? 10 : 0);
             const titulo = r.victoria ? '¡Pirámide completada!' : '<i class="ic ic-calavera"></i> Sin vidas';
             const sub = r.victoria
-                ? (Auth.user ? 'Tu tiempo ya está en el ranking de hoy.' : 'Inicia sesión mañana para entrar en el ranking.')
+                ? (Auth.user ? 'Tu tiempo ya está en el ranking de hoy.' : 'Guarda tu tiempo con una cuenta y entrará en el ranking.')
                 : '¡Mañana tienes otra oportunidad!';
 
             $('result-slot').innerHTML = `
@@ -894,7 +851,7 @@
             juegoTerminado = true;
             document.body.classList.remove('jugando');
             $('categoria-texto').textContent = '¡Vuelve mañana!';
-            $('categoria-hint').textContent = 'Tu cuenta ya ha jugado la pirámide de hoy.';
+            $('categoria-hint').textContent = 'Ya has jugado la pirámide de hoy.';
             $('pyramid-wrap').classList.add('hidden');
             $('actions').classList.add('hidden');
             $('result-slot').innerHTML = `
@@ -903,39 +860,6 @@
                     <div class="countdown">Siguiente pirámide en <b id="countdown">--:--:--</b></div>
                 </div>`;
             iniciarCountdown();
-        }
-
-        // ---------- Leaderboard ----------
-        function cambiarLeaderboard(modo) {
-            leaderboardModo = modo;
-            $('tab-hoy').classList.toggle('active', modo === 'hoy');
-            $('tab-racha').classList.toggle('active', modo === 'racha');
-            $('tab-hoy').setAttribute('aria-selected', modo === 'hoy');
-            $('tab-racha').setAttribute('aria-selected', modo === 'racha');
-            cargarLeaderboard();
-        }
-
-        async function cargarLeaderboard() {
-            const lista = $('daily-list');
-            const yo = Auth.user;
-            try {
-                const esHoy = leaderboardModo === 'hoy';
-                const data = await api(esHoy ? '/leaderboard_tiempo' : '/leaderboard_racha');
-                if (!data.length) {
-                    lista.innerHTML = `<li class="empty">${esHoy ? 'Nadie ha completado la pirámide hoy. ¡Sé el primero!' : 'Aún no hay rachas.'}</li>`;
-                    return;
-                }
-                lista.innerHTML = data.map((i, n) => {
-                    const val = esHoy ? escapeHTML(formatearTiempo(i.tiempo_hoy)) : `<i class="ic ic-llama"></i> ${Number(i.mejor_racha)}`;
-                    return `<li class="${i.username === yo ? 'me' : ''}">
-                        <span class="pos">${puesto(n)}</span>
-                        <span class="who">${escapeHTML(i.username)}</span>
-                        <span class="val">${val}</span>
-                    </li>`;
-                }).join('');
-            } catch (e) {
-                lista.innerHTML = '<li class="empty">Ranking no disponible</li>';
-            }
         }
 
         window.addEventListener('load', inicializar);

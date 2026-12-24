@@ -32,7 +32,7 @@ for _p in POKEDEX:
 
 
 def buscar(texto: str) -> Optional[dict]:
-    return POR_NOMBRE.get(normalizar(texto))
+    return POR_NOMBRE.get(normalizar(texto.replace("♂", "m")))
 
 
 def _a_una_letra(a: str, b: str) -> bool:
@@ -261,9 +261,69 @@ CONDICIONES_FAN = [x for x in _condiciones_fan() if x.familia == "fan"]
 CONDICIONES += [x for x in _condiciones_fan() if x.familia != "fan"]
 
 
+# Tabla de tipos vista desde quien recibe el golpe: a qué es débil, qué resiste y a qué es inmune.
+_DEFENSA = {
+    "Normal": ("Lucha", "", "Fantasma"),
+    "Fuego": ("Agua Tierra Roca", "Fuego Planta Hielo Bicho Acero Hada", ""),
+    "Agua": ("Planta Eléctrico", "Fuego Agua Hielo Acero", ""),
+    "Planta": ("Fuego Hielo Veneno Volador Bicho", "Agua Planta Eléctrico Tierra", ""),
+    "Eléctrico": ("Tierra", "Eléctrico Volador Acero", ""),
+    "Hielo": ("Fuego Lucha Roca Acero", "Hielo", ""),
+    "Lucha": ("Volador Psíquico Hada", "Bicho Roca Siniestro", ""),
+    "Veneno": ("Tierra Psíquico", "Planta Lucha Veneno Bicho Hada", ""),
+    "Tierra": ("Agua Planta Hielo", "Veneno Roca", "Eléctrico"),
+    "Volador": ("Eléctrico Hielo Roca", "Planta Lucha Bicho", "Tierra"),
+    "Psíquico": ("Bicho Fantasma Siniestro", "Lucha Psíquico", ""),
+    "Bicho": ("Fuego Volador Roca", "Planta Lucha Tierra", ""),
+    "Roca": ("Agua Planta Lucha Tierra Acero", "Normal Fuego Veneno Volador", ""),
+    "Fantasma": ("Fantasma Siniestro", "Veneno Bicho", "Normal Lucha"),
+    "Dragón": ("Hielo Dragón Hada", "Fuego Agua Planta Eléctrico", ""),
+    "Siniestro": ("Lucha Bicho Hada", "Fantasma Siniestro", "Psíquico"),
+    "Acero": ("Fuego Lucha Tierra", "Normal Planta Hielo Volador Psíquico Bicho Roca Dragón Acero Hada", "Veneno"),
+    "Hada": ("Veneno Acero", "Lucha Bicho Siniestro", "Dragón"),
+}
+
+
+def multiplicador(p: dict, ataque: str) -> float:
+    """Cuánto daño le hace un ataque de ese tipo (0, ¼, ½, 1, 2 o 4). Solo cuentan los tipos, no las habilidades."""
+    total = 1.0
+    for t in p["types"]:
+        for efecto, tipos in zip((2, 0.5, 0), _DEFENSA[t]):
+            if ataque in tipos.split():
+                total *= efecto
+    return total
+
+
+def _condiciones_tablero() -> list[Condicion]:
+    """Categorías que solo salen en la Cuadrícula y el Tres en raya. Aquí `texto` es ya el rótulo de la fila o la columna."""
+    with open("data/categorias_tablero.json", encoding="utf-8") as f:
+        listas = {k: _ids_por_nombre(v, k) for k, v in json.load(f).items() if not k.startswith("_")}
+    c = [Condicion(familia, f"lista:{lista}", texto, lambda p, ids=listas[lista]: p["id"] in ids)
+         for familia, lista, texto in (
+             ("formas", "mega", "Tiene forma Mega"), ("formas", "gigamax", "Tiene Gigamax"),
+             ("formas", "regional", "Tiene forma regional"),
+             ("evolucion", "piedra", "Evolucionó con piedra"), ("evolucion", "intercambio", "Evolucionó por intercambio"),
+             ("evolucion", "amistad", "Evolucionó por amistad"),
+             ("especial", "fosil", "Fósil"), ("especial", "pseudolegendario", "Línea pseudo-legendaria"),
+             ("fan", "rocket", "Team Rocket (anime)"))]
+    c.append(Condicion("fase", "sin_familia", "Sin familia evolutiva", lambda p: p["line"] == 1))
+    c.append(Condicion("nombre", "doble", "Letra doble (ll, ee…)", lambda p: re.search(r"([a-z])\1", p["norm"]) is not None))
+    for letra in "kwxyz":
+        c.append(Condicion("nombre", f"lleva:{letra}", f"Lleva una {letra.upper()}", lambda p, l=letra: l in p["norm"]))
+    for t in _DEFENSA:
+        if t != "Normal":       # nadie es débil a Normal
+            c.append(Condicion("debil", f"debil:{t}", f"Débil a {t}", lambda p, t=t: multiplicador(p, t) > 1))
+        c.append(Condicion("resiste", f"resiste:{t}", f"Resiste {t}", lambda p, t=t: multiplicador(p, t) < 1))
+    c.append(Condicion("debil", "debil:x4", "Con una debilidad ×4", lambda p: any(multiplicador(p, t) == 4 for t in _DEFENSA)))
+    return c
+
+
+CONDICIONES_TABLERO = _condiciones_tablero()
+
+
 @lru_cache(maxsize=None)
 def _ids_de_condicion(clave: str) -> frozenset:
-    return frozenset(p["id"] for c in CONDICIONES + CONDICIONES_FAN if c.clave == clave for p in POKEDEX if c.cumple(p))
+    return frozenset(p["id"] for c in CONDICIONES + CONDICIONES_FAN + CONDICIONES_TABLERO if c.clave == clave for p in POKEDEX if c.cumple(p))
 
 
 @lru_cache(maxsize=4096)

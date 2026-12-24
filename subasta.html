@@ -13,32 +13,33 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=21">
-    <link rel="stylesheet" href="./assets/common.css?v=21">
-    <script src="./assets/i18n.js?v=21"></script>
-    <script src="./assets/common.js?v=21" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
-    <link rel="stylesheet" href="./assets/sala.css?v=21">
-    <script src="./assets/sala.js?v=21"></script>
-    <script src="./assets/combate.js?v=21"></script>
-    <script src="./assets/cuadros.js?v=21"></script>
-    <script src="./assets/publico.js?v=21"></script>
-    <script src="./assets/teatro.js?v=21"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=27">
+    <link rel="stylesheet" href="./assets/common.css?v=27">
+    <script src="./assets/i18n.js?v=27"></script>
+    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/sala.css?v=27">
+    <script src="./assets/sala.js?v=27"></script>
+    <script src="./assets/combate.js?v=27"></script>
+    <script src="./assets/cuadros.js?v=27"></script>
+    <script src="./assets/publico.js?v=27"></script>
+    <script src="./assets/teatro.js?v=27"></script>
     <style>
-        /* Las monedas de oro son el emoji del sistema; Noto solo se descarga si al dispositivo le falta */
+        /* Las monedas de oro son el emoji del sistema (Noto solo se descarga si al dispositivo le falta) y, con la letra pixelada, un dibujo */
         .ic-moneda { width: auto; height: auto; background: none; -webkit-mask: none; mask: none; vertical-align: baseline; font-style: normal; }
         .ic-moneda::before { content: '🪙'; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size-adjust: none; font-weight: 400; }
+        :root[data-letra="pixel"] .ic-moneda { width: 1em; height: 1em; background: url(./assets/moneda.svg) center / contain no-repeat; vertical-align: -0.1em; }
+        :root[data-letra="pixel"] .ic-moneda::before { content: none; }
 
         /* ---------- Partida: la sala de subastas ---------- */
-        body.jugando { background: radial-gradient(1200px 760px at 50% 12%, #6b2145 0%, #3a1230 48%, #1a0a18 100%) fixed; }
         body.jugando::before { display: none; }
         .mesa { display: grid; grid-template-columns: clamp(190px, 22vw, 300px) minmax(0, 1fr) clamp(190px, 22vw, 300px); gap: 14px; }
-        .equipo { --c: #5aa9e6; background: linear-gradient(color-mix(in srgb, var(--c) 34%, #1d1424), #1a1220 46%); border-color: color-mix(in srgb, var(--c) 55%, #1d1424); }
+        .equipo { --c: #5aa9e6; background: linear-gradient(color-mix(in srgb, var(--c) 30%, var(--bg-2)), var(--bg-2) 46%); border-color: color-mix(in srgb, var(--c) 55%, var(--bg-2)); }
         #equipo-rival { --c: #ef6a5b; }
         .equipo.activo { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow), 0 0 26px rgba(245, 197, 66, 0.35); }
         .equipo .quien { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -54,19 +55,19 @@
         .hueco {   /* cada estadística, de su color (los mismos que en el combate) */
             --s: #5aa9e6; position: relative; display: grid; align-items: center; min-height: 46px; width: 100%; overflow: hidden;
             padding: 4px 8px 4px 12px; border: 2px solid color-mix(in srgb, var(--s) 45%, transparent); border-left-width: 6px; border-radius: 8px;
-            background: color-mix(in srgb, var(--s) 20%, #14101a); color: var(--text); font-family: inherit; font-size: 0.85rem; text-align: left;
+            background: color-mix(in srgb, var(--s) 20%, var(--bg)); color: var(--text); font-family: inherit; font-size: 0.85rem; text-align: left;
         }
         .hueco .s { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 0.78rem; text-transform: uppercase; color: color-mix(in srgb, var(--s) 75%, #fff); }
         .hueco img { width: 40px; height: 40px; image-rendering: pixelated; }
         .hueco .pk { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .hueco .v { font-family: var(--font-cifras); color: #cfc3d3; white-space: nowrap; }
-        .hueco.vacio { border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--s) 9%, #14101a); }
-        .hueco.vacio .pk { color: #a898ad; font-weight: 400; }
+        .hueco .v { font-family: var(--font-cifras); color: var(--muted); white-space: nowrap; }
+        .hueco.vacio { border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--s) 9%, var(--bg)); }
+        .hueco.vacio .pk { color: var(--muted); font-weight: 400; }
         .hueco.nuevo { animation: colocado 0.5s cubic-bezier(.2,1.5,.4,1); }
         @keyframes colocado { from { transform: scale(1.12); filter: brightness(2); } }
-        button.hueco.elegible { cursor: pointer; border: 2px solid var(--s); border-left-width: 6px; background: color-mix(in srgb, var(--s) 30%, #14101a); animation: latido 1.1s ease-in-out infinite; }
+        button.hueco.elegible { cursor: pointer; border: 2px solid var(--s); border-left-width: 6px; background: color-mix(in srgb, var(--s) 30%, var(--bg)); animation: latido 1.1s ease-in-out infinite; }
         button.hueco.elegible .pk { color: #fff; font-weight: 700; }
-        button.hueco.elegible:hover, button.hueco.elegible:focus-visible { background: color-mix(in srgb, var(--s) 55%, #14101a); outline: none; }
+        button.hueco.elegible:hover, button.hueco.elegible:focus-visible { background: color-mix(in srgb, var(--s) 55%, var(--bg)); outline: none; }
         @keyframes latido { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--s) 35%, transparent); } }
 
         .subasta { padding: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; background: none; border: 0; border-radius: 0; box-shadow: none; }   /* solo el escenario lleva marco: lo de debajo va sobre el fondo de la página */
@@ -163,10 +164,13 @@
         .pancarta small { display: block; font-family: var(--font-body); font-size: 1.1rem; text-shadow: none; }
         @keyframes cinta { 0% { clip-path: inset(0 100% 0 0); transform: translateX(-40px); } 18% { clip-path: inset(0); transform: none; } 84% { clip-path: inset(0); transform: none; } 100% { clip-path: inset(0 0 0 100%); transform: translateX(40px); } }
         .leyenda { position: absolute; z-index: 4; left: 10px; right: 10px; top: 86px; margin: 0; text-align: center; color: #fff; text-shadow: 0 2px 0 #0b0d11; }
-        .triunfo { position: absolute; z-index: 4; left: 0; right: 0; top: 8px; text-align: center; animation: aparecer 0.5s cubic-bezier(.2,1.4,.4,1) both; }
-        .triunfo h2 { font-family: var(--font-display); font-size: 2.2rem; line-height: 1.1; margin: 0; text-shadow: 0 3px 0 #0b0d11; }
-        .triunfo .ganador { width: 96px; height: 96px; margin: 0 auto 6px; }
-        .triunfo p { margin: 4px 0 0; text-shadow: 0 2px 0 #0b0d11; }
+        /* Quién ha ganado, en una línea pegada arriba: debajo va su equipo dando saltos */
+        .triunfo { position: absolute; z-index: 4; left: 8px; right: 8px; top: 6px; display: grid; grid-template-columns: auto auto; place-content: center; align-items: center; text-align: center; animation: aparecer 0.5s cubic-bezier(.2,1.4,.4,1) both; }
+        .triunfo > :not(.ganador) { grid-column: 2; margin: 0; }
+        .triunfo h2 { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; text-wrap: balance; text-shadow: 0 3px 0 #0b0d11; }
+        .triunfo .ganador { width: 54px; height: 54px; margin: 0 12px 0 0; }
+        .triunfo:has(p) .ganador { grid-row: 1 / 3; }
+        .triunfo p { line-height: 1.2; text-shadow: 0 2px 0 #0b0d11; }
 
         /* Las 6 stats: qué se ha enfrentado y quién se la lleva */
         .cartas { grid-area: cartas; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
@@ -249,7 +253,7 @@
             .ficha { top: 6px; width: calc(50% - 10px); padding: 4px 7px 6px; } .ficha.izq { left: 6px; } .ficha.der { right: 6px; }
             .ficha .n { font-size: 0.9rem; } .ficha .num { font-size: 1.5rem; } .ficha .barra-stat { height: 11px; }
             .pancarta { font-size: 1.7rem; } .pancarta small { font-size: 0.95rem; }
-            .triunfo h2 { font-size: 1.6rem; } .triunfo .ganador { width: 84px; height: 84px; margin-bottom: 4px; } .triunfo p, .leyenda { font-size: 0.9rem; } .leyenda { top: 66px; }
+            .triunfo h2 { font-size: 1.35rem; } .triunfo .ganador { width: 48px; height: 48px; margin-right: 8px; } .triunfo p, .leyenda { font-size: 0.9rem; } .leyenda { top: 66px; }
             .cartas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
             .carta { padding: 3px 5px 4px; } .carta .st { font-size: 0.7rem; }
             .carta .lado { grid-template-columns: 24px minmax(0, 1fr) auto; } .carta .lado img { width: 24px; height: 24px; }
@@ -297,7 +301,7 @@
 <body>
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./assets/logo.svg" alt="">
+            <img src="./assets/logo.svg?v=27" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub">Subasta</div>

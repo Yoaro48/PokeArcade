@@ -3,6 +3,7 @@
 La base de datos solo GUARDA datos. Las reglas (cómo sube una racha, quién gana…) viven en Python,
 en el módulo de cada cosa (por ejemplo `comun/rachas.py`), para que se puedan leer y probar.
 """
+import datetime
 import os
 import sqlite3
 import sys
@@ -17,12 +18,13 @@ MIGRACIONES = """
 CREATE TABLE IF NOT EXISTS sesiones (
     token TEXT PRIMARY KEY,
     username TEXT NOT NULL,
-    creado TEXT DEFAULT CURRENT_TIMESTAMP
+    creado TEXT DEFAULT CURRENT_TIMESTAMP,
+    usado TEXT                     -- YYYY-MM-DD del último día que se usó: sin usarla 180 días, caduca
 );
 
 CREATE TABLE IF NOT EXISTS partidas_tower (
     id TEXT PRIMARY KEY,
-    username TEXT,
+    username TEXT,                 -- la cuenta o, sin cuenta, «#» y el id del navegador (ver comun/marcas.py)
     fecha TEXT NOT NULL,
     inicio REAL NOT NULL,
     vidas INTEGER NOT NULL,
@@ -73,6 +75,24 @@ CREATE TABLE IF NOT EXISTS rachas (
     PRIMARY KEY (cuenta, juego)
 );
 
+-- Retos diarios (ver comun/marcas.py): cada paso de la partida y, al acabarla, su resultado.
+CREATE TABLE IF NOT EXISTS pasos_dia (
+    juego TEXT NOT NULL,
+    fecha TEXT NOT NULL,           -- YYYY-MM-DD (UTC) del reto
+    quien TEXT NOT NULL,           -- la cuenta o, sin cuenta, «#» y el id del navegador
+    ronda INTEGER NOT NULL,        -- qué paso: la ronda, el Pokémon probado… (-1: se ha rendido)
+    puntos INTEGER NOT NULL,
+    PRIMARY KEY (juego, fecha, quien, ronda)
+);
+CREATE TABLE IF NOT EXISTS marcas_dia (
+    juego TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    quien TEXT NOT NULL,
+    valor REAL NOT NULL,           -- puntos, intentos o segundos, según el juego
+    momento REAL NOT NULL,         -- cuándo acabó: a igualdad, va antes quien acabó antes
+    PRIMARY KEY (juego, fecha, quien)
+);
+
 -- Cuánta gente ha llegado a coincidir en la web cada día (ver comun/presencia.py).
 CREATE TABLE IF NOT EXISTS conectados (
     fecha TEXT PRIMARY KEY,        -- YYYY-MM-DD (UTC)
@@ -92,11 +112,37 @@ INSERT OR IGNORE INTO rachas (cuenta, juego, actual, mejor, ultima_fecha)
     SELECT username, 'torre', racha_actual, mejor_racha, ultima_fecha_jugada FROM perfiles
     WHERE ultima_fecha_jugada IS NOT NULL OR mejor_racha > 0;
 DROP TRIGGER IF EXISTS actualizar_racha;
+
+-- Lo mismo con los tiempos de la Pirámide, que tenían su propia tabla.
+INSERT OR IGNORE INTO marcas_dia (juego, fecha, quien, valor, momento)
+    SELECT 'torre', fecha, username, MIN(tiempo), 0 FROM tiempos WHERE completado = 1 GROUP BY username, fecha;
 """
+
+# Lo que se borra solo, una vez al día. Los plazos están también en la política de privacidad (legal.html).
+LIMPIEZA = """
+DELETE FROM sesiones WHERE COALESCE(usado, date(creado)) < date('now', '-180 days');
+DELETE FROM jugadas WHERE fecha < date('now', '-13 months');
+DELETE FROM pasos_dia WHERE fecha < date('now', '-2 days');
+DELETE FROM marcas_dia WHERE quien LIKE '#%' AND fecha < date('now', '-2 days');
+DELETE FROM partidas_tower WHERE username IS NOT NULL AND fecha < date('now', '-2 days');
+"""
+_limpiado = ""          # el último día que se hizo
 
 
 def get_db() -> sqlite3.Connection:
     return sqlite3.connect(DB_PATH)
+
+
+def limpiar() -> None:
+    """Borra lo que ya ha cumplido su plazo. Se puede llamar cuando sea: solo trabaja la primera vez de cada día."""
+    global _limpiado
+    dia = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    if dia == _limpiado:
+        return
+    _limpiado = dia
+    conn = get_db()
+    conn.executescript(LIMPIEZA)
+    conn.close()
 
 
 def inicializar_base_de_datos() -> None:
@@ -113,6 +159,9 @@ def inicializar_base_de_datos() -> None:
         except Exception as e:
             print(f"Error al leer createdb.sql: {e}")
     cursor.executescript(MIGRACIONES)
+    if "usado" not in [c[1] for c in cursor.execute("PRAGMA table_info(sesiones)")]:     # bases de datos anteriores
+        cursor.execute("ALTER TABLE sesiones ADD COLUMN usado TEXT")
     conn.commit()
     conn.close()
+    limpiar()
     sys.stdout.flush()

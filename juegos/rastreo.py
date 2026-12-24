@@ -10,7 +10,9 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from comun import marcas
 from comun import pokedata as pd
+from comun.cuentas import quien_juega
 from comun.diario import INICIO, hoy, numero_del_dia, rng, sal, siguiente_en
 from comun.estadisticas import jugador_de, registrar
 
@@ -97,6 +99,10 @@ def _modo(modo: Optional[str]) -> str:
     return "maestro" if modo == "maestro" else "region"
 
 
+def _top(modo: str) -> str:              # cada modo es un reto distinto: tiene su top y su racha
+    return "maestro" if modo == "maestro" else "rastreo"
+
+
 @router.get("/rastreo/hoy")
 def rastreo_hoy(modo: Optional[str] = None):
     modo = _modo(modo)
@@ -148,6 +154,7 @@ def rastreo_intento(body: Intento, request: Request):
         raise HTTPException(422, f"{p['name']} no es de {REGIONES[gen]}")
     s = secreto_del_dia(fecha, modo)
     acierto = p["id"] == s["id"]
+    marcas.paso(quien_juega(request), _top(modo), fecha.isoformat(), p["id"], int(acierto))
     return {"pokemon": pd.resumen(p), "celdas": comparar(p, s, gen), "acierto": acierto, "corregido": corregido}
 
 
@@ -163,6 +170,7 @@ def rastreo_pista(nivel: int, fecha: Optional[str] = None, modo: Optional[str] =
 
 
 @router.get("/rastreo/solucion")
-def rastreo_solucion(fecha: Optional[str] = None, modo: Optional[str] = None):
-    s = secreto_del_dia(_fecha_partida(fecha), _modo(modo))
-    return pd.resumen(s)
+def rastreo_solucion(request: Request, fecha: Optional[str] = None, modo: Optional[str] = None):
+    dia, modo = _fecha_partida(fecha), _modo(modo)
+    marcas.paso(quien_juega(request), _top(modo), dia.isoformat(), marcas.TERMINADO, 0)     # quien la ve ya no entra en el top
+    return pd.resumen(secreto_del_dia(dia, modo))

@@ -11,7 +11,9 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from comun import marcas
 from comun import pokedata as pd
+from comun.cuentas import quien_juega
 from comun.diario import hoy, numero_del_dia, rng, sal, siguiente_en
 from comun.estadisticas import jugador_de, registrar
 
@@ -115,4 +117,5 @@ def desenmascarar(body: Acusacion, request: Request):
     if len(elegidos) != N_IMPOSTORES or not elegidos <= ids:
         raise HTTPException(400, f"Elige exactamente {N_IMPOSTORES} Pokémon de la ronda")
     aciertos = len(elegidos & set(r["impostores"]))
+    marcas.paso(quien_juega(request), "impostor", fecha.isoformat(), body.ronda, aciertos)
     return {"aciertos": aciertos, "impostores": r["impostores"], "rasgo": r["rasgo"], "senuelo": r["senuelo"]}

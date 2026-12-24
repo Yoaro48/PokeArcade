@@ -4,7 +4,7 @@ Las reglas están aquí (y no en un trigger de SQLite) para que se lean de un vi
 cualquier juego que quiera rachas con cuenta:
 
   - Ganas un día y el último que contó fue ayer → +1.
-  - Ganas otra vez el mismo día → se queda igual.
+  - Ganas otra vez el mismo día (o acabas uno anterior a destiempo) → se queda igual.
   - Ganas y el último fue antes de ayer (o nunca) → vuelve a 1.
   - Perder no toca nada: ese día no suma y al día siguiente se ve que se cortó.
 
@@ -29,9 +29,9 @@ def apuntar_victoria(cuenta: str, juego: str, fecha: str) -> int:
     try:
         actual, mejor, ultima = _leer(conn, cuenta, juego)
         ayer = (datetime.date.fromisoformat(fecha) - datetime.timedelta(days=1)).isoformat()
-        if ultima == fecha:
-            nueva = actual
-        elif ultima == ayer:
+        if ultima and ultima >= fecha:
+            return actual
+        if ultima == ayer:
             nueva = actual + 1
         else:
             nueva = 1
@@ -56,6 +56,16 @@ def racha_efectiva(cuenta: str, juego: str) -> int:
         conn.close()
     ayer = (hoy() - datetime.timedelta(days=1)).isoformat()
     return actual if ultima and ultima >= ayer else 0
+
+
+def de(cuenta: str) -> dict:
+    """Todas las rachas de una cuenta: {juego: {actual, mejor}}."""
+    conn = get_db()
+    try:
+        juegos = conn.execute("SELECT juego, mejor FROM rachas WHERE cuenta=? AND mejor > 0", (cuenta,)).fetchall()
+    finally:
+        conn.close()
+    return {j: {"actual": racha_efectiva(cuenta, j), "mejor": m} for j, m in juegos}
 
 
 def mejores(juego: str, limite: int = 5) -> list[tuple[str, int]]:

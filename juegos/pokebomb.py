@@ -25,6 +25,7 @@ from comun.db import get_db
 from comun.estadisticas import registrar
 from comun.rareza import guardar_picks, puntuaciones
 from comun.salas import JugadorBase, SalaBase
+from comun.tops import rivales_de_records
 
 router = APIRouter()
 
@@ -462,14 +463,16 @@ def guardar_record(sala: Sala, j: Jugador) -> Optional[dict]:
         (modo_record, dificultad, puntos * 100000 + extra, quien)).fetchone()[0]
     conn.commit()
     conn.close()
+    mejores += sum(r["puntos"] > puntos for r in rivales_de_records(modo_record, dificultad))
     return {"puntos": puntos, "posicion": mejores + 1, "mejor_personal": previo is None or puntos > previo}
 
 
 @router.get("/pokebomb/records")
 def records(modo: str = "bomb", dificultad: str = "normal", limite: int = 20):
-    """Marcador mundial del modo solitario: la mejor marca de cada jugador."""
+    """Marcador mundial del modo solitario: la mejor marca de cada jugador (y, para empezar, las de la CPU)."""
     if modo not in ("bomb", "tipos", "rareza") or dificultad not in pd.DIFICULTADES:
         raise HTTPException(400, "Modo o dificultad desconocidos")
+    limite = max(1, min(limite, 100))
     conn = get_db()
     filas = conn.execute(
         """SELECT nombre, username, avatar, puntos, extra, fecha FROM (
@@ -477,10 +480,13 @@ def records(modo: str = "bomb", dificultad: str = "normal", limite: int = 20):
                                             ORDER BY puntos DESC, extra DESC, fecha ASC) AS rn
                FROM records_solo WHERE modo=? AND dificultad=?)
            WHERE rn = 1 ORDER BY puntos DESC, extra DESC, fecha ASC LIMIT ?""",
-        (modo, dificultad, max(1, min(limite, 100)))).fetchall()
+        (modo, dificultad, limite)).fetchall()
     conn.close()
-    return [{"nombre": n, "registrado": u is not None, "avatar": a, "puntos": p, "extra": e, "fecha": f[:10]}
-            for n, u, a, p, e, f in filas]
+    personas = [{"nombre": n, "registrado": u is not None, "cpu": False, "avatar": a, "puntos": p, "extra": e, "fecha": f[:10]}
+                for n, u, a, p, e, f in filas]
+    cpu = [{"nombre": r["nombre"], "registrado": False, "cpu": True, "avatar": r["cpu"], "puntos": r["puntos"], "extra": 0, "fecha": ""}
+           for r in rivales_de_records(modo, dificultad)]
+    return sorted(personas + cpu, key=lambda f: (-f["puntos"], f["cpu"]))[:limite]
 
 
 # ---------------------------------------------------------------------------
@@ -520,12 +526,11 @@ def lista_pokedex():
 
 
 @router.websocket("/ws/pokebomb/{codigo}")
-async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25, token: str = ""):
-    sala = await salas.abrir(ws, SALAS, codigo)
+async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25):
+    sala, pid = await salas.abrir(ws, SALAS, codigo, pid)
     if not sala:
         return
 
-    pid = pid[:40]
     j = sala.jugadores.get(pid)
     if j:   # reconexión
         await salas.reconectar(j, ws)
@@ -538,9 +543,6 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
         j = Jugador(id=pid, nombre=salas.limpiar_nombre(nombre), avatar=salas.avatar_valido(avatar),
                     ws=ws, espectador=en_curso, vivo=not en_curso)
         sala.jugadores[pid] = j
-    j.username = usuario_de_token(token) or None
-    if j.username:   # con sesión iniciada sales con tu nombre de cuenta en el marcador
-        j.nombre = j.username
     sala.reclamar_anfitrion(j)
     sala.vacia_desde = None
     await sala.difundir_estado()
@@ -553,6 +555,11 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
             es_anfitrion = sala.anfitrion == j.id
             if await salas.mensaje_comun(sala, j, msg):
                 pass
+            elif t == "sesion":   # con sesión iniciada sales con tu nombre de cuenta, también en los récords
+                j.username = usuario_de_token(str(msg.get("token", ""))[:100])
+                if j.username:
+                    j.nombre = j.username
+                    await sala.difundir_estado()
             elif t == "escribiendo" and sala.portador == j.id:
                 j.escribiendo = str(msg.get("texto", ""))[:30]
                 await sala.difundir({"t": "escribiendo", "jugador": j.id, "texto": j.escribiendo}, excepto=j.id)

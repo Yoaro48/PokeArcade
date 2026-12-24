@@ -1,21 +1,21 @@
 """La Pirámide: reto diario. Ordena 10 Pokémon por una categoría con 3 vidas.
 
 El servidor genera la torre del día (semilla = fecha), lleva el cronómetro y las vidas en la tabla
-`partidas_tower` y solo revela la solución al ganar o perder. Al ganar con cuenta, suma un día a la
-racha (`comun/rachas.py`) y apunta el tiempo en `tiempos` para el ranking.
+`partidas_tower` y solo revela la solución al ganar o perder. Al ganar, apunta el tiempo con
+`marcas.anotar` (comun/marcas.py), que es quien alimenta el top y las rachas.
 """
 import csv
 import time
 import uuid
 from datetime import datetime, timezone
 from enum import Enum
-from typing import List, Optional
+from typing import List
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from comun import rachas
-from comun.cuentas import usuario_de_cabecera
+from comun import marcas
+from comun.cuentas import quien_juega
 from comun.db import get_db
 from comun.diario import rng, sal
 from comun.estadisticas import jugador_de, registrar
@@ -75,24 +75,21 @@ def get_tower():
 
 
 @router.post("/start_tower")
-def start_tower(request: Request, authorization: Optional[str] = Header(None)):
+def start_tower(request: Request):
     """Empieza (o retoma) la partida de hoy. El tiempo y las vidas los lleva el servidor."""
-    username = usuario_de_cabecera(authorization)
+    quien = quien_juega(request)
     registrar(JUEGO, jugador_de(request))
     hoy = hoy_utc()
     torre = torre_de_hoy()
     conn = get_db()
     try:
-        if username:
+        if quien:
             fila = conn.execute(
                 "SELECT id, inicio, vidas, estado FROM partidas_tower WHERE username=? AND fecha=? "
                 "ORDER BY inicio DESC LIMIT 1",
-                (username, hoy),
+                (quien, hoy),
             ).fetchone()
-            ya_en_tiempos = conn.execute(
-                "SELECT 1 FROM tiempos WHERE username=? AND fecha=?", (username, hoy)
-            ).fetchone()
-            if ya_en_tiempos or (fila and fila[3] != "jugando"):
+            if marcas.de(quien, JUEGO, hoy) or (fila and fila[3] != "jugando"):
                 return {"status": "played"}
             if fila:
                 # Recargar la página no devuelve las vidas ni reinicia el cronómetro.
@@ -107,7 +104,7 @@ def start_tower(request: Request, authorization: Optional[str] = Header(None)):
         game_id = uuid.uuid4().hex
         conn.execute(
             "INSERT INTO partidas_tower (id, username, fecha, inicio, vidas) VALUES (?, ?, ?, ?, ?)",
-            (game_id, username, hoy, time.time(), VIDAS_TOWER),
+            (game_id, quien, hoy, time.time(), VIDAS_TOWER),
         )
         conn.commit()
         return {"status": "ok", "game_id": game_id, "vidas": VIDAS_TOWER, "transcurrido": 0, **torre.model_dump()}
@@ -127,7 +124,7 @@ def verify_order(body: VerifyBody):
         ).fetchone()
         if not partida:
             raise HTTPException(404, "Partida no encontrada")
-        username, fecha, inicio, vidas, estado = partida
+        quien, fecha, inicio, vidas, estado = partida
         if estado != "jugando":
             raise HTTPException(409, "Esta partida ya ha terminado")
         if fecha != hoy_utc():
@@ -146,21 +143,12 @@ def verify_order(body: VerifyBody):
         # Con empates vale cualquiera de los dos órdenes: se compara el valor, no el nombre.
         aciertos = [valores[u] == valores[c] for u, c in zip(user_order_lower, orden_correcto)]
         info_extra = {n.capitalize(): f"{valores[n]}{sufixes.get(categoria.value, '')}" for n in orden_correcto}
-        tiempo = round(time.time() - inicio, 1)
+        tiempo = max(0.1, round(time.time() - inicio, 1))
 
         if all(aciertos):
             conn.execute("UPDATE partidas_tower SET estado='ganada' WHERE id=?", (body.game_id,))
-            primera_vez = username and not conn.execute(
-                "SELECT 1 FROM tiempos WHERE username=? AND fecha=?", (username, fecha)
-            ).fetchone()
-            if primera_vez:
-                conn.execute(
-                    "INSERT INTO tiempos (username, tiempo, completado, fecha) VALUES (?, ?, 1, ?)",
-                    (username, tiempo, fecha),
-                )
             conn.commit()
-            if primera_vez:
-                rachas.apuntar_victoria(username, JUEGO, fecha)
+            marcas.anotar(quien, JUEGO, fecha, tiempo)
             return {"status": "correct", "tiempo": tiempo, "vidas": vidas, "info": info_extra, "aciertos": aciertos}
 
         vidas -= 1
@@ -182,20 +170,3 @@ def verify_order(body: VerifyBody):
         return {"status": "wrong", "vidas": vidas, "aciertos": aciertos}
     finally:
         conn.close()
-
-
-@router.get("/leaderboard_racha")
-def get_leaderboard_racha():
-    return [{"username": u, "mejor_racha": r} for u, r in rachas.mejores(JUEGO)]
-
-
-@router.get("/leaderboard_tiempo")
-def get_leaderboard_tiempo():
-    conn = get_db()
-    filas = conn.execute(
-        "SELECT username, MIN(tiempo) AS t FROM tiempos "
-        "WHERE fecha = ? AND completado = 1 GROUP BY username ORDER BY t ASC LIMIT 5",
-        (hoy_utc(),),
-    ).fetchall()
-    conn.close()
-    return [{"username": u, "tiempo_hoy": t} for u, t in filas]

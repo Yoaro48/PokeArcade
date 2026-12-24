@@ -1,0 +1,62 @@
+{
+  "_nota": "Listas para las categorías propias de la Cuadrícula y el Tres en raya (nombre en inglés de la especie, sin formas). Megas, Gigamax, formas regionales y maneras de evolucionar, según PokeAPI (diciembre de 2026); el resto, a mano. Vale quien lo haga en cualquier juego o forma regional.",
+  "mega": [
+    "Venusaur", "Charizard", "Blastoise", "Beedrill", "Pidgeot", "Raichu", "Clefable", "Alakazam", "Victreebel",
+    "Slowbro", "Gengar", "Kangaskhan", "Starmie", "Pinsir", "Gyarados", "Aerodactyl", "Dragonite", "Mewtwo", "Meganium",
+    "Feraligatr", "Ampharos", "Steelix", "Scizor", "Heracross", "Skarmory", "Houndoom", "Tyranitar", "Sceptile",
+    "Blaziken", "Swampert", "Gardevoir", "Sableye", "Mawile", "Aggron", "Medicham", "Manectric", "Sharpedo", "Camerupt",
+    "Altaria", "Banette", "Chimecho", "Absol", "Glalie", "Salamence", "Metagross", "Latias", "Latios", "Rayquaza",
+    "Staraptor", "Lopunny", "Garchomp", "Lucario", "Abomasnow", "Gallade", "Froslass", "Heatran", "Darkrai", "Emboar",
+    "Excadrill", "Audino", "Scolipede", "Scrafty", "Eelektross", "Chandelure", "Golurk", "Chesnaught", "Delphox",
+    "Greninja", "Pyroar", "Floette", "Meowstic", "Malamar", "Barbaracle", "Dragalge", "Hawlucha", "Zygarde", "Diancie",
+    "Crabominable", "Golisopod", "Drampa", "Magearna", "Zeraora", "Falinks", "Scovillain", "Glimmora", "Tatsugiri",
+    "Baxcalibur"
+  ],
+  "gigamax": [
+    "Venusaur", "Charizard", "Blastoise", "Butterfree", "Pikachu", "Meowth", "Machamp", "Gengar", "Kingler", "Lapras",
+    "Eevee", "Snorlax", "Garbodor", "Melmetal", "Rillaboom", "Cinderace", "Inteleon", "Corviknight", "Orbeetle",
+    "Drednaw", "Coalossal", "Flapple", "Appletun", "Sandaconda", "Toxtricity", "Centiskorch", "Hatterene", "Grimmsnarl",
+    "Alcremie", "Copperajah", "Duraludon", "Urshifu"
+  ],
+  "regional": [
+    "Rattata", "Raticate", "Raichu", "Sandshrew", "Sandslash", "Vulpix", "Ninetales", "Diglett", "Dugtrio", "Meowth",
+    "Persian", "Geodude", "Graveler", "Golem", "Grimer", "Muk", "Exeggutor", "Marowak", "Ponyta", "Rapidash", "Slowpoke",
+    "Slowbro", "Farfetch’d", "Weezing", "Mr. Mime", "Articuno", "Zapdos", "Moltres", "Slowking", "Corsola", "Zigzagoon",
+    "Linoone", "Darumaka", "Darmanitan", "Yamask", "Stunfisk", "Growlithe", "Arcanine", "Voltorb", "Electrode",
+    "Typhlosion", "Qwilfish", "Sneasel", "Samurott", "Lilligant", "Zorua", "Zoroark", "Braviary", "Sliggoo", "Goodra",
+    "Avalugg", "Decidueye", "Tauros", "Wooper"
+  ],
+  "piedra": [
+    "Raichu", "Sandslash", "Nidoqueen", "Nidoking", "Clefable", "Ninetales", "Wigglytuff", "Vileplume", "Arcanine",
+    "Poliwrath", "Victreebel", "Cloyster", "Electrode", "Exeggutor", "Starmie", "Vaporeon", "Jolteon", "Flareon",
+    "Bellossom", "Sunflora", "Ludicolo", "Shiftry", "Delcatty", "Roserade", "Mismagius", "Honchkrow", "Magnezone",
+    "Togekiss", "Leafeon", "Glaceon", "Gallade", "Probopass", "Froslass", "Simisage", "Simisear", "Simipour", "Musharna",
+    "Whimsicott", "Lilligant", "Darmanitan", "Cinccino", "Eelektross", "Chandelure", "Florges", "Aegislash", "Heliolisk",
+    "Vikavolt", "Crabominable", "Bellibolt", "Scovillain", "Cetitan"
+  ],
+  "intercambio": [
+    "Alakazam", "Machamp", "Golem", "Gengar", "Politoed", "Slowking", "Steelix", "Scizor", "Kingdra", "Porygon2",
+    "Milotic", "Huntail", "Gorebyss", "Rhyperior", "Electivire", "Magmortar", "Porygon-Z", "Dusknoir", "Gigalith",
+    "Conkeldurr", "Escavalier", "Accelgor", "Aromatisse", "Slurpuff", "Trevenant", "Gourgeist"
+  ],
+  "amistad": [
+    "Pikachu", "Clefairy", "Jigglypuff", "Persian", "Snorlax", "Crobat", "Togetic", "Marill", "Espeon", "Umbreon",
+    "Blissey", "Roselia", "Chimecho", "Lopunny", "Lucario", "Swoobat", "Leavanny", "Sylveon", "Silvally", "Frosmoth"
+  ],
+  "fosil": [
+    "Omanyte", "Omastar", "Kabuto", "Kabutops", "Aerodactyl", "Lileep", "Cradily", "Anorith", "Armaldo", "Cranidos",
+    "Rampardos", "Shieldon", "Bastiodon", "Tirtouga", "Carracosta", "Archen", "Archeops", "Tyrunt", "Tyrantrum", "Amaura",
+    "Aurorus", "Dracozolt", "Arctozolt", "Dracovish", "Arctovish"
+  ],
+  "pseudolegendario": [
+    "Dratini", "Dragonair", "Dragonite", "Larvitar", "Pupitar", "Tyranitar", "Bagon", "Shelgon", "Salamence", "Beldum",
+    "Metang", "Metagross", "Gible", "Gabite", "Garchomp", "Deino", "Zweilous", "Hydreigon", "Goomy", "Sliggoo", "Goodra",
+    "Jangmo-o", "Hakamo-o", "Kommo-o", "Dreepy", "Drakloak", "Dragapult", "Frigibax", "Arctibax", "Baxcalibur"
+  ],
+  "rocket": [
+    "Ekans", "Arbok", "Lickitung", "Wobbuffet", "Wurmple", "Cascoon", "Dustox", "Seviper", "Yanma", "Yanmega", "Woobat",
+    "Frillish", "Pumpkaboo", "Gourgeist", "Mimikyu", "Koffing", "Weezing", "Growlithe", "Weepinbell",
+    "Victreebel", "Cacnea", "Chimecho", "Carnivine", "Mime Jr.", "Yamask", "Amoonguss", "Inkay", "Mareanie", "Morpeko",
+    "Meowth"
+  ]
+}

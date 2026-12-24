@@ -19,25 +19,24 @@
     /* Las páginas usan estos dos como relleno: son colores lisos a propósito. */
     --grad-fuego: linear-gradient(#d9423a, #d9423a);
     --grad-oro: linear-gradient(#f5c542, #f5c542);
-    --font-display: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
-    /* Dos letras pixeladas: Pixelify en los títulos y Jersey en todo lo demás, porque en Pixelify no se distinguen 5 y S ni C y O.
-       Rubik queda para los signos que les falten. */
-    --font-body: 'Jersey 15', 'Rubik', 'Segoe UI', system-ui, sans-serif;
-    --font-cifras: var(--font-body);   /* números, códigos de sala, sílabas y nombres en grande */
-    --font-dex: var(--font-body);   /* la pantalla de Entrada Pokédex */
+    --font-display: 'Fredoka', 'Trebuchet MS', sans-serif;
+    --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-cifras: var(--font-display);   /* números, códigos de sala, sílabas y nombres en grande */
+    --font-dex: 'Courier New', monospace;   /* la pantalla de Entrada Pokédex */
     --alto-control: 40px;           /* todo lo que hay en la barra de arriba mide esto */
     --alto-barra: 64px;             /* la barra de arriba, borde incluido */
 }
-/* Letra normal, la de antes de la pixelada (se elige en el menú del idioma; ver Letra en common.js) */
-:root[data-letra="normal"] {
-    --font-display: 'Fredoka', 'Trebuchet MS', sans-serif;
-    --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
-    --font-dex: 'Courier New', monospace;
-    --font-cifras: var(--font-display);
+/* Letra pixelada (se elige en el menú del idioma; ver Letra en common.js). Son dos: Pixelify en los títulos y Jersey en todo
+   lo demás, porque en Pixelify no se distinguen 5 y S ni C y O. Rubik queda para los signos que les falten. */
+:root[data-letra="pixel"] {
+    --font-display: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
+    --font-body: 'Jersey 15', 'Rubik', 'Segoe UI', system-ui, sans-serif;
+    --font-cifras: var(--font-body);
+    --font-dex: var(--font-body);
 }
 /* Jersey es menuda y solo tiene un grosor: se iguala su tamaño al de las demás y no se engorda a la fuerza */
-:root:not([data-letra="normal"]) :is(body, button, input, select, textarea) { font-size-adjust: 0.52; font-synthesis-weight: none; }
-:root:not([data-letra="normal"]) p b { color: var(--text); }
+:root[data-letra="pixel"] :is(body, button, input, select, textarea) { font-size-adjust: 0.52; font-synthesis-weight: none; }
+:root[data-letra="pixel"] p b { color: var(--text); }
 @media (max-width: 480px) { :root { --alto-control: 36px; --alto-barra: 56px; } }
 
 * { box-sizing: border-box; }
@@ -104,8 +103,9 @@ a { color: inherit; }
 .btn.icon { width: 38px; height: 38px; padding: 0; font-size: 1rem; }
 .btn.pizza:hover { background: var(--accent); border-color: var(--accent); box-shadow: 0 6px 18px rgba(230, 57, 70, 0.35); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
-.user-name { font-size: 0.85rem; color: var(--muted); }
+.user-name { font-size: 0.85rem; font-weight: 400; color: var(--muted); display: block; }
 .user-name b { color: var(--text); }
+.user-name .ic { display: none; }
 
 /* ---------- Paneles y pestañas ---------- */
 .panel {
@@ -198,9 +198,19 @@ footer {
     padding: 0 16px 24px; line-height: 1.6;
 }
 footer a { color: rgba(255, 255, 255, 0.55); }
+footer .enlaces-legales { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 10px; font-size: 0.82rem; }
+footer .enlaces-legales a { padding: 6px; color: var(--muted); }
+footer .enlaces-legales a:hover { color: var(--text); }
+footer .contacto { display: flex; width: max-content; margin: 0 auto 14px; font-size: 0.95rem; color: var(--text); }
+.motivo { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; padding: 12px 14px; border: 2px solid var(--border); border-radius: 8px; background: #12151b; text-decoration: none; }
+.motivo:hover, .motivo:focus-visible { border-color: var(--yellow); outline: none; }
+.motivo > .ic { font-size: 1.5rem; color: var(--yellow); }
+.motivo b, .motivo small { display: block; }
+.motivo small { margin-top: 2px; font-size: 0.85rem; color: var(--muted); }
+.direccion { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; font-weight: 700; }
 
 @media (max-width: 820px) {
-    .brand-sub, .pizza-text, .user-name { display: none; }
+    .brand-sub, .pizza-text, .user-name .hola { display: none; }
 }
 @media (max-width: 480px) {
     .topbar { padding: 0 12px; }
@@ -338,8 +348,12 @@ body::before {
 .topbar-actions, .topbar-actions .auth-section { min-width: 0; }
 .topbar .user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Para caber en una sola línea se esconde texto; la altura no cambia nunca */
-@media (max-width: 1000px) { .topbar .pizza-text, .topbar .user-name { display: none; } }
+@media (max-width: 1000px) { .topbar .pizza-text, .topbar .user-name .hola { display: none; } .topbar .user-name { max-width: 130px; } }
 @media (max-width: 740px) {
+    /* En el móvil el botón de tu cuenta se queda en el icono */
+    .topbar .user-name { width: var(--alto-control); padding: 0; color: var(--yellow); }
+    .topbar .user-name b { display: none; }
+    .topbar .user-name .ic { display: inline-block; }
     .topbar .brand-title { display: none; }
     .topbar .brand { gap: 0; }
     .topbar-actions .btn, .topbar-actions .chip { padding: 0 9px; }
@@ -363,8 +377,43 @@ body::before {
     .topbar-actions > a.btn.ghost[href="./"], .topbar-actions .btn.pizza { width: var(--alto-control); padding: 0; gap: 0; }
 }
 
+@media (max-width: 350px) {
+    /* La pizza ya está en la portada: aquí no cabe todo */
+    .topbar-actions > a.btn.ghost[href="./"] ~ .btn.pizza { display: none; }
+}
+
 /* ---------- En partida ----------
    Con `jugando` en el <body> el juego ocupa justo la ventana: sin pie y sin tener que bajar.
    Cada página reparte ese alto; lo que crece (historiales, listas) lleva su propio scroll. */
 body.jugando footer { display: none; }
 body.jugando main { height: calc(100dvh - var(--alto-barra)); min-height: 0; padding-top: 12px; padding-bottom: 12px; overflow: hidden; }
+
+/* ---------- Tops de los retos diarios (assets/top.js) ---------- */
+.board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.board li { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 8px; background: #12151b; font-size: 0.88rem; }
+.board li.me { background: #3a3318; box-shadow: inset 0 0 0 2px var(--yellow); }
+.board .pos { flex: none; }
+.board .cara { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--surface-2); color: var(--muted); overflow: hidden; }
+.board .cara img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.board .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.board .cpu { margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); color: var(--muted); font-size: 0.68rem; font-weight: 700; vertical-align: 1px; }
+.board .val { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cyan); font-weight: 600; }
+.board .empty { justify-content: center; padding: 12px; color: var(--muted); }
+.top-pie { margin-top: 10px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.top-pie p { margin: 0; }
+.top-pie .btn { margin-top: 8px; }
+.top-final { max-width: 380px; margin: 18px auto 0; }
+
+/* ---------- Tu cuenta ---------- */
+.mis-rachas { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+.mis-rachas li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: #12151b; color: var(--muted); }
+.mis-rachas li.viva { color: var(--yellow); }
+.mis-rachas a { flex: 1; color: var(--text); font-weight: 600; text-decoration: none; }
+.mis-rachas a:hover { text-decoration: underline; }
+.mis-rachas span { text-align: right; line-height: 1.2; }
+.mis-rachas small { display: block; color: var(--muted); }
+.mis-rachas .vacia { justify-content: center; text-align: center; }
+.borrar-cuenta { margin-top: 14px; font-size: 0.88rem; }
+.borrar-cuenta summary { color: var(--muted); cursor: pointer; text-align: center; }
+.borrar-cuenta p { color: var(--muted); }
+.btn.peligro { background: #a32c25; color: #fff; }

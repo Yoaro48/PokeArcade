@@ -155,25 +155,35 @@ async function comprobarServidor() {
 }
 window.addEventListener('load', () => comprobarServidor());
 
-// Letra de la web: pixelada (la de siempre) o normal. Se aplica al cargar este archivo, antes de pintar la página.
+// Letra de la web: normal (la de por defecto) o pixelada. Se aplica al cargar este archivo, antes de pintar la página.
 // Las fuentes de cada una están en assets/common.css (--font-…).
 const Letra = {
-    actual: 'pixel',
+    actual: 'normal',
     poner(cual) {
-        this.actual = cual === 'normal' ? 'normal' : 'pixel';
-        if (this.actual === 'normal') this.cargar();
+        this.actual = cual === 'pixel' ? 'pixel' : 'normal';
+        if (this.actual === 'pixel') this.cargar();
         document.documentElement.dataset.letra = this.actual;
+        this.logos();
     },
-    // Las fuentes de la normal solo se descargan si hacen falta
+    // El logo tiene un dibujo para cada una, también en la pestaña del navegador
+    logos() {
+        document.querySelectorAll('img[src*="assets/logo"], link[rel="icon"][href*="assets/logo"]').forEach(e => {
+            const donde = e.tagName === 'IMG' ? 'src' : 'href', antes = e.getAttribute(donde);
+            const ahora = antes.replace(/logo(-pixel)?\.svg/, this.actual === 'pixel' ? 'logo-pixel.svg' : 'logo.svg');
+            if (ahora !== antes) e.setAttribute(donde, ahora);
+        });
+    },
+    // Las fuentes de la pixelada solo se descargan si hacen falta
     cargar() {
-        if ($('fuentes-normal')) return;
+        if ($('fuentes-pixel')) return;
         const l = document.createElement('link');
-        l.id = 'fuentes-normal'; l.rel = 'stylesheet';
-        l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap';
+        l.id = 'fuentes-pixel'; l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap';
         document.head.appendChild(l);
     },
 };
 try { Letra.poner(localStorage.getItem('letra')); } catch (e) { /* sin almacenamiento */ }
+document.addEventListener('DOMContentLoaded', () => Letra.logos());
 
 // Idioma y letra: desplegable en la barra de arriba. El idioma se guarda y recarga (ver assets/i18n.js); la letra cambia al momento.
 function montarIdioma() {
@@ -194,7 +204,7 @@ function montarIdioma() {
         </ul>
         <div class="grupo" aria-hidden="true">Letra</div>
         <ul role="listbox" aria-label="Letra">
-            ${[['pixel', 'Pixelada'], ['normal', 'Letra normal']].map(([cual, nombre]) =>
+            ${[['normal', 'Letra normal'], ['pixel', 'Pixelada']].map(([cual, nombre]) =>
                 `<li role="option" tabindex="-1" data-letra="${cual}" aria-selected="${cual === Letra.actual}">${nombre}</li>`).join('')}
         </ul>
         </div>`;
@@ -266,8 +276,22 @@ function montarPizza() {
 }
 document.addEventListener('DOMContentLoaded', montarPizza);
 
+// ---------- Retos diarios (los que tienen top y racha; mismas claves que RETOS en comun/marcas.py) ----------
+const RETOS_DIARIOS = {
+    torre: { nombre: 'La Pirámide', icono: 'piramide', pagina: 'tower.html' },
+    rastreo: { nombre: 'Rastreo', icono: 'huella', pagina: 'rastreo.html' },
+    maestro: { nombre: 'Rastreo Maestro', icono: 'corona', pagina: 'rastreo.html?modo=maestro' },
+    pixel: { nombre: 'Pixelado', icono: 'pixeles', pagina: 'pixel.html' },
+    emoji: { nombre: 'Emojis', icono: 'cara', pagina: 'emojis.html' },
+    pokedex: { nombre: 'Entrada Pokédex', icono: 'libro', pagina: 'pokedex.html' },
+    impostor: { nombre: 'Impostor', icono: 'mascara', pagina: 'impostor.html' },
+    sonido: { nombre: '¿Quién suena?', icono: 'altavoz', pagina: 'sonido.html' },
+    cuadricula: { nombre: 'Cuadrícula', icono: 'cuadricula', pagina: 'cuadricula.html' },
+};
+
 // ---------- Sesión ----------
 const Auth = {
+    rachas: {},      // {juego: {actual, mejor}}: las trae `comprobar`
     get user() { return localStorage.getItem('username'); },
     get token() { return localStorage.getItem('token'); },
     oyentes: [],
@@ -275,27 +299,51 @@ const Auth = {
     guardar(data) {
         localStorage.setItem('username', data.username);
         localStorage.setItem('token', data.token);
-        if (data.racha !== undefined && data.racha !== null) localStorage.setItem('racha', data.racha);
-        this.oyentes.forEach(fn => fn());
+        localStorage.setItem('racha', data.racha || 0);
+        this.avisar();
+        this.comprobar();
+    },
+    avisar() { this.oyentes.forEach(fn => fn()); },
+    olvidar() {
+        ['username', 'token', 'racha'].forEach(k => localStorage.removeItem(k));
+        this.rachas = {};
+        this.avisar();
     },
     async salir() {
         try { await api('/logout', { method: 'POST' }); } catch (e) { /* da igual */ }
-        localStorage.removeItem('username');
-        localStorage.removeItem('token');
-        localStorage.removeItem('racha');
-        this.oyentes.forEach(fn => fn());
+        this.olvidar();
         toast('Sesión cerrada');
     },
+    // Al cargar cada página y al acabar un reto: ¿sigue valiendo la sesión? De paso trae tus rachas.
+    // Sin esto, con una sesión caducada seguía poniendo «Hola, Ana» pero nada se guardaba en la cuenta.
+    async comprobar() {
+        const token = this.token;
+        if (!token) return;
+        let d;
+        try { d = await api('/sesion'); } catch (e) { return; }      // sin conexión se queda como estaba
+        if (token !== this.token) return;                            // ha salido o ha cambiado de cuenta mientras llegaba
+        if (!d.usuario) { this.olvidar(); toast('Tu sesión ha caducado: vuelve a entrar', 'error'); return; }
+        localStorage.setItem('racha', d.racha);
+        this.rachas = d.rachas;
+        this.avisar();
+    },
 };
+// Entrar o salir en una pestaña vale para las demás.
+window.addEventListener('storage', e => { if (e.key === 'token') Auth.avisar(); });
 
 // Las sesiones de la versión anterior no tenían token: hay que volver a entrar.
 if (Auth.user && !Auth.token) localStorage.removeItem('username');
 
-// Id anónimo de este navegador: es el mismo `pid` con el que entras en las salas, y el servidor lo usa
-// para contar cuánta gente juega a cada juego (estadísticas del menú). No dice quién eres.
+// Id anónimo de este navegador: con él entras en las salas, se guarda lo que juegas hoy sin cuenta y el servidor
+// cuenta cuánta gente juega a cada cosa. No dice quién eres, y se cambia por otro a los 13 meses (ver legal.html).
 const ID_JUGADOR = (() => {
-    let id = localStorage.getItem('pb_pid');
-    if (!id) { id = crypto.randomUUID?.() || String(Math.random()).slice(2); localStorage.setItem('pb_pid', id); }
+    let id = localStorage.getItem('pb_pid'), desde = localStorage.getItem('pb_pid_desde');
+    if (!id || (desde && Date.now() - Date.parse(desde) > 395 * 864e5)) {
+        id = crypto.randomUUID?.() || String(Math.random()).slice(2) + String(Math.random()).slice(2);
+        localStorage.setItem('pb_pid', id);
+        desde = null;
+    }
+    if (!desde) localStorage.setItem('pb_pid_desde', new Date().toISOString().slice(0, 10));
     return id;
 })();
 
@@ -323,6 +371,7 @@ function openModal(id) {
 }
 function closeModal(id) {
     $(id).classList.remove('open');
+    $(id).dispatchEvent(new Event('cerrada'));
     if (ultimoFoco) ultimoFoco.focus?.();
 }
 document.addEventListener('keydown', e => {
@@ -359,6 +408,8 @@ function montarAuth() {
                 <div class="form-error" id="auth-error" role="alert"></div>
                 <button class="btn primary" type="submit" id="auth-submit" style="width:100%; padding:12px;">Entrar</button>
             </form>
+            <p class="modal-note hidden" id="auth-legal"><span>Apunta la contraseña: no pedimos correo, así que no se puede recuperar.</span><br>
+                <span>Al crear la cuenta aceptas las <a href="./legal.html#condiciones" target="_blank">condiciones</a> y la <a href="./legal.html#privacidad" target="_blank">privacidad</a>, y dices que tienes 14 años o más, o permiso de tus padres.</span></p>
             <p class="modal-note">Una sola cuenta para todos los juegos: ranking, rachas y tu nombre en las salas.</p>
         </div>
     </div>`;
@@ -366,9 +417,9 @@ function montarAuth() {
     $('auth-form').addEventListener('submit', procesarAuth);
 }
 
-function openAuth() {
+function openAuth(modo = authMode) {
     montarAuth();
-    $('auth-error').textContent = '';
+    switchAuthTab(modo);
     openModal('authModal');
 }
 
@@ -378,6 +429,7 @@ function switchAuthTab(m) {
     $('tabReg').classList.toggle('active', m === 'reg');
     $('auth-submit').textContent = m === 'login' ? 'Entrar' : 'Crear cuenta';
     $('auth-pass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    $('auth-legal').classList.toggle('hidden', m === 'login');
     $('auth-error').textContent = '';
 }
 
@@ -404,6 +456,7 @@ async function procesarAuth(e) {
             $('auth-form').reset();
             Auth.guardar(data);
             toast(authMode === 'login' ? `¡Hola de nuevo, ${data.username}!` : `Cuenta creada. ¡Bienvenido, ${data.username}!`);
+            if (data.recuperado.length) toast('Lo que has jugado hoy ya está en tu cuenta');
         } else {
             err.textContent = data.message || 'No se pudo completar.';
         }
@@ -414,7 +467,7 @@ async function procesarAuth(e) {
     }
 }
 
-// Pinta "Entrar" o "Hola, X · Salir" en el contenedor indicado y lo mantiene al día.
+// Pinta «Entrar» o «Hola, X» (abre tu cuenta) en el contenedor indicado y lo mantiene al día.
 function pintarAuth(contenedor) {
     const pintar = () => {
         const avatar = `<button class="avatar-mini" onclick="abrirSelectorAvatar()" title="Cambiar tu Pokémon" aria-label="Cambiar tu Pokémon">${retratoHTML(Avatar.id)}</button>`;
@@ -422,14 +475,105 @@ function pintarAuth(contenedor) {
             contenedor.innerHTML = `${avatar}<button class="btn primary" onclick="openAuth()">Entrar</button>`;
         } else {
             contenedor.innerHTML = `${avatar}
-                <span class="user-name">Hola, <b>${escapeHTML(Auth.user)}</b></span>
-                <button class="btn ghost" onclick="Auth.salir()" data-notr>${IDIOMA === 'en' ? 'Log out' : 'Salir'}</button>`;
+                <button class="btn ghost user-name" onclick="abrirCuenta()" title="Tu cuenta" aria-label="Tu cuenta"><i class="ic ic-persona"></i><span class="hola">Hola,</span> <b data-notr>${escapeHTML(Auth.user)}</b></button>`;
         }
     };
     pintar();
     Auth.onChange(pintar);
     Avatar.onChange(pintar);
+    Auth.comprobar();
 }
+
+// ---------- Tu cuenta: rachas, salir y borrarla ----------
+function abrirCuenta() {
+    if (!$('cuentaModal')) {
+        document.body.insertAdjacentHTML('beforeend', `
+        <div id="cuentaModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cuenta-titulo">
+            <div class="modal-card">
+                <button class="btn icon ghost modal-close" onclick="closeModal('cuentaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
+                <h2 id="cuenta-titulo" data-notr></h2>
+                <h3><i class="ic ic-llama"></i> Tus rachas</h3>
+                <ul class="mis-rachas" id="mis-rachas"></ul>
+                <button class="btn" style="width:100%" onclick="closeModal('cuentaModal'); Auth.salir()">Cerrar sesión</button>
+                <details class="borrar-cuenta" id="borrar-cuenta">
+                    <summary>Borrar mi cuenta</summary>
+                    <form onsubmit="event.preventDefault(); borrarCuenta()">
+                        <p>Se borran tu usuario, tus rachas y tus marcas en los tops. No se puede deshacer.</p>
+                        <div class="field">
+                            <label for="borrar-pass">Escribe tu contraseña</label>
+                            <input type="password" id="borrar-pass" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-error" id="borrar-error" role="alert"></div>
+                        <button class="btn peligro" type="submit" style="width:100%">Borrar para siempre</button>
+                    </form>
+                </details>
+            </div>
+        </div>`);
+        Auth.onChange(pintarMisRachas);
+    }
+    $('cuenta-titulo').textContent = Auth.user;
+    $('borrar-cuenta').open = false;
+    $('borrar-pass').value = $('borrar-error').textContent = '';
+    pintarMisRachas();
+    Auth.comprobar();
+    openModal('cuentaModal');
+}
+function pintarMisRachas() {
+    const mias = Object.entries(RETOS_DIARIOS).filter(([k]) => Auth.rachas[k]);
+    const dias = n => n === 1 ? '1 día' : `${n} días`;
+    $('mis-rachas').innerHTML = mias.map(([k, r]) => {
+        const { actual, mejor } = Auth.rachas[k];
+        return `<li class="${actual ? 'viva' : ''}">${icono(r.icono)} <a href="./${r.pagina}">${r.nombre}</a>
+            <span><b>${dias(actual)}</b> <small>Mejor: ${dias(mejor)}</small></span></li>`;
+    }).join('') || '<li class="vacia">Acaba un reto diario y empieza la primera.</li>';
+}
+async function borrarCuenta() {
+    try { await api('/cuenta/borrar', { method: 'POST', body: JSON.stringify({ password: $('borrar-pass').value }) }); }
+    catch (e) { $('borrar-error').textContent = e.message; return; }
+    closeModal('cuentaModal');
+    Auth.olvidar();
+    toast('Cuenta borrada');
+}
+
+// ---------- Contacto: botón al pie de todas las páginas ----------
+const CORREO = ['alvaroddcc', 'gmail.com'].join('@');     // en dos trozos, para los robots que buscan direcciones en el código
+const MOTIVOS = [
+    { icono: 'bombilla', titulo: 'Tengo una idea', texto: 'Un modo nuevo, un cambio en otro…', asunto: 'Idea para PokeArcade', cuerpo: ['Mi idea:'] },
+    { icono: 'aviso', titulo: 'Algo no funciona', texto: 'Cuéntame qué ha pasado y dónde.', asunto: 'Fallo en PokeArcade', cuerpo: ['Qué ha pasado:', 'Móvil u ordenador:', 'Página:'] },
+    { icono: 'bocadillo', titulo: 'Otra cosa', texto: 'Dudas, sugerencias o saludar.', asunto: 'Hola, PokeArcade', cuerpo: [] },
+];
+function montarContacto() {
+    document.querySelector('footer')?.insertAdjacentHTML('afterbegin',
+        `<button class="btn contacto" onclick="abrirContacto()"><i class="ic ic-correo"></i> <span>Contacto: ideas y fallos</span></button>
+        <nav class="enlaces-legales" aria-label="Textos legales"><a href="./legal.html#aviso">Aviso legal</a> <a href="./legal.html#privacidad">Privacidad</a>
+            <a href="./legal.html#cookies">Cookies</a> <a href="./legal.html#condiciones">Condiciones</a></nav>`);
+    document.querySelectorAll('.correo-legal').forEach(a => { a.href = `mailto:${CORREO}`; a.textContent = CORREO; });
+}
+function abrirContacto() {
+    if (!$('contactoModal')) {
+        const enlace = m => {
+            const cuerpo = m.cuerpo.map(l => tr(l) + (l === 'Página:' ? ` ${location.pathname}` : ' ')).join('\n\n');
+            return `mailto:${CORREO}?subject=${encodeURIComponent(tr(m.asunto))}${cuerpo ? `&body=${encodeURIComponent(cuerpo)}` : ''}`;
+        };
+        document.body.insertAdjacentHTML('beforeend', `
+        <div id="contactoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="contacto-titulo">
+            <div class="modal-card">
+                <button class="btn icon ghost modal-close" onclick="closeModal('contactoModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
+                <h2 id="contacto-titulo">Escríbeme</h2>
+                ${MOTIVOS.map(m => `<a class="motivo" href="${enlace(m)}">${icono(m.icono)}<span><b>${m.titulo}</b><small>${m.texto}</small></span></a>`).join('')}
+                <p class="modal-note">¿No se abre tu correo? Escribe a esta dirección:</p>
+                <div class="direccion"><span data-notr>${CORREO}</span>
+                    <button class="btn" onclick="copiarCorreo()"><i class="ic ic-copiar"></i> Copiar</button></div>
+            </div>
+        </div>`);
+    }
+    openModal('contactoModal');
+}
+async function copiarCorreo() {
+    try { await navigator.clipboard.writeText(CORREO); toast('Dirección copiada'); }
+    catch (e) { getSelection().selectAllChildren(document.querySelector('#contactoModal .direccion span')); }     // sin permiso: que la copie a mano
+}
+document.addEventListener('DOMContentLoaded', montarContacto);
 
 // ---------- Confeti (sin librerías) ----------
 function lanzarConfeti() {

@@ -1,4 +1,4 @@
-/* Lo común de los juegos con sala: PokeBomb, Rareza, ¡Mentiroso! y Subasta. Es la pareja de comun/salas.py.
+/* Lo común de los juegos con sala: PokeBomb, Rareza, ¡Mentiroso!, Subasta y Tres en raya. Es la pareja de comun/salas.py.
  *
  * Pone la conexión, tu perfil de la portada, la sala de espera (la misma para todos, con el selector de modo) y los
  * botones del final. Cada página llama una vez a montarSala() y aporta solo lo suyo:
@@ -24,10 +24,10 @@ const JUEGOS_SALA = {
     rareza: { nombre: 'Rareza', titulo: 'Rareza', icono: 'lupa', color: '#8f86e6', min: 1, max: 10, lema: 'Cuanto más rara sea tu respuesta, más puntos.' },
     mentiroso: { nombre: 'Mentiroso', titulo: '¡Mentiroso!', icono: 'bocadillo', color: '#f0839f', min: 2, max: 8, lema: 'Di cuántos sabes nombrar o llama mentiroso al anterior.' },
     subasta: { nombre: 'Subasta', titulo: 'La Subasta', icono: 'martillo', color: '#f5c542', min: 2, max: 2, lema: 'Puja por los Pokémon y gana el combate de stats.' },
+    raya: { nombre: 'Tres en raya', titulo: 'Tres en raya', icono: 'raya', color: '#a4cf4a', min: 2, max: 2, lema: 'Nombra un Pokémon que cumpla las dos condiciones y quédate la casilla.' },
 };
 
-let pid = localStorage.getItem('pb_pid');   // quién eres para las salas; no hace falta cuenta
-if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
+let pid = null;              // quién eres en esta sala: lo dice el servidor al conectar
 
 let paginaSala = null;       // lo que la página le pasó a montarSala()
 let ws = null, sala = null;  // la conexión y el último estado recibido
@@ -121,12 +121,13 @@ function volverAlInicio() {
 function conectar(codigo) {
     codigoSala = codigo;
     cerrandoAdrede = false;
-    const datos = new URLSearchParams({ pid, nombre: nombreJugador(), avatar: Avatar.id, token: Auth.token || '' });
+    const datos = new URLSearchParams({ pid: ID_JUGADOR, nombre: nombreJugador(), avatar: Avatar.id });
     const conexion = ws = new WebSocket(`${WS_URL}/ws/${paginaSala.ruta}/${codigo}?${datos}`);
     ws.onopen = () => {
         reintentos = 0;
         $('conexion').classList.add('hidden');
         history.replaceState(null, '', `?sala=${codigo}`);
+        if (Auth.token && paginaSala.ruta === 'pokebomb') enviar({ t: 'sesion', token: Auth.token });   // para los récords
     };
     ws.onmessage = e => recibir(JSON.parse(e.data));
     ws.onclose = () => {
@@ -144,7 +145,8 @@ function enviar(msg) {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 function recibir(m) {
-    if (m.t === 'estado') {
+    if (m.t === 'tu') pid = m.id;
+    else if (m.t === 'estado') {
         sala = m.sala;
         $('btn-salir-sala').classList.remove('hidden');
         document.body.classList.add('en-sala');

@@ -1,0 +1,21 @@
+{
+  "_": "Marcas de la CPU con las que empiezan los tops (ver comun/tops.py). Son fáciles de superar a propósito. En «diarios», entre qué valores sale la marca de cada rival cada día.",
+  "rivales": {"Meowth": 52, "Psyduck": 54, "Magikarp": 129},
+  "rachas": [3, 2, 1],
+  "diarios": {
+    "torre": [[240, 330], [390, 520], [700, 900]],
+    "rastreo": [[9, 11], [13, 16], [19, 24]],
+    "maestro": [[13, 16], [19, 23], [28, 35]],
+    "impostor": [[5, 6], [3, 4], [1, 2]],
+    "pixel": [[12, 15], [7, 10], [2, 5]],
+    "sonido": [[12, 15], [7, 10], [2, 5]],
+    "pokedex": [[12, 15], [7, 10], [2, 5]],
+    "emoji": [[12, 15], [7, 10], [2, 5]],
+    "cuadricula": [[170, 220], [90, 140], [25, 60]]
+  },
+  "records": {
+    "bomb": {"normal": [12, 7, 3], "dificil": [8, 4, 1]},
+    "tipos": {"normal": [10, 6, 3], "dificil": [6, 3, 1]},
+    "rareza": {"facil": [6, 4, 2], "dificil": [4, 2, 1]}
+  }
+}

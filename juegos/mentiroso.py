@@ -267,10 +267,9 @@ def crear_sala():
 
 @router.websocket("/ws/mentiroso/{codigo}")
 async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25):
-    sala = await salas.abrir(ws, SALAS, codigo)
+    sala, pid = await salas.abrir(ws, SALAS, codigo, pid)
     if not sala:
         return
-    pid = pid[:40]
     j = sala.jugadores.get(pid)
     if j:   # reconexión
         await salas.reconectar(j, ws)

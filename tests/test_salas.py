@@ -11,9 +11,12 @@ from fastapi import HTTPException, WebSocketDisconnect
 
 import main  # noqa: F401  (registra los juegos)
 from comun import salas
-from juegos import mentiroso, pokebomb, subasta
+from juegos import mentiroso, pokebomb, subasta, tres_en_raya
 
-SOCKETS = {"bomb": pokebomb.ws_sala, "rareza": pokebomb.ws_sala, "mentiroso": mentiroso.ws_sala, "subasta": subasta.ws_sala}
+id_publico, salas.id_publico = salas.id_publico, str      # aquí cada uno se ve con su nombre, sin disfrazar
+
+SOCKETS = {"bomb": pokebomb.ws_sala, "rareza": pokebomb.ws_sala, "mentiroso": mentiroso.ws_sala, "subasta": subasta.ws_sala,
+           "raya": tres_en_raya.ws_sala}
 
 
 class Navegador:
@@ -64,6 +67,19 @@ async def abrir(juego: str, *pids: str):
     return codigo, gente
 
 
+class IdDelNavegador(unittest.IsolatedAsyncioTestCase):
+    async def test_los_demas_no_ven_el_de_verdad(self):
+        secreto = "id-secreto-de-ana"
+        with mock.patch.object(salas, "id_publico", id_publico):
+            for juego in SOCKETS:
+                _, (ana, blas) = await abrir(juego, secreto, "id-secreto-de-blas")
+                yo = ana.ultimo("tu")["id"]
+                self.assertIn(yo, [j["id"] for j in blas.sala["jugadores"]], juego)
+                for m in blas.recibidos:        # el nombre sí es el que cada uno pone: aquí, recortado
+                    self.assertNotIn(secreto, str(m).replace(f"'nombre': '{salas.limpiar_nombre(secreto)}'", ""), juego)
+                self.assertNotEqual(yo, secreto)
+
+
 class CambiarDeModo(unittest.IsolatedAsyncioTestCase):
     async def test_de_cualquiera_a_cualquiera_con_el_mismo_codigo(self):
         for origen in SOCKETS:
@@ -109,7 +125,7 @@ class CambiarDeModo(unittest.IsolatedAsyncioTestCase):
 
 class DespuesDeJugar(unittest.IsolatedAsyncioTestCase):
     async def test_quien_se_va_al_final_sigue_en_la_clasificacion_y_no_en_la_sala(self):
-        for juego in ("bomb", "rareza", "mentiroso", "subasta"):
+        for juego in ("bomb", "rareza", "mentiroso", "subasta", "raya"):
             codigo, (ana, blas) = await abrir(juego, "ana", "blas")
             sala = salas.JUEGOS[juego].salas[codigo]
             sala.estado = "fin"
@@ -122,7 +138,7 @@ class DespuesDeJugar(unittest.IsolatedAsyncioTestCase):
             await ana.se_va()
 
     async def test_recargar_al_final_no_te_echa(self):
-        for juego in ("bomb", "mentiroso", "subasta"):
+        for juego in ("bomb", "mentiroso", "subasta", "raya"):
             codigo, (ana, blas) = await abrir(juego, "ana", "blas")
             salas.JUEGOS[juego].salas[codigo].estado = "fin"
             await blas.se_va()
@@ -131,7 +147,7 @@ class DespuesDeJugar(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(any(j.get("espectador") for j in blas.sala["jugadores"]), juego)
 
     async def test_el_anfitrion_que_recarga_sigue_mandando(self):
-        for juego in ("bomb", "mentiroso", "subasta"):
+        for juego in ("bomb", "mentiroso", "subasta", "raya"):
             codigo, (ana, blas) = await abrir(juego, "ana", "blas")
             await ana.se_va()
             self.assertEqual(blas.sala["anfitrion"], "blas", juego)   # mientras falta, la sala no se queda sin nadie al mando
@@ -174,21 +190,37 @@ class DespuesDeJugar(unittest.IsolatedAsyncioTestCase):
         sala.tarea.cancel()
 
 
-class SubastaContraLaCPU(unittest.IsolatedAsyncioTestCase):
+class JuegosDeDos(unittest.IsolatedAsyncioTestCase):
     async def test_la_cpu_cede_el_sitio_a_una_persona(self):
-        codigo, (ana,) = await abrir("subasta", "ana")
-        await ana.manda(t="cpu", activar=True)
-        self.assertTrue(ana.sala["jugadores"][1]["cpu"])
-        await abrir_en("subasta", codigo, "blas")
-        self.assertEqual([j["id"] for j in ana.sala["jugadores"]], ["ana", "blas"])
+        for juego in ("subasta", "raya"):
+            codigo, (ana,) = await abrir(juego, "ana")
+            await ana.manda(t="cpu", activar=True)
+            self.assertTrue(ana.sala["jugadores"][1]["cpu"], juego)
+            await abrir_en(juego, codigo, "blas")
+            self.assertEqual([j["id"] for j in ana.sala["jugadores"]], ["ana", "blas"], juego)
 
     async def test_recargar_no_quita_la_cpu(self):
-        codigo, (ana,) = await abrir("subasta", "ana")
-        await ana.manda(t="cpu", activar=True)
-        await ana.se_va()
-        ana = await abrir_en("subasta", codigo, "ana")
-        self.assertEqual({j["id"] for j in ana.sala["jugadores"]}, {"ana", "cpu"})
-        self.assertEqual(ana.sala["anfitrion"], "ana")
+        for juego in ("subasta", "raya"):
+            codigo, (ana,) = await abrir(juego, "ana")
+            await ana.manda(t="cpu", activar=True)
+            await ana.se_va()
+            ana = await abrir_en(juego, codigo, "ana")
+            self.assertEqual({j["id"] for j in ana.sala["jugadores"]}, {"ana", "cpu"}, juego)
+            self.assertEqual(ana.sala["anfitrion"], "ana", juego)
+
+    async def test_el_tercero_mira_y_no_puede_tocar_nada(self):
+        for juego in ("subasta", "raya"):
+            codigo, (ana, blas, carla) = await abrir(juego, "ana", "blas", "carla")
+            self.assertTrue(carla.ultimo("hola")["espectador"], juego)
+            self.assertEqual(len(ana.sala["jugadores"]), 2, juego)
+            await carla.manda(t="empezar")
+            self.assertEqual(carla.sala["estado"], "lobby", juego)
+
+    async def test_solo_no_se_puede_empezar(self):
+        for juego in ("subasta", "raya"):
+            _, (ana,) = await abrir(juego, "ana")
+            await ana.manda(t="empezar")
+            self.assertIn("Hacen falta 2 jugadores", ana.ultimo("error")["msg"], juego)
 
 
 class FinDeLaSubasta(unittest.TestCase):

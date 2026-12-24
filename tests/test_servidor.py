@@ -4,6 +4,7 @@ import re
 import tempfile
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 os.environ.setdefault("POKETOWER_DB", os.path.join(tempfile.mkdtemp(), "pruebas.db"))
 
@@ -13,6 +14,8 @@ import main                                                    # crea las tablas
 from comun import cuentas, limites, salas
 from comun.cuentas import UserAuth
 from juegos import torre
+
+cuentas.pwd_context.update(bcrypt__rounds=4)      # contraseñas rápidas, solo en las pruebas
 
 
 def desde(ip: str):
@@ -67,12 +70,12 @@ class Piramide(unittest.TestCase):
         self.assertEqual(len({p.id for p in t.pokemon_list}), 10)
 
     def test_ganar(self):
-        p = torre.start_tower(desde("1.1.1.1"), None)
+        p = torre.start_tower(desde("1.1.1.1"))
         r = torre.verify_order(torre.VerifyBody(game_id=p["game_id"], orden=self.orden()))
         self.assertEqual((r["status"], len(r["info"])), ("correct", 10))
 
     def test_perder_ensena_la_solucion(self):
-        p = torre.start_tower(desde("1.1.1.1"), None)
+        p = torre.start_tower(desde("1.1.1.1"))
         for vidas in (2, 1):
             r = torre.verify_order(torre.VerifyBody(game_id=p["game_id"], orden=self.orden(reves=True)))
             self.assertEqual((r["status"], r["vidas"], "info" in r), ("wrong", vidas, False))
@@ -96,6 +99,26 @@ class Paginas(unittest.TestCase):
     def test_todas_usan_la_misma_version_de_los_archivos(self):
         versiones = {v for a in {*main.PAGINAS.values(), "404.html"} for v in re.findall(r"\?v=(\d+)", main._leer(a))}
         self.assertEqual(len(versiones), 1, versiones)
+
+    def test_la_direccion_publica(self):
+        """Para Google y para la imagen al compartir: la de Railway sale sola y la del dominio propio manda."""
+        aqui, railway, propia = desde("1.1.1.1"), {"RAILWAY_PUBLIC_DOMAIN": "x.up.railway.app"}, {"POKEARCADE_URL": "https://poke.es/"}
+        for entorno, base in (({}, "http://localhost"), (railway, "https://x.up.railway.app"), ({**railway, **propia}, "https://poke.es")):
+            with mock.patch.dict(os.environ, entorno):
+                self.assertIn(f"Sitemap: {base}/sitemap.xml", main.robots(aqui).body.decode())
+                self.assertIn(f"<loc>{base}/emojis.html</loc>", main.mapa_del_sitio(aqui).body.decode())
+                for pagina, buena in (("", "/"), ("index", "/"), ("emojis", "/emojis.html"), ("legal", "/legal.html")):
+                    self.assertIn(f'<link rel="canonical" href="{base}{buena}">', main.pagina_web(aqui, pagina).body.decode())
+
+    def test_todas_llevan_a_los_textos_legales(self):
+        """Los enlaces del pie los pone common.js, así que hace falta un <footer> y ese archivo."""
+        for archivo in set(main.PAGINAS.values()):
+            html = main._leer(archivo)
+            self.assertTrue("<footer" in html and "assets/common.js" in html, archivo)
+        for apartado in ("aviso", "privacidad", "cookies", "condiciones"):
+            self.assertIn(f"./legal.html#{apartado}", main._leer("assets/common.js"))
+            for id_ in (apartado, f"en-{apartado}"):
+                self.assertIn(f'<section id="{id_}"', main._leer("legal.html"))
 
     def test_cada_juego_de_adivinar_tiene_su_titulo(self):
         self.assertIn("<title>Emojis · PokeArcade</title>", main.pagina_web(desde("1.1.1.1"), "emojis").body.decode())
