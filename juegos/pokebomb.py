@@ -23,6 +23,7 @@ from comun import salas
 from comun.cuentas import usuario_de_token
 from comun.db import get_db
 from comun.estadisticas import registrar
+from comun.rareza import guardar_picks, puntuaciones
 from comun.salas import JugadorBase, SalaBase
 
 router = APIRouter()
@@ -88,6 +89,7 @@ class Sala(SalaBase):
     usados: set = field(default_factory=set)
     explota_en: float = 0.0
     turno_resuelto: Optional[asyncio.Event] = None
+    explotada: bool = False         # la bomba acaba de explotar: nadie puede responder en la pausa
     explosiones_reto: int = 0       # cuántos han explotado ya con el reto actual (máx. 1 antes de cambiarlo)
     ultimo: Optional[dict] = None   # último evento (para quien se reconecta)
     # rareza
@@ -129,6 +131,7 @@ class Sala(SalaBase):
         }
         if self.modo == "bomb":
             datos.update({"portador": self.portador, "silaba": self.silaba, "variante": self.variante,
+                          "explotada": self.explotada,
                           "usados": len(self.usados),
                           "ritmo": round(1 / self.ritmo(), 2)})
         else:
@@ -204,6 +207,7 @@ async def bucle_bomba(sala: Sala) -> None:
         minimo = max(TURNO_MIN_FINAL, TURNO_MIN * sala.ritmo())
         sala.explota_en = max(sala.explota_en, time.time() + minimo)
         sala.turno_resuelto = asyncio.Event()
+        sala.explotada = False
         for j in sala.jugadores.values():
             j.escribiendo = ""
         await sala.difundir_estado()
@@ -214,6 +218,9 @@ async def bucle_bomba(sala: Sala) -> None:
             sala.silaba = nuevo_reto(sala, evitar=sala.silaba)
             sala.explosiones_reto = 0
         except asyncio.TimeoutError:
+            # Primero cerramos el turno: una respuesta que llegue ya tarde no cuenta ni gasta el Pokémon.
+            sala.turno_resuelto.set()
+            sala.explotada = True
             victima = sala.jugadores[sala.portador]
             victima.vidas -= 1
             if victima.vidas <= 0:
@@ -248,7 +255,9 @@ def _ejemplo_silaba(sala: Sala) -> Optional[str]:
 async def intentar_palabra(sala: Sala, j: Jugador, texto: str) -> None:
     if sala.estado != "jugando" or sala.modo != "bomb" or sala.portador != j.id:
         return
-    if sala.turno_resuelto is None or sala.turno_resuelto.is_set():
+    if sala.turno_resuelto is None or sala.turno_resuelto.is_set() or sala.explotada:
+        return
+    if time.time() >= sala.explota_en:   # llegó después de la explosión
         return
     # Una letra de error se perdona; si hay dudas, gana el Pokémon que sí valdría aquí.
     poke, corregido = pd.buscar_tolerante(
@@ -288,34 +297,6 @@ async def intentar_palabra(sala: Sala, j: Jugador, texto: str) -> None:
 # Modo rareza (supervivencia)
 # ---------------------------------------------------------------------------
 
-def _picks_por_pokemon() -> dict[int, int]:
-    """Cuántas veces se ha respondido cada Pokémon en cualquier pregunta de Rareza."""
-    conn = get_db()
-    filas = conn.execute("SELECT pokemon_id, SUM(n) FROM rareza_respuestas GROUP BY pokemon_id").fetchall()
-    conn.close()
-    return dict(filas)
-
-
-def _picks_globales(clave: str) -> dict[int, int]:
-    conn = get_db()
-    filas = conn.execute("SELECT pokemon_id, n FROM rareza_respuestas WHERE cat_key=?", (clave,)).fetchall()
-    conn.close()
-    return dict(filas)
-
-
-def _guardar_picks(clave: str, ids: list[int]) -> None:
-    if not ids:
-        return
-    conn = get_db()
-    conn.executemany(
-        "INSERT INTO rareza_respuestas (cat_key, pokemon_id, n) VALUES (?, ?, 1) "
-        "ON CONFLICT(cat_key, pokemon_id) DO UPDATE SET n = n + 1",
-        [(clave, pid) for pid in ids],
-    )
-    conn.commit()
-    conn.close()
-
-
 async def bucle_rareza(sala: Sala) -> None:
     while not sala.partida_acabada():
         sala.ronda += 1
@@ -343,7 +324,7 @@ async def bucle_rareza(sala: Sala) -> None:
 
 def resolver_ronda(sala: Sala) -> None:
     cat = sala.categoria
-    rareza = pd.puntuaciones_rareza(cat, _picks_globales(cat.clave), _picks_por_pokemon())
+    rareza = puntuaciones(cat)
     vivos = sala.activos()
     elecciones: dict[int, int] = {}
     for j in vivos:
@@ -355,7 +336,7 @@ def resolver_ronda(sala: Sala) -> None:
         if j.respuesta:
             base = rareza[j.respuesta]
             repetidos = elecciones[j.respuesta]
-            puntos = base // repetidos     # si coincidís, os repartís los puntos
+            puntos = max(1, base // repetidos)     # si coincidís, os repartís los puntos
         else:
             base, repetidos, puntos = None, 0, -1
         j.rondas += 1
@@ -394,7 +375,7 @@ def resolver_ronda(sala: Sala) -> None:
         "mas_populares": [dict(pd.resumen(p), rareza=rareza[p["id"]]) for p in ordenados[-3:][::-1]],
         "total_validos": len(cat.validos),
     }
-    _guardar_picks(cat.clave, [j.respuesta for j in vivos if j.respuesta])
+    guardar_picks(cat.clave, [j.respuesta for j in vivos if j.respuesta])
 
 
 async def responder_rareza(sala: Sala, j: Jugador, texto: str) -> None:
@@ -538,11 +519,6 @@ def lista_pokedex():
     return [pd.resumen(p) for p in pd.POKEDEX]
 
 
-@router.get("/pokebomb/salas/{codigo}")
-def info_sala(codigo: str):
-    return salas.info_sala(SALAS, codigo, "modo")
-
-
 @router.websocket("/ws/pokebomb/{codigo}")
 async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25, token: str = ""):
     sala = await salas.abrir(ws, SALAS, codigo)
@@ -555,18 +531,17 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
         await salas.reconectar(j, ws)
         j.nombre = salas.limpiar_nombre(nombre) if nombre else j.nombre
     else:
-        if len(sala.jugadores) >= MAX_JUGADORES:
+        if sala.llena(MAX_JUGADORES):
             await salas.rechazar(ws, "La sala está llena")
             return
-        en_curso = sala.estado in ("jugando", "resultados")   # si ya ha empezado, entra a mirar
+        en_curso = sala.estado != "lobby"   # si ya ha empezado (o acaba de terminar), entra a mirar
         j = Jugador(id=pid, nombre=salas.limpiar_nombre(nombre), avatar=salas.avatar_valido(avatar),
                     ws=ws, espectador=en_curso, vivo=not en_curso)
         sala.jugadores[pid] = j
     j.username = usuario_de_token(token) or None
     if j.username:   # con sesión iniciada sales con tu nombre de cuenta en el marcador
         j.nombre = j.username
-    if sala.necesita_anfitrion():
-        sala.anfitrion = pid
+    sala.reclamar_anfitrion(j)
     sala.vacia_desde = None
     await sala.difundir_estado()
 
@@ -602,9 +577,9 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
                     sala.dificultad = msg["dificultad"]
                 if sala.modo == "bomb" and sala.dificultad not in DIFICULTADES_BOMBA:
                     sala.dificultad = "normal"
-                sala.estado = "lobby"
-                await sala.difundir_estado()
+                await sala.volver_a_la_sala()
             elif t == "empezar" and es_anfitrion and sala.en_pausa():
+                sala.quitar_ausentes()
                 await empezar(sala)
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass

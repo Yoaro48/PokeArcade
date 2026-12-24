@@ -346,11 +346,6 @@ def crear_sala():
     return {"codigo": crear_sala_para()}
 
 
-@router.get("/subasta/salas/{codigo}")
-def info_sala(codigo: str):
-    return salas.info_sala(SALAS, codigo)
-
-
 @router.websocket("/ws/subasta/{codigo}")
 async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25):
     sala = await salas.abrir(ws, SALAS, codigo)
@@ -358,6 +353,8 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
         return
     pid = pid[:40]
     j = sala.jugadores.get(pid)
+    if not j and sala.estado == "lobby" and len(sala.jugadores) >= MAX_JUGADORES:
+        sala.jugadores.pop(CPU_ID, None)   # ha llegado alguien de verdad: la CPU le deja el sitio
     if j:   # reconexión
         await salas.reconectar(j, ws)
     elif len(sala.jugadores) < MAX_JUGADORES and sala.estado == "lobby":
@@ -366,8 +363,8 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
     else:   # sala llena o partida empezada: mira sin jugar
         j = None
         sala.espectadores[pid] = ws
-    if j and sala.necesita_anfitrion():
-        sala.anfitrion = pid
+    if j:
+        sala.reclamar_anfitrion(j)
     sala.vacia_desde = None
     await sala.enviar(ws, {"t": "hola", "espectador": j is None})
     await sala.difundir_estado()
@@ -399,7 +396,8 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
                     sala.jugadores.pop(CPU_ID, None)
                 await sala.difundir_estado()
             elif t == "empezar" and j.id == sala.anfitrion and sala.en_pausa():
-                if len(sala.jugadores) == 2:
+                if sum(x.conectado for x in sala.jugadores.values()) == 2:
+                    sala.quitar_ausentes()
                     await empezar(sala)
                 else:
                     error = "Hacen falta 2 jugadores (o activa la CPU)"

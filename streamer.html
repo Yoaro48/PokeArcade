@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <title>Modo streamer · PokeArcade</title>
+    <meta name="description" content="Juega a adivinar Pokémon con tu chat de Twitch: sale la pista y el primero que acierta se lleva el punto.">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Modo streamer · PokeArcade">
+    <meta property="og:description" content="Juega a adivinar Pokémon con tu chat de Twitch: sale la pista y el primero que acierta se lleva el punto.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <link rel="stylesheet" href="./assets/directo.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18"></script>
+    <script src="./assets/directo.js?v=18"></script>
+    <style>
+        .escenario { padding: 22px; text-align: center; min-height: 430px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+        .escenario .pregunta { font-family: var(--font-cifras); font-size: 1.6rem; margin: 0; }
+        .pixel-marco { width: min(340px, 70vw); aspect-ratio: 1; margin: 0 auto; border-radius: 8px; overflow: hidden; background: #ebeef5; border: 4px solid var(--text); }
+        .pixel-marco img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+        /* Emojis del sistema; Noto solo se descarga si al dispositivo le falta alguno (Windows 10, móviles viejos) */
+        .emojis-grandes { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size-adjust: none; font-size: clamp(3.6rem, 11vw, 7rem); letter-spacing: 8px; line-height: 1.2; }
+        .dex { font-size: 1.3rem; line-height: 1.55; font-weight: 500; max-width: 60ch; margin: 0 auto; text-wrap: pretty; }
+        .btn-sonar { width: 150px; height: 150px; font-size: 3.6rem; border-radius: 12px; margin: 0 auto; }
+        .pistas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 40px; align-items: center; }
+        .pista { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 6px; background: #12151b; font-weight: 500; }
+        .pista .ic { color: var(--yellow); }
+        .pista img { width: 92px; height: 92px; background: #ebeef5; border-radius: 4px; }
+        .solucion img { width: 220px; height: 220px; object-fit: contain; }
+        .solucion h2 { font-family: var(--font-cifras); font-size: 2.6rem; margin: 4px 0; line-height: 1.05; }
+        .ganadores { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+        .ganador { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 8px; background: #2c2540; border: 2px solid var(--twitch); font-weight: 700; font-size: 1.1rem; }
+        .ganador small { color: var(--muted); font-weight: 500; }
+        body.jugando .directo .escenario { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; gap: 8px; justify-content: flex-start; }
+        body.jugando .escenario > * { flex-shrink: 0; }
+        body.jugando .escenario .pregunta { font-size: 1.35rem; }
+        body.jugando #medio { flex: 1 1 0; min-height: 90px; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        body.jugando .pixel-marco { width: min(340px, 100cqw, 100cqh); height: min(340px, 100cqw, 100cqh); margin: 0; }
+        body.jugando .emojis-grandes { font-size: min(7rem, 17cqw, 60cqh); }
+        body.jugando .dex { max-height: 100%; overflow-y: auto; font-size: clamp(0.82rem, min(3.6cqw, 12cqh), 1.3rem); line-height: 1.4; }
+        body.jugando .btn-sonar { width: min(150px, 100cqw, 100cqh); height: min(150px, 100cqw, 100cqh); margin: 0; font-size: min(3.6rem, 40cqh); }
+        body.jugando .solucion { width: 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 4px; }
+        body.jugando .solucion > * { flex-shrink: 0; }
+        body.jugando .solucion > img { flex: 1 1 0; min-height: 56px; max-height: 220px; width: 100%; height: auto; }
+        body.jugando .solucion h2 { font-size: 1.9rem; margin: 0; }
+        body.jugando .ganadores { margin-top: 4px; gap: 6px; }
+        body.jugando .ganador { padding: 4px 10px; font-size: 0.95rem; }
+        body.jugando .pistas { min-height: 0; max-height: 45%; overflow-y: auto; gap: 6px; }
+        body.jugando .pistas:empty { display: none; }
+        body.jugando .pista { padding: 4px 10px; }
+        body.jugando .pista img { width: 70px; height: 70px; }
+
+        @media (max-width: 520px) { .escenario { min-height: 340px; padding: 16px; } }
+        /* En directo y estrecho: una columna, con el ranking en una caja baja */
+        @media (max-width: 900px) {
+            body.jugando .pista { padding: 2px 8px; font-size: 0.8rem; gap: 5px; }
+            body.jugando .pista img { width: 44px; height: 44px; }
+            body.jugando .directo .escenario { min-height: 0; padding: 8px; gap: 6px; }
+            body.jugando .escenario .pregunta { font-size: 1.1rem; }
+            body.jugando #medio { min-height: 84px; }
+            body.jugando .pistas { gap: 4px; }
+        }
+
+        /* Teclado del móvil abierto o ventana muy baja (ver ajustarAlto): sin ranking, y el marcador solo en la pantalla limpia */
+        @media (max-width: 960px) {
+            body.jugando.bajo .directo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+            body.jugando.bajo .directo aside, body.jugando.bajo:not(.limpia) .versus { display: none; }
+            body.jugando.bajo .directo .escenario { padding: 5px 8px; gap: 4px; }
+            body.jugando.bajo #medio { min-height: 74px; }
+            body.jugando.bajo .pistas { max-height: 40%; }
+            body.jugando.bajo #zona-reloj { display: flex; align-items: center; gap: 10px; }
+            body.jugando.bajo #zona-reloj .reloj { flex: 1; }
+        }
+        /* Móvil en horizontal: la respuesta y los botones en la misma fila */
+        @media (min-width: 600px) and (max-width: 960px) and (max-height: 500px) {
+            body.jugando main, body.limpia.jugando main { padding: 8px; }
+            body.jugando .estado-barra { margin-bottom: 6px; }
+            body.jugando .directo > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 8px; }
+            body.jugando .versus { grid-column: 1 / -1; }
+            body.jugando .directo .escenario { grid-row: 2; grid-column: 1 / -1; }
+            body.jugando .mi-respuesta, body.jugando .controles { grid-row: 3; margin-top: 6px; }
+            body.jugando .mi-respuesta.hidden + .controles { grid-column: 1 / -1; }
+            body.jugando.bajo #medio { min-height: 62px; }
+            body.jugando .solucion > img { min-height: 40px; }
+            body.jugando .solucion h2 { font-size: 1.4rem; }
+            body.jugando .ganador { padding: 1px 6px; gap: 6px; border-width: 1px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./assets/logo.svg" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub">Modo streamer</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-directo"></i></span> Modo streamer</h1>
+            <p>Tú contra tu chat de Twitch. Sale una pista y gana quien diga antes el Pokémon.</p>
+        </section>
+
+        <!-- Preparación -->
+        <section class="preparar" id="preparar">
+            <form class="panel" onsubmit="event.preventDefault(); empezar()">
+                <div class="grupo">
+                    <label class="rotulo" for="canal">Tu canal de Twitch</label>
+                    <div class="canal"><span>twitch.tv/</span><input class="input" id="canal" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Qué pistas salen</span>
+                    <div class="opciones" id="op-juegos"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Tiempo por ronda</span>
+                    <div class="opciones" id="op-segundos"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Rondas</span>
+                    <div class="opciones" id="op-rondas"></div>
+                </div>
+                <div class="form-error" id="error" role="alert"></div>
+                <button class="btn primary big" id="btn-empezar" type="submit" style="width:100%">Conectar y empezar</button>
+            </form>
+            <aside class="panel">
+                <h2>Cómo funciona</h2>
+                <ol>
+                    <li>Escribe tu canal. <b>No hace falta iniciar sesión en Twitch</b>: solo se lee el chat, que es público, y nunca se escribe en él.</li>
+                    <li>Comparte esta ventana en tu directo. Con <b>Pantalla limpia</b> se esconden los menús.</li>
+                    <li>El chat responde escribiendo el nombre del Pokémon. Se perdona una letra mal escrita.</li>
+                    <li>Solo puntúan <b>los 3 primeros del chat</b>: 3, 2 y 1. Los demás que acierten salen a la derecha, sin puntos.</li>
+                    <li>Tú juegas en la misma ronda. Si aciertas antes, el chat tiene <b>10 segundos</b> para empatar, porque te ve con retraso.</li>
+                    <li>Las pistas mejoran solas según pasa el tiempo.</li>
+                </ol>
+            </aside>
+        </section>
+
+        <!-- En directo -->
+        <section class="hidden" id="directo">
+            <div class="estado-barra">
+                <span class="chip" id="conexion"><span class="punto"></span> <span id="conexion-texto">Conectando…</span></span>
+                <span class="chip" id="ronda-num"></span>
+                <span class="hueco"></span>
+                <button class="btn" type="button" id="btn-limpia" onclick="pantallaLimpia()">Pantalla limpia</button>
+                <button class="btn ghost" type="button" onclick="terminar()">Terminar</button>
+            </div>
+            <div class="directo">
+                <div>
+                    <div class="versus">
+                        <div class="panel"><span class="nombre">Streamer</span><span class="num" id="pts-streamer">0</span></div>
+                        <span class="vs">vs</span>
+                        <div class="panel chat"><span class="nombre">Chat</span><span class="num" id="pts-chat">0</span></div>
+                    </div>
+                    <div class="panel escenario" id="escenario">
+                        <p class="pregunta" id="pregunta"></p>
+                        <div id="medio"></div>
+                        <div class="pistas" id="pistas"></div>
+                        <div id="zona-reloj"><div class="segundos" id="segundos"></div><div class="reloj" id="reloj"><span></span></div></div>
+                    </div>
+                    <form class="mi-respuesta" id="mi-respuesta" onsubmit="event.preventDefault(); responder()">
+                        <input class="input" id="respuesta" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tu respuesta" aria-label="Tu respuesta">
+                        <button class="btn primary" type="submit">Probar</button>
+                    </form>
+                    <div class="controles">
+                        <button class="btn" type="button" id="btn-saltar" onclick="saltar()">Saltar ronda</button>
+                        <button class="btn primary big hidden" type="button" id="btn-siguiente" onclick="siguiente()">Siguiente ronda</button>
+                        <button class="btn hidden" type="button" id="btn-pausa" onclick="alternarPausa()">Pausar</button>
+                    </div>
+                </div>
+                <aside class="panel">
+                    <div class="bloque">
+                        <h2>Han acertado</h2>
+                        <ol class="ranking" id="aciertan"></ol>
+                    </div>
+                    <div class="bloque">
+                        <h2>Los mejores del chat</h2>
+                        <ol class="ranking" id="ranking"></ol>
+                        <p class="muted" id="participantes"></p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="panel final hidden" id="final"></section>
+    </main>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak, The Pokémon Company ni Twitch.
+    </footer>
+
+    <script>
+        // ---------- Ajustes ----------
+        const JUEGOS = {
+            pixel: { nombre: 'Pixelado', icono: 'pixeles', pregunta: '¿Qué Pokémon es?' },
+            emoji: { nombre: 'Emojis', icono: 'cara', pregunta: 'Tres emojis, un Pokémon' },
+            sonido: { nombre: 'Gritos', icono: 'altavoz', pregunta: '¿De quién es este grito?' },
+            pokedex: { nombre: 'Entrada Pokédex', icono: 'libro', pregunta: '¿A quién describe la Pokédex?' },
+        };
+        const OPCIONES = {
+            segundos: [[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']],
+            rondas: [[5, '5'], [10, '10'], [20, '20'], [0, 'Sin límite']],
+        };
+        const ESPERA = 8;        // segundos que se ve la solución antes de la siguiente ronda
+        let aj = { canal: '', juegos: ['pixel', 'emoji'], segundos: 30, rondas: 10 };
+        try { aj = { ...aj, ...JSON.parse(localStorage.getItem('streamer_ajustes') || '{}') }; } catch (e) { /* los de siempre */ }
+
+        function pintarOpciones() {
+            $('op-juegos').innerHTML = Object.entries(JUEGOS).map(([k, j]) =>
+                `<button type="button" class="opcion" aria-pressed="${aj.juegos.includes(k)}" onclick="alternarJuego('${k}')">${icono(j.icono)} ${j.nombre}</button>`).join('');
+            for (const [campo, lista] of Object.entries(OPCIONES)) {
+                $(`op-${campo}`).innerHTML = lista.map(([v, t]) =>
+                    `<button type="button" class="opcion" aria-pressed="${aj[campo] === v}" onclick="elegir('${campo}', ${v})">${t}</button>`).join('');
+            }
+        }
+        function elegir(campo, v) { aj[campo] = v; pintarOpciones(); }
+        function alternarJuego(k) {
+            const quedan = aj.juegos.includes(k) ? aj.juegos.filter(x => x !== k) : [...aj.juegos, k];
+            if (quedan.length) aj.juegos = quedan;      // siempre al menos uno
+            pintarOpciones();
+        }
+
+        // ---------- Mensajes del chat (los lee Chat, en assets/directo.js) ----------
+        function recibirMensaje(usuario, nombre, texto) {
+            // La conversación normal no se manda: las respuestas son cortas.
+            if (!st?.activa || !texto || texto.length > 40 || texto.startsWith('!')) return;
+            Chat.cola.push({ usuario: usuario.slice(0, 40), nombre: nombre.slice(0, 40), texto });
+        }
+
+        // ---------- Partida ----------
+        let st = null, finLocal = 0, latidoT = null, esperaT = null, sigueEn = 0, pausado = false, pintada = '';
+
+        async function empezar() {
+            const canal = nombreCanal($('canal').value);
+            $('error').textContent = '';
+            if (!canal) { $('error').textContent = 'Escribe el nombre de tu canal, tal y como sale en la dirección de Twitch.'; $('canal').focus(); return; }
+            aj.canal = canal; localStorage.setItem('streamer_ajustes', JSON.stringify(aj));
+            const b = $('btn-empezar'); b.disabled = true; b.textContent = 'Conectando…';
+            try {
+                await Chat.conectar(canal);
+                await nuevaPartida();
+            } catch (e) { Chat.cerrar(); $('error').textContent = e.message; }
+            finally { b.disabled = false; b.textContent = 'Conectar y empezar'; }
+        }
+        async function nuevaPartida() {
+            const { juegos, segundos, rondas } = aj;
+            pausado = false; pintada = '';
+            const s = await api('/streamer/partida', { method: 'POST', body: JSON.stringify({ juegos, segundos, rondas }) });
+            $('preparar').classList.add('hidden'); $('final').classList.add('hidden'); $('directo').classList.remove('hidden');
+            document.body.classList.add('jugando'); scrollTo(0, 0);   // en directo la página ocupa justo la ventana
+            recibir(s);
+            clearInterval(latidoT); latidoT = setInterval(latido, 500);
+        }
+
+        let latiendo = false;
+        async function latido() {
+            if (!st?.activa || latiendo) return;
+            latiendo = true;
+            const mensajes = Chat.cola.splice(0, 300);
+            try { recibir(await api(`/streamer/${st.id}/latido`, { method: 'POST', body: JSON.stringify({ ronda: st.numero, mensajes }) })); }
+            catch (e) {
+                if (e.status === 404) { toast(e.message, 'error'); terminar(); }
+                else Chat.cola.unshift(...mensajes);        // se reintenta en el siguiente latido
+            } finally { latiendo = false; }
+        }
+        async function accion(ruta, cuerpo) {
+            try { const s = await api(`/streamer/${st.id}/${ruta}`, { method: 'POST', body: JSON.stringify(cuerpo || {}) }); recibir(s); return s; }
+            catch (e) { toast(e.message, 'error'); return null; }
+        }
+        const saltar = () => accion('saltar');
+        async function siguiente() { clearTimeout(esperaT); sigueEn = 0; if (st.ultima) return mostrarFinal(); Chat.cola = []; await accion('siguiente'); }
+        async function responder() {
+            const t = $('respuesta').value.trim();
+            if (!t || !st?.activa) return;
+            const s = await accion('respuesta', { nombre: t });
+            if (!s) return;
+            $('respuesta').value = '';
+            if (s.streamer_acerto) { Sonidos.bien(); toast('¡Correcto! El chat aún puede empatar.'); }
+            else if (s.activa) toast('No es ese', 'error');
+        }
+
+        function recibir(s) {
+            if (st && st.id === s.id && s.numero < st.numero) return;      // respuesta atrasada de la ronda anterior
+            const antes = st; st = s;
+            finLocal = performance.now() + s.queda * 1000;
+            const nueva = !antes || antes.id !== s.id || antes.numero !== s.numero;
+            const acaba = !s.activa && (nueva || antes.activa);
+            if (s.acertantes.length && !nueva && s.acertantes.length > antes.acertantes.length) Sonidos.bien();
+            pintar(nueva);
+            if (acaba) {
+                if (!s.acertantes.length && !s.streamer_acerto) Sonidos.mal(); else lanzarConfeti();
+                programarSiguiente();
+            }
+        }
+        function programarSiguiente() {
+            clearTimeout(esperaT);
+            if (pausado) { sigueEn = 0; return; }
+            sigueEn = performance.now() + ESPERA * 1000;
+            esperaT = setTimeout(siguiente, ESPERA * 1000);
+        }
+        function alternarPausa() {
+            pausado = !pausado;
+            $('btn-pausa').textContent = pausado ? 'Seguir solo' : 'Pausar';
+            if (pausado) { clearTimeout(esperaT); sigueEn = 0; } else programarSiguiente();
+        }
+
+        // ---------- Pintar ----------
+        function pintar(nueva) {
+            const r = st.ronda, j = JUEGOS[r.juego];
+            $('pts-streamer').textContent = st.marcador.streamer;
+            $('pts-chat').textContent = st.marcador.chat;
+            $('ronda-num').textContent = st.rondas ? `Ronda ${st.numero} de ${st.rondas}` : `Ronda ${st.numero}`;
+            $('btn-saltar').classList.toggle('hidden', !st.activa);
+            $('btn-siguiente').classList.toggle('hidden', st.activa);
+            $('btn-pausa').classList.toggle('hidden', st.activa);
+            $('zona-reloj').classList.toggle('hidden', !st.activa);
+            $('mi-respuesta').classList.toggle('hidden', !st.activa);
+            $('respuesta').disabled = st.streamer_acerto;
+            if (nueva) { $('respuesta').value = ''; setTimeout(() => $('respuesta').focus({ preventScroll: true }), 50); }
+
+            if (st.activa) {
+                $('pregunta').textContent = st.streamer_acerto ? 'El streamer ya lo sabe. ¡Rápido, chat!' : j.pregunta;
+                pintarMedio(r, nueva);
+                $('pistas').innerHTML = r.pistas.map(p => {
+                    if (p.tipo === 'silueta') return `<span class="pista"><img src="${API_URL}${p.imagen}" alt="Silueta"></span>`;
+                    if (p.tipo === 'tipos') return `<span class="pista">${p.tipos.map(t => chapaTipo(t)).join(' ')}</span>`;
+                    return `<span class="pista">${icono({ gen: 'mapa', color: 'gota', inicial: 'letras', entrada: 'libro' }[p.tipo] || 'bombilla')} <span>${escapeHTML(p.texto)}</span></span>`;
+                }).join('');
+                // Si no caben todas, a la vista queda la última, que es la que más ayuda.
+                if (nueva || $('pistas').dataset.n !== `${r.pistas.length}`) { $('pistas').dataset.n = r.pistas.length; $('pistas').scrollTop = $('pistas').scrollHeight; }
+            } else {
+                const nadie = !st.acertantes.length && !st.streamer_acerto;
+                $('pregunta').textContent = nadie ? 'Nadie lo ha adivinado' : st.acertantes.length && st.streamer_acerto ? '¡Empate!' : st.acertantes.length ? '¡Punto para el chat!' : '¡Punto para el streamer!';
+                $('medio').innerHTML = `<div class="solucion"><img src="${artURL(r.solucion.id)}" alt=""><h2>${escapeHTML(r.solucion.name)}</h2>
+                    <div>${r.solucion.types.map(t => chapaTipo(t)).join(' ')}</div>
+                    <div class="ganadores">${st.acertantes.slice(0, 3).map((a, i) => `<span class="ganador">${puesto(i)}<span class="n">${escapeHTML(a.nombre)}</span><small>${a.tiempo} s</small></span>`).join('')}</div></div>`;
+                $('pistas').innerHTML = '';
+                pintada = '';
+            }
+            $('aciertan').innerHTML = filasRonda(st.acertantes, a => `<small>${a.tiempo} s</small>`, st.n_acertantes) || filasVacias('Puntúan los 3 primeros: 3, 2 y 1.');
+            pintarRanking(st);
+        }
+
+        function pintarMedio(r, nueva) {
+            const m = r.medio, clave = `${st.id}:${st.numero}:${r.juego === 'pixel' ? r.nivel : ''}`;
+            if (pintada === clave) return;
+            pintada = clave;
+            if (r.juego === 'pixel') {
+                if (nueva || !$('pixel-img')) $('medio').innerHTML = '<div class="pixel-marco"><img id="pixel-img" alt="Pokémon pixelado"></div>';
+                $('pixel-img').src = API_URL + m.imagen;
+            } else if (r.juego === 'emoji') {
+                $('medio').innerHTML = `<div class="emojis-grandes">${escapeHTML(m.emojis)}</div>`;
+            } else if (r.juego === 'pokedex') {
+                $('medio').innerHTML = `<p class="dex" data-notr>${escapeHTML(m.entrada)}</p>`;
+            } else {
+                $('medio').innerHTML = `<button class="btn btn-sonar" type="button" onclick="$('audio').currentTime = 0; $('audio').play()" aria-label="Escuchar el grito">${icono('altavoz')}</button>
+                    <audio id="audio" autoplay src="${API_URL}${m.audio}"></audio>`;
+            }
+        }
+        setInterval(() => {
+            if (!st) return;
+            if (st.activa) {
+                const queda = Math.max(0, (finLocal - performance.now()) / 1000);
+                $('segundos').textContent = Math.ceil(queda);
+                $('reloj').classList.toggle('poco', queda <= 5);
+                $('reloj').firstElementChild.style.width = `${Math.min(100, 100 * queda / st.segundos)}%`;
+            } else {
+                const s = Math.ceil((sigueEn - performance.now()) / 1000);
+                const base = st.ultima ? 'Ver resultado' : 'Siguiente ronda';
+                const t = sigueEn && s > 0 ? `${base} (${s})` : base;
+                if ($('btn-siguiente').dataset.t !== t) { $('btn-siguiente').dataset.t = t; $('btn-siguiente').textContent = t; }
+            }
+        }, 100);
+
+        // ---------- Final ----------
+        function terminar() {
+            clearInterval(latidoT); clearTimeout(esperaT); sigueEn = 0;
+            if (!st || (!st.ranking.length && !st.marcador.streamer)) return volver();
+            mostrarFinal();
+        }
+        function mostrarFinal() {
+            clearInterval(latidoT); clearTimeout(esperaT); sigueEn = 0;
+            const { chat, streamer } = st.marcador;
+            $('directo').classList.add('hidden');
+            document.body.classList.remove('jugando');
+            $('final').innerHTML = `
+                <h2>${chat > streamer ? '¡Gana el chat!' : streamer > chat ? '¡Gana el streamer!' : '¡Empate!'}</h2>
+                <p class="muted" style="font-size:1.2rem; margin:0"><span>Streamer</span> <b style="color:var(--text)">${streamer} – ${chat}</b> <span>Chat</span></p>
+                ${st.ranking.length ? `<ol class="ranking">${filasRanking(st.ranking)}</ol>` : ''}
+                <div class="controles">
+                    <button class="btn primary big" type="button" onclick="revancha()">Otra partida</button>
+                    <button class="btn" type="button" onclick="volver()">Cambiar ajustes</button>
+                    <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
+                </div>`;
+            $('final').classList.remove('hidden');
+            lanzarConfeti();
+        }
+        async function revancha() {
+            try { await nuevaPartida(); } catch (e) { toast(e.message, 'error'); }
+        }
+        function volver() {
+            clearInterval(latidoT); clearTimeout(esperaT);
+            Chat.cerrar(); st = null;
+            document.body.classList.remove('limpia', 'jugando');
+            $('final').classList.add('hidden'); $('directo').classList.add('hidden'); $('preparar').classList.remove('hidden');
+        }
+        pintarAuth($('auth-section'));
+        $('canal').value = aj.canal;
+        pintarOpciones();
+    </script>
+</body>
+</html>

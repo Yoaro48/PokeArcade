@@ -8,12 +8,13 @@ import secrets
 from typing import Optional
 
 import bcrypt
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Request
 from passlib.context import CryptContext
 from pydantic import BaseModel
 
 from comun import rachas
 from comun.db import get_db
+from comun.limites import Limite, ip_de
 
 # passlib busca bcrypt.__about__, que las versiones nuevas de bcrypt ya no tienen.
 if not hasattr(bcrypt, "__about__"):
@@ -23,6 +24,9 @@ router = APIRouter()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__ident="2b")
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
+FALLOS = Limite(10, 600)        # contraseñas mal escritas por IP cada 10 minutos
+ALTAS = Limite(10, 3600)        # cuentas nuevas por IP cada hora
+DEMASIADOS = {"status": "error", "message": "Demasiados intentos seguidos: espera unos minutos"}
 JUEGO_RACHA = "torre"   # la racha que se enseña junto al nombre es la de la Pirámide
 
 
@@ -69,16 +73,19 @@ def crear_sesion(username: str) -> str:
 
 # --- Endpoints -----------------------------------------------------------------
 @router.post("/register")
-def register(user_auth: UserAuth):
+def register(user_auth: UserAuth, request: Request):
     username = user_auth.username.strip()
     if not USERNAME_RE.match(username):
         return {"status": "error", "message": "El usuario debe tener 3-20 letras, números o _"}
     if len(user_auth.password) < 6:
         return {"status": "error", "message": "La contraseña debe tener al menos 6 caracteres"}
 
+    if ALTAS.superado(ip_de(request)):
+        return DEMASIADOS
     conn = get_db()
     try:
-        if conn.execute("SELECT 1 FROM perfiles WHERE username=?", (username,)).fetchone():
+        # Sin distinguir mayúsculas: «Ana» y «ana» son la misma persona (y nadie se hace pasar por otra).
+        if conn.execute("SELECT 1 FROM perfiles WHERE username=? COLLATE NOCASE", (username,)).fetchone():
             return {"status": "error", "message": "Ese nombre de usuario ya existe"}
         hashed = pwd_context.hash(password_segura(user_auth.password))
         conn.execute("INSERT INTO perfiles (username, password_hash) VALUES (?, ?)", (username, hashed))
@@ -87,23 +94,29 @@ def register(user_auth: UserAuth):
         return {"status": "error", "message": "No se pudo crear la cuenta"}
     finally:
         conn.close()
+    ALTAS.apuntar(ip_de(request))
     return {"status": "success", "username": username, "token": crear_sesion(username), "racha": 0}
 
 
 @router.post("/login")
-def login(user_auth: UserAuth):
+def login(user_auth: UserAuth, request: Request):
+    if FALLOS.superado(ip_de(request)):
+        return DEMASIADOS
+    nombre = user_auth.username.strip()
     conn = get_db()
+    # Da igual cómo se escriban las mayúsculas; si hubiera dos cuentas antiguas iguales, gana la exacta.
     user = conn.execute(
-        "SELECT password_hash FROM perfiles WHERE username=?", (user_auth.username.strip(),)
-    ).fetchone()
+        "SELECT password_hash, username FROM perfiles WHERE username=? COLLATE NOCASE ORDER BY username=? DESC LIMIT 1",
+        (nombre, nombre)).fetchone()
     conn.close()
     try:
         ok = bool(user) and pwd_context.verify(password_segura(user_auth.password), user[0])
     except Exception:
         ok = False
     if not ok:
+        FALLOS.apuntar(ip_de(request))
         return {"status": "error", "message": "Usuario o contraseña incorrectos"}
-    username = user_auth.username.strip()
+    username = user[1]
     return {"status": "success", "username": username, "token": crear_sesion(username),
             "racha": rachas.racha_efectiva(username, JUEGO_RACHA)}
 

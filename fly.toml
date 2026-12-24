@@ -1,0 +1,39 @@
+# Configuración de PokeArcade en Fly.io. Los pasos para desplegar están en ALOJAMIENTO.md.
+app = "pokearcade"              # tiene que ser único en todo Fly.io: si está cogido, pon otro
+primary_region = "cdg"          # París, la zona más cercana a España
+
+[env]
+  # La web se para sola al llegar a LIMITE_DOLARES y vuelve el día 1 (ver comun/gasto.py).
+  # El plan gratuito cubre 5 $ al mes. De ahí, GASTO_FIJO se va siempre:
+  #     máquina de 256 MB en París, 31 días   2,57 $
+  #     disco de 1 GB                         0,15 $
+  # y el resto, hasta el límite, es lo que puede gastar el tráfico. Si cambias la máquina o el disco, cámbialo.
+  LIMITE_DOLARES = "4.50"
+  GASTO_FIJO = "2.72"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+[mounts]
+  source = "datos"
+  destination = "/datos"        # aquí vive usuarios.db (lo dice el Dockerfile)
+  initial_size = "1gb"
+  snapshot_retention = 30       # días que se guarda cada copia diaria
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Siempre encendida: las salas viven en memoria. Y si se apaga por gastar de más, una visita no la enciende.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/salud"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[restart]]
+  policy = "on-failure"         # si falla se reinicia sola; si se apaga a propósito (código 0), se queda apagada

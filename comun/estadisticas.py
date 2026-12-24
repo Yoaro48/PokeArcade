@@ -9,6 +9,7 @@ La persona se identifica con el id anónimo que guarda el navegador (cabecera X-
 El orden del menú es público, pero las cifras solo las ve el admin: la cuenta (o cuentas, separadas
 por comas) de la variable de entorno POKEARCADE_ADMIN, por defecto Yoaro48.
 """
+import datetime
 import os
 import sqlite3
 from typing import Optional
@@ -17,6 +18,7 @@ from fastapi import APIRouter, Header, HTTPException, Request
 
 from comun.cuentas import usuario_de_cabecera
 from comun.db import get_db
+from comun.presencia import hoy, presencia
 
 router = APIRouter()
 
@@ -24,7 +26,7 @@ ADMINS = {n.strip().lower() for n in os.environ.get("POKEARCADE_ADMIN", "Yoaro48
 
 # Claves de los juegos, en el orden por defecto del menú (el de antes de que hubiera datos).
 JUEGOS = ["torre", "bomba", "rareza", "rastreo", "impostor", "subasta", "mentiroso",
-          "pixel", "sonido", "pokedex", "emoji"]
+          "pixel", "sonido", "pokedex", "emoji", "cuadricula", "streamer", "ultimo"]
 
 
 def jugador_de(request: Request) -> str:
@@ -66,6 +68,12 @@ def _contar(dias: int) -> dict:
     return {"dias": dias, "total": sum(x["jugadas"] for x in juegos), "juegos": juegos}
 
 
+def _solo_admin(authorization: Optional[str]) -> None:
+    usuario = usuario_de_cabecera(authorization)
+    if not usuario or usuario.lower() not in ADMINS:
+        raise HTTPException(403, "Solo el admin puede ver las estadísticas")
+
+
 @router.get("/estadisticas/orden")
 def orden_juegos():
     """Público: los juegos de más a menos jugados en los últimos 30 días, sin cifras (ordena el menú)."""
@@ -76,7 +84,25 @@ def orden_juegos():
 @router.get("/estadisticas/juegos")
 def estadisticas_juegos(dias: int = 30, authorization: Optional[str] = Header(None)):
     """Solo el admin: las cifras de cada juego y modo."""
-    usuario = usuario_de_cabecera(authorization)
-    if not usuario or usuario.lower() not in ADMINS:
-        raise HTTPException(403, "Solo el admin puede ver las estadísticas")
+    _solo_admin(authorization)
     return _contar(dias)
+
+
+@router.get("/estadisticas/personas")
+def estadisticas_personas(dias: int = 14, authorization: Optional[str] = Header(None)):
+    """Solo el admin: quién hay ahora y, de cada día, cuánta gente distinta ha jugado y cuánta ha coincidido."""
+    _solo_admin(authorization)
+    dias = max(1, min(dias, 365))
+    ultimo = datetime.date.fromisoformat(hoy())
+    fechas = [(ultimo - datetime.timedelta(days=i)).isoformat() for i in range(dias)]
+    conn = get_db()
+    jugaron = dict(conn.execute("SELECT fecha, COUNT(DISTINCT jugador) FROM jugadas WHERE fecha >= ? GROUP BY fecha",
+                                (fechas[-1],)).fetchall())
+    maximos = {f: (m, s) for f, m, s in conn.execute(
+        "SELECT fecha, maximo, en_salas FROM conectados WHERE fecha >= ?", (fechas[-1],)).fetchall()}
+    conn.close()
+    sin_datos = (None, None)            # ese día no se midió: no es lo mismo que cero
+    total, en_salas = presencia.ahora()
+    return {"ahora": total, "en_salas": en_salas,
+            "dias": [{"fecha": f, "jugaron": jugaron.get(f, 0), "maximo": maximos.get(f, sin_datos)[0],
+                      "maximo_salas": maximos.get(f, sin_datos)[1]} for f in fechas]}

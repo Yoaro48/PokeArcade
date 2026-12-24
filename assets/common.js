@@ -12,6 +12,14 @@ function escapeHTML(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// ---------- Iconos (assets/iconos.css) y marcas ----------
+const icono = nombre => `<i class="ic ic-${nombre}"></i>`;
+// Puesto en una clasificación: los tres primeros llevan medalla de color.
+const puesto = i => `<span class="puesto p${i + 1}">${i + 1}</span>`;
+// Cuadrícula de resultado: el texto que se comparte usa cuadrados de colores y en la página se pintan con CSS.
+const CUADROS = { '🟩': 'ok', '🟨': 'casi', '🟧': 'justo', '🟥': 'mal' };
+const cuadros = texto => [...texto].map(c => CUADROS[c] ? `<i class="cuadro ${CUADROS[c]}"></i>` : c === '\n' ? '<br>' : c === ' ' ? '<i class="cuadro hueco"></i>' : '').join('');
+
 function toast(texto, tipo = '') {
     let cont = $('toasts');
     if (!cont) {
@@ -87,11 +95,11 @@ async function abrirSelectorAvatar() {
         div.innerHTML = `
         <div id="avatarModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="avatar-title">
             <div class="modal-card wide">
-                <button class="btn icon ghost modal-close" onclick="closeModal('avatarModal')" aria-label="Cerrar">✕</button>
+                <button class="btn icon ghost modal-close" onclick="closeModal('avatarModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
                 <h2 id="avatar-title">Elige tu Pokémon</h2>
                 <div style="display:flex; gap:8px; margin-bottom:12px;">
                     <input class="input" id="avatar-buscar" placeholder="Busca: Entei, Pikachu…" autocomplete="off">
-                    <button class="btn" type="button" onclick="elegirAvatar(1 + Math.floor(Math.random() * MAX_POKEMON))" title="Al azar">🎲</button>
+                    <button class="btn" type="button" onclick="elegirAvatar(1 + Math.floor(Math.random() * MAX_POKEMON))" title="Al azar"><i class="ic ic-dado"></i></button>
                 </div>
                 <div class="avatar-grid" id="avatar-grid"></div>
                 <p class="modal-note">Retratos estilo Mundo Misterioso de <a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">PMDCollab</a>.</p>
@@ -139,13 +147,111 @@ async function comprobarServidor() {
         const div = document.createElement('div');
         div.id = 'aviso-servidor';
         div.className = 'aviso-servidor';
-        div.innerHTML = `⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> en la carpeta del proyecto y recarga.
+        div.innerHTML = `<i class="ic ic-aviso"></i> El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> en la carpeta del proyecto y recarga.
             <button class="btn" onclick="comprobarServidor().then(ok => ok && location.reload())">Reintentar</button>`;
         document.body.prepend(div);
     }
     return false;
 }
 window.addEventListener('load', () => comprobarServidor());
+
+// Letra de la web: pixelada (la de siempre) o normal. Se aplica al cargar este archivo, antes de pintar la página.
+// Las fuentes de cada una están en assets/common.css (--font-…).
+const Letra = {
+    actual: 'pixel',
+    poner(cual) {
+        this.actual = cual === 'normal' ? 'normal' : 'pixel';
+        if (this.actual === 'normal') this.cargar();
+        document.documentElement.dataset.letra = this.actual;
+    },
+    // Las fuentes de la normal solo se descargan si hacen falta
+    cargar() {
+        if ($('fuentes-normal')) return;
+        const l = document.createElement('link');
+        l.id = 'fuentes-normal'; l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap';
+        document.head.appendChild(l);
+    },
+};
+try { Letra.poner(localStorage.getItem('letra')); } catch (e) { /* sin almacenamiento */ }
+
+// Idioma y letra: desplegable en la barra de arriba. El idioma se guarda y recarga (ver assets/i18n.js); la letra cambia al momento.
+function montarIdioma() {
+    const barra = document.querySelector('.topbar-actions');
+    if (!barra || barra.querySelector('.selector-idioma')) return;
+    const caja = document.createElement('div');
+    caja.className = 'selector-idioma';
+    // data-notr: ni el código ni los nombres de los idiomas se traducen.
+    caja.innerHTML = `
+        <button type="button" class="btn btn-idioma" title="Idioma y letra" aria-label="Idioma y letra" aria-haspopup="true" aria-expanded="false">
+            ${icono('idioma')} <span data-notr>${IDIOMA.toUpperCase()}</span><span class="chevron" aria-hidden="true"></span>
+        </button>
+        <div class="menu-idioma" hidden>
+        <div class="grupo" aria-hidden="true">Idioma</div>
+        <ul role="listbox" aria-label="Idioma" data-notr>
+            ${Object.entries(IDIOMAS).map(([codigo, nombre]) =>
+                `<li role="option" tabindex="-1" lang="${codigo}" data-idioma="${codigo}" aria-selected="${codigo === IDIOMA}">${nombre}</li>`).join('')}
+        </ul>
+        <div class="grupo" aria-hidden="true">Letra</div>
+        <ul role="listbox" aria-label="Letra">
+            ${[['pixel', 'Pixelada'], ['normal', 'Letra normal']].map(([cual, nombre]) =>
+                `<li role="option" tabindex="-1" data-letra="${cual}" aria-selected="${cual === Letra.actual}">${nombre}</li>`).join('')}
+        </ul>
+        </div>`;
+    const boton = caja.querySelector('button');
+    const menu = caja.querySelector('.menu-idioma');
+    const opciones = [...menu.querySelectorAll('[role="option"]')];
+
+    const abrir = () => {
+        Letra.cargar();   // para que cada opción se vea con su letra
+        menu.hidden = false;
+        boton.setAttribute('aria-expanded', 'true');
+        opciones.find(o => o.dataset.idioma === IDIOMA).focus();
+    };
+    const cerrar = () => {
+        menu.hidden = true;
+        boton.setAttribute('aria-expanded', 'false');
+    };
+    const elegir = opcion => {
+        cerrar();
+        if (opcion.dataset.letra) {
+            Letra.poner(opcion.dataset.letra);
+            try { localStorage.setItem('letra', Letra.actual); } catch (e) { /* sin almacenamiento */ }
+            opciones.filter(o => o.dataset.letra).forEach(o => o.setAttribute('aria-selected', o === opcion));
+            return boton.focus();
+        }
+        const codigo = opcion.dataset.idioma;
+        if (codigo === IDIOMA) return boton.focus();
+        try { localStorage.setItem('idioma', codigo); } catch (e) { /* sin almacenamiento */ }
+        location.reload();
+    };
+
+    boton.onclick = () => menu.hidden ? abrir() : cerrar();
+    menu.onclick = e => { const o = e.target.closest('[role="option"]'); if (o) elegir(o); };
+    caja.onkeydown = e => {
+        if (menu.hidden) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrir(); }
+            return;
+        }
+        // Con Tab se cierra y el foco sigue su camino desde el botón.
+        if (e.key === 'Tab') { boton.focus(); cerrar(); return; }
+        const i = opciones.indexOf(document.activeElement);
+        const n = opciones.length;
+        const destino = { ArrowDown: (i + 1) % n, ArrowUp: (i < 0 ? n - 1 : (i - 1 + n) % n), Home: 0, End: n - 1 }[e.key];
+        if (destino !== undefined) opciones[destino].focus();
+        else if (e.key === 'Escape') { cerrar(); boton.focus(); }
+        else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) elegir(opciones[i]);
+        else return;
+        // Que no llegue a los atajos de la página (Escape cierra ventanas).
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    document.addEventListener('click', e => { if (!caja.contains(e.target)) cerrar(); }, true);
+    // Los juegos llevan el foco a su casilla al empezar o al tocarte: sin foco el menú no recibe teclas, así que se cierra.
+    menu.addEventListener('focusout', e => { if (e.relatedTarget && !caja.contains(e.relatedTarget)) cerrar(); });
+    barra.insertBefore(caja, barra.querySelector('.auth-section'));
+}
+document.addEventListener('DOMContentLoaded', montarIdioma);
 
 // Botón de "Invítame a una pizza" en la barra de arriba de todas las páginas.
 const PIZZA_URL = 'https://buymeacoffee.com/poketower';
@@ -155,7 +261,7 @@ function montarPizza() {
     const a = document.createElement('a');
     a.href = PIZZA_URL; a.target = '_blank'; a.rel = 'noopener';
     a.className = 'btn pizza'; a.title = '¡Invítame a una pizza!';
-    a.innerHTML = '<span class="pz">🍕</span> <span class="pizza-text">Invítame a una pizza</span>';
+    a.innerHTML = '<span class="pz"><i class="ic ic-pizza"></i></span> <span class="pizza-text">Invítame a una pizza</span>';
     barra.insertBefore(a, barra.querySelector('.auth-section'));
 }
 document.addEventListener('DOMContentLoaded', montarPizza);
@@ -194,10 +300,10 @@ const ID_JUGADOR = (() => {
 })();
 
 async function api(path, options = {}) {
-    const headers = { 'X-Jugador': ID_JUGADOR, ...(options.headers || {}) };
+    const headers = { 'X-Jugador': ID_JUGADOR, 'X-Idioma': IDIOMA, ...(options.headers || {}) };
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
-    const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+    const res = await fetch(`${API_URL}${path}`, { ...options, headers }).catch(() => { throw new Error('No se ha podido conectar con el servidor. Inténtalo de nuevo.'); });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         const err = new Error(data.detail || `HTTP ${res.status}`);
@@ -235,7 +341,7 @@ function montarAuth() {
     div.innerHTML = `
     <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <div class="modal-card">
-            <button class="btn icon ghost modal-close" onclick="closeModal('authModal')" aria-label="Cerrar">✕</button>
+            <button class="btn icon ghost modal-close" onclick="closeModal('authModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
             <h2 id="auth-title">Tu cuenta</h2>
             <div class="tabs" role="tablist">
                 <button class="tab active" id="tabLogin" type="button" onclick="switchAuthTab('login')">Entrar</button>
@@ -297,7 +403,7 @@ async function procesarAuth(e) {
             closeModal('authModal');
             $('auth-form').reset();
             Auth.guardar(data);
-            toast(authMode === 'login' ? `👋 ¡Hola de nuevo, ${data.username}!` : `🎉 Cuenta creada. ¡Bienvenido, ${data.username}!`);
+            toast(authMode === 'login' ? `¡Hola de nuevo, ${data.username}!` : `Cuenta creada. ¡Bienvenido, ${data.username}!`);
         } else {
             err.textContent = data.message || 'No se pudo completar.';
         }
@@ -317,7 +423,7 @@ function pintarAuth(contenedor) {
         } else {
             contenedor.innerHTML = `${avatar}
                 <span class="user-name">Hola, <b>${escapeHTML(Auth.user)}</b></span>
-                <button class="btn ghost" onclick="Auth.salir()">Salir</button>`;
+                <button class="btn ghost" onclick="Auth.salir()" data-notr>${IDIOMA === 'en' ? 'Log out' : 'Salir'}</button>`;
         }
     };
     pintar();

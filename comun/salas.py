@@ -6,7 +6,7 @@ es igual en todos:
   - Códigos de sala de 4 letras, únicos entre TODOS los juegos (registro `JUEGOS`).
   - Mandar mensajes por WebSocket (`enviar`, `difundir`, `difundir_estado`).
   - Quién es el anfitrión y qué pasa cuando alguien se va (`al_desconectar`).
-  - Mensajes que entienden todas las salas: `avatar`, `ping` y `cambiar_juego` (`mensaje_comun`).
+  - Mensajes que entienden todas las salas: `avatar`, `ping`, `sala` y `cambiar_juego` (`mensaje_comun`).
   - El bucle de la partida corre en una tarea de asyncio protegida (`lanzar_partida`).
 
 Hay dos clases de cosas en cada juego:
@@ -20,12 +20,15 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
-from fastapi import HTTPException, WebSocket
+from fastapi import APIRouter, HTTPException, WebSocket
 
 from comun import pokedata as pd
 
+router = APIRouter()
+
 LETRAS_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ"   # sin I ni O para no confundir con 1 y 0
 CADUCIDAD_VACIA = 300      # una sala vacía se borra a los 5 minutos
+MAX_SALAS = 500            # por juego: más de esto es alguien creando salas a lo loco
 TIEMPO_RESERVA = 10.0      # al venir de otro juego, el anfitrión tiene estos segundos para llegar
 AVATAR_POR_DEFECTO = 25    # Pikachu
 
@@ -48,6 +51,7 @@ class JugadorBase:
 class SalaBase:
     codigo: str
     anfitrion: str = ""
+    anfitrion_ausente: str = ""                       # el anfitrión que se ha desconectado: si vuelve, lo recupera
     estado: str = "lobby"
     jugadores: dict = field(default_factory=dict)    # id -> Jugador, en orden de llegada
     tarea: Optional[asyncio.Task] = None              # el bucle de la partida en curso
@@ -68,6 +72,21 @@ class SalaBase:
 
     def conectados(self) -> list:
         return [j for j in self.jugadores.values() if j.conectado and not j.cpu]
+
+    def llena(self, maximo: int) -> bool:
+        """En partida se guarda el sitio de quien se ha caído; en pausa solo cuentan los que están."""
+        return len(self.conectados() if self.en_pausa() else self.jugadores) >= maximo
+
+    def quitar_ausentes(self) -> None:
+        """Antes de otra partida o de volver a la sala: fuera los que se fueron."""
+        for j in [j for j in self.jugadores.values() if not j.conectado and not j.cpu]:
+            del self.jugadores[j.id]
+
+    async def volver_a_la_sala(self) -> None:
+        """De la pantalla final a la sala de espera, donde se cambian los ajustes o el juego."""
+        self.estado = "lobby"
+        self.quitar_ausentes()
+        await self.difundir_estado()
 
     # --- comunicación ---
     def destinos(self) -> list:
@@ -101,6 +120,7 @@ class SalaBase:
         if self.tarea and not self.en_pausa():
             self.tarea.cancel()
             self.estado = "lobby"
+            self.quitar_ausentes()
 
     # --- anfitrión ---
     def necesita_anfitrion(self) -> bool:
@@ -110,7 +130,10 @@ class SalaBase:
         return time.time() > self.reservado_hasta   # sin anfitrión, o el que venía no ha llegado a tiempo
 
     def reclamar_anfitrion(self, j: JugadorBase) -> None:
-        if self.necesita_anfitrion():
+        """Al entrar y con cada mensaje: manda `j` si no hay nadie al mando o si era el anfitrión y ha vuelto."""
+        if j.id == self.anfitrion_ausente:
+            self.anfitrion, self.anfitrion_ausente = j.id, ""
+        elif self.necesita_anfitrion():
             self.anfitrion = j.id
 
 
@@ -156,6 +179,8 @@ def nueva_sala(salas: dict, clase: type, anfitrion: str = "", **ajustes) -> str:
     `anfitrion` es el pid de quien viene de otro juego: tiene TIEMPO_RESERVA segundos para llegar.
     """
     limpiar_salas(salas)
+    if len(salas) >= MAX_SALAS:
+        raise HTTPException(503, "Hay demasiadas partidas a la vez, prueba en un rato")
     codigo = generar_codigo()
     ahora = time.time()
     salas[codigo] = clase(codigo=codigo, anfitrion=anfitrion, vacia_desde=ahora,
@@ -163,25 +188,37 @@ def nueva_sala(salas: dict, clase: type, anfitrion: str = "", **ajustes) -> str:
     return codigo
 
 
-def info_sala(salas: dict, codigo: str, *campos: str) -> dict:
-    """Respuesta de GET /{juego}/salas/{codigo}: lo justo para saber si existe y de qué va."""
-    sala = salas.get(codigo.upper())
-    if not sala:
-        raise HTTPException(404, "Esa sala no existe")
-    return {"codigo": sala.codigo, **{c: getattr(sala, c) for c in campos}, "estado": sala.estado,
-            "jugadores": len(sala.jugadores)}
+@router.get("/salas/{codigo}")
+def buscar_sala(codigo: str):
+    """En qué página está una sala. Hace falta porque el código no dice el juego, y además puede cambiar."""
+    codigo = codigo.upper()
+    for juego in JUEGOS.values():
+        if codigo in juego.salas:
+            return {"codigo": codigo, "url": f"./{juego.pagina}?sala={codigo}"}
+    raise HTTPException(404, "Esa sala no existe")
 
 
 async def cambiar_de_juego(sala: SalaBase, j: JugadorBase, clave: str) -> Optional[str]:
-    """Crea una sala del juego `clave` con `j` de anfitrión y manda a todos allí. Devuelve un error o None."""
+    """Cambia la sala por una del juego `clave`, con el mismo código y con `j` de anfitrión, y manda a todos allí.
+
+    Devuelve un error o None. Como el código no cambia, las invitaciones ya enviadas siguen valiendo.
+    """
     destino = JUEGOS.get(clave)
     if not destino:
         return "Juego desconocido"
     n = len(sala.conectados())
     if n > destino.max_jugadores:
         return f"{destino.nombre} es para {destino.max_jugadores} jugadores y aquí sois {n}"
-    codigo = destino.crear(j.id)
-    await sala.difundir({"t": "ir", "juego": clave, "url": f"./{destino.pagina}?sala={codigo}"})
+    try:
+        nueva = destino.salas.pop(destino.crear(j.id))
+    except HTTPException as e:
+        return e.detail
+    for juego in JUEGOS.values():
+        if juego.salas.get(sala.codigo) is sala:
+            del juego.salas[sala.codigo]
+    nueva.codigo, nueva.anfitrion_ausente = sala.codigo, sala.anfitrion_ausente
+    destino.salas[nueva.codigo] = nueva
+    await sala.difundir({"t": "ir", "juego": clave, "url": f"./{destino.pagina}?sala={nueva.codigo}"})
     return None
 
 
@@ -250,6 +287,9 @@ async def mensaje_comun(sala: SalaBase, j: JugadorBase, msg: dict) -> bool:
         if sala.en_pausa() and nuevo in pd.POR_ID:
             j.avatar = nuevo
             await sala.difundir_estado()
+    elif t == "sala":
+        if sala.anfitrion == j.id and sala.en_pausa():
+            await sala.volver_a_la_sala()
     elif t == "cambiar_juego":
         if sala.anfitrion == j.id and sala.en_pausa():
             error = await cambiar_de_juego(sala, j, str(msg.get("juego", "")))
@@ -265,9 +305,10 @@ def al_desconectar(sala: SalaBase, j: JugadorBase, ws: WebSocket) -> None:
     if j.ws is not ws:   # ya se había reconectado con otro WebSocket
         return
     j.conectado, j.ws = False, None
-    if sala.en_pausa():                      # fuera de partida, quien se va sale de la sala
+    if sala.estado == "lobby":   # si ya se ha jugado se queda apuntado: sale en la clasificación
         sala.jugadores.pop(j.id, None)
     if sala.anfitrion == j.id:
         otro = next(iter(sala.conectados()), None)
         sala.anfitrion = otro.id if otro else ""
+        sala.anfitrion_ausente = sala.anfitrion_ausente or j.id   # recargar o apagar la pantalla no quita el mando
     sala.parar_si_vacia()

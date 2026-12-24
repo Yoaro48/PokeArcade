@@ -2,50 +2,59 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <title>¡Mentiroso! · PokeArcade</title>
     <meta name="description" content="«Te nombro 5 Pokémon de tipo Lucha». «Yo 10». «¡Mentiroso!». Apuesta, acusa y demuéstralo contra el reloj.">
-    <meta name="theme-color" content="#0d0b2b">
-    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="¡Mentiroso! · PokeArcade">
+    <meta property="og:description" content="«Te nombro 5 Pokémon de tipo Lucha». «Yo 10». «¡Mentiroso!». Apuesta, acusa y demuéstralo contra el reloj.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=15">
-    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/sala.css?v=18">
+    <script src="./assets/sala.js?v=18"></script>
     <style>
-        main { max-width: 980px; margin: 0 auto; padding: 22px clamp(10px, 3vw, 28px) 60px; }
-        .cabecera { text-align: center; margin-bottom: 14px; }
-        .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
-        .centro { max-width: 560px; margin: 0 auto; padding: 22px; text-align: center; }
         .fila { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; align-items: center; }
-        .centro .input { text-align: center; }
-        .codigo { font-family: var(--font-display); font-size: 2.6rem; letter-spacing: 8px; color: var(--yellow); }
-        .muted { color: var(--muted); }
 
         /* Jugadores */
         .jugadores { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; }
-        .jug { position: relative; width: 112px; padding: 10px 6px 8px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); text-align: center; transition: all 0.25s; }
-        .jug .retrato { width: 58px; height: 58px; border-radius: 14px; }
+        .jug { position: relative; width: 136px; padding: 14px 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); text-align: center; transition: all 0.25s; }
+        .jug .retrato { width: 80px; height: 80px; border-radius: 6px; }
+        .jug .marco-retrato { width: max-content; margin: 0 auto; }
         .jug .n { font-weight: 700; font-size: 0.85rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .jug .vidas { font-size: 0.85rem; letter-spacing: 1px; margin-top: 2px; }
         .jug .tag { font-size: 0.7rem; color: var(--muted); }
-        .jug.turno { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(255,203,5,0.2), 0 10px 24px rgba(0,0,0,0.35); transform: translateY(-4px); }
+        .jug.turno { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(255,203,5,0.2), 0 4px 0 var(--sombra); transform: translateY(-4px); }
         .jug.fuera { opacity: 0.4; filter: grayscale(1); }
         .jug.off { opacity: 0.55; }
         .jug .bocadillo {
             position: absolute; top: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 2;
-            background: #fff; color: #1a1a2e; font-weight: 800; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.35); animation: pop 0.35s cubic-bezier(.2,1.6,.4,1) both;
+            background: #fff; color: #1a1a2e; font-weight: 800; font-size: 0.8rem; padding: 3px 10px; border-radius: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
         }
+        .jug .bocadillo.nuevo { animation: pop 0.35s cubic-bezier(.2,1.6,.4,1) both; }   /* solo al decirlo, no con cada cambio de la sala */
         .jug .bocadillo.acusa { background: #e63946; color: #fff; }
         @keyframes pop { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
 
         /* Mesa */
         .categoria { text-align: center; padding: 18px; margin-bottom: 14px; }
-        .categoria .lema { font-family: var(--font-display); font-size: 1.15rem; color: #d4d6f0; }
-        .categoria .chapa-tipo { font-size: 1.6rem; padding: 8px 26px; margin: 10px 0 4px; animation: entrar-tipo 0.6s cubic-bezier(.2,1.6,.4,1) both; }
+        .categoria .lema { font-family: var(--font-body); font-size: 1.15rem; color: #c6cdd6; }
+        .categoria .chapa-tipo { font-size: 1.6rem; padding: 8px 26px; margin: 10px 0 4px; }
+        .categoria.nueva .chapa-tipo { animation: entrar-tipo 0.6s cubic-bezier(.2,1.6,.4,1) both; }
         @keyframes entrar-tipo { from { transform: scale(0) rotate(-12deg); } to { transform: none; } }
-        .apuesta-actual { font-family: var(--font-display); font-size: 1.25rem; margin-top: 6px; }
+        .apuesta-actual { font-family: var(--font-body); font-size: 1.25rem; margin-top: 6px; }
         .apuesta-actual b { color: var(--yellow); font-size: 2rem; }
         .reloj { height: 8px; border-radius: 6px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 12px auto 0; max-width: 420px; }
         .reloj div { height: 100%; background: var(--grad-oro); transition: width 0.25s linear; }
@@ -53,21 +62,30 @@
         .segundos { font-variant-numeric: tabular-nums; font-weight: 800; }
 
         .controles { text-align: center; padding: 18px; }
-        .controles h2 { margin: 0 0 6px; font-family: var(--font-display); }
+        .controles h2 { margin: 0 0 6px; font-size: 1.3rem; }
         .selector-n { display: inline-flex; align-items: center; gap: 10px; margin: 8px 0; }
-        .selector-n .valor { font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; min-width: 70px; color: var(--yellow); }
-        .btn.mentira { background: linear-gradient(135deg, #ff4d6d, #b5179e); border: none; color: #fff; font-family: var(--font-display); font-size: 1.15rem; padding: 14px 30px; box-shadow: 0 8px 22px rgba(230,57,70,0.4); }
+        .selector-n .valor { font-family: var(--font-cifras); font-size: 2.6rem; font-weight: 700; min-width: 70px; color: var(--yellow); }
+        .btn.mentira { background: #c2446a; border: none; color: #fff; font-family: var(--font-body); font-size: 1.15rem; padding: 14px 30px; box-shadow: 0 8px 22px rgba(230,57,70,0.4); }
         .btn.mentira:hover { filter: brightness(1.1); }
         .historial { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
-        .historial span { padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.07); font-size: 0.8rem; }
+        .historial span { padding: 3px 10px; border-radius: 6px; background: rgba(255,255,255,0.07); font-size: 0.8rem; }
 
         /* Reto */
         .reto { text-align: center; padding: 20px; }
-        .reto h2 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; }
-        .contador-reto { font-family: var(--font-display); font-size: 3rem; font-weight: 700; margin: 8px 0; }
+        .reto h2 { font-family: var(--font-cifras); font-size: 1.4rem; margin: 0; }
+        .contador-reto { font-family: var(--font-cifras); font-size: 3rem; font-weight: 700; margin: 8px 0; }
         .contador-reto small { font-size: 1.2rem; color: var(--muted); }
+        .progreso { display: flex; gap: 3px; width: 100%; max-width: 440px; height: 12px; margin: 4px auto 0; }
+        .progreso i { flex: 1; border-radius: 3px; background: #12151b; }
+        .progreso i.hecho { background: var(--green); }
+        /* Quién contra quién, en pantallas con sitio */
+        .careo { display: none; align-items: center; justify-content: center; gap: 16px; margin-bottom: 14px; }
+        .careo .marco-retrato { width: 104px; height: 104px; }
+        .careo > .ic { font-size: 1.8rem; color: var(--accent-2); }
         .nombrados { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; min-height: 40px; }
-        .nombrados span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(46,204,113,0.18); border: 1px solid rgba(46,204,113,0.4); font-weight: 700; font-size: 0.85rem; animation: pop2 0.3s cubic-bezier(.2,1.6,.4,1) both; }
+        .nombrados span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 4px; border-radius: 6px; background: rgba(46,204,113,0.18); border: 1px solid rgba(46,204,113,0.4); font-weight: 700; font-size: 0.85rem; animation: pop2 0.3s cubic-bezier(.2,1.6,.4,1) both; }
+        .nombrados.ejemplos span { background: rgba(255,255,255,0.07); border-color: var(--border); }
+        @media (max-width: 760px), (max-height: 640px) { .nombrados.ejemplos span:nth-child(n+5) { display: none; } }
         .nombrados img { width: 30px; height: 30px; image-rendering: pixelated; }
         @keyframes pop2 { from { transform: scale(0); } to { transform: none; } }
         .entrada-reto { display: flex; gap: 8px; max-width: 440px; margin: 0 auto; }
@@ -75,58 +93,167 @@
         .aviso { min-height: 1.4em; margin-top: 8px; color: #ff9aa5; font-weight: 600; }
 
         .resultado { text-align: center; padding: 22px; }
-        .resultado .sello { display: inline-block; font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; padding: 6px 18px; border: 4px solid currentColor; border-radius: 12px; transform: rotate(-4deg); animation: sello 0.4s cubic-bezier(.2,1.6,.4,1) both; }
+        .resultado .sello { display: inline-block; font-family: var(--font-cifras); font-size: 1.7rem; font-weight: 700; padding: 6px 18px; border: 4px solid currentColor; border-radius: 12px; transform: rotate(-4deg); animation: sello 0.4s cubic-bezier(.2,1.6,.4,1) both; }
         .resultado .sello.ok { color: #2ecc71; } .resultado .sello.mal { color: #ff4d6d; }
         @keyframes sello { from { transform: rotate(-4deg) scale(2.6); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
-        .resultado p { color: #d4d6f0; line-height: 1.5; }
+        .resultado p { color: #c6cdd6; line-height: 1.5; }
         .sacudir { animation: sacudir 0.45s ease; }
         @keyframes sacudir { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+
+        /* ---------- En partida: todo cabe en la ventana, sin bajar ---------- */
+        body.jugando main { display: flex; flex-direction: column; }
+        body.jugando .cabecera { display: none; }
+        body.jugando #pantalla-juego { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+        body.jugando #mesa-jugadores { flex: none; flex-wrap: nowrap; gap: 8px; margin: 14px 0 0; }
+        body.jugando .jug { flex: 0 1 136px; min-width: 0; }
+        body.jugando .categoria { margin: 0; padding: 10px; display: flex; flex-direction: column; justify-content: safe center; align-items: center; min-height: 0; overflow-y: auto; }
+        body.jugando .categoria > * { flex-shrink: 0; }
+        body.jugando .categoria .chapa-tipo { margin: 6px 0 2px; }
+        body.jugando .categoria .reloj, body.jugando .resultado .reloj { width: 100%; align-self: center; }
+        body.jugando #zona { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        body.jugando #zona > .panel { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; justify-content: safe center; padding: 12px; }
+        body.jugando #zona > .panel > * { flex-shrink: 0; }
+        body.jugando #zona .historial { flex: 0 1 auto; min-height: 26px; overflow-y: auto; align-content: flex-start; }
+        body.jugando #zona .nombrados { flex: 1 1 0; min-height: 40px; overflow-y: auto; align-content: flex-start; margin: 8px 0; }
+        body.jugando .contador-reto { font-size: 2.4rem; margin: 2px 0; }
+        body.jugando .entrada-reto { width: 100%; }
+        body.jugando .resultado .sello { align-self: center; }
+        body.jugando .selector-n { justify-content: center; }
+
+        /* Pantalla ancha: categoría y controles uno al lado del otro */
+        @media (min-width: 900px) {
+            body.jugando #pantalla-juego { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+            body.jugando #mesa-jugadores { grid-column: 1 / -1; }
+        }
+        @media (min-width: 900px) and (min-height: 640px) {
+            .careo { display: flex; }
+            body.jugando .categoria .lema { font-size: 1.4rem; }
+            body.jugando .categoria .chapa-tipo { font-size: 2.4rem; padding: 10px 34px; margin: 14px 0 10px; }
+            body.jugando .apuesta-actual { font-size: 1.5rem; margin-top: 12px; }
+            body.jugando .apuesta-actual b { font-size: 3rem; }
+            body.jugando .controles h2, body.jugando .reto h2 { font-size: 1.6rem; }
+            body.jugando .controles .muted, body.jugando .reto .muted, body.jugando .resultado p { font-size: 1.1rem; }
+            body.jugando .historial { margin-top: 18px; }
+            body.jugando .historial span { font-size: 0.95rem; }
+            body.jugando #zona .reto { justify-content: center; }
+            body.jugando #zona :is(.reto, .resultado) .nombrados { flex: 0 1 auto; }
+        }
+
+        /* Móvil: una columna y fichas pequeñas (hasta 4 por fila) */
+        @media (max-width: 899px), (max-height: 500px) {
+            body.jugando main { padding: 8px; }
+            body.jugando #pantalla-juego { gap: 8px; }
+            body.jugando #mesa-jugadores { flex-wrap: wrap; gap: 12px 6px; margin-top: 10px; }
+            body.jugando .jug { flex: 0 0 calc(25% - 5px); width: auto; padding: 4px 3px; }
+            body.jugando .jug .retrato { width: 42px; height: 42px; }
+            body.jugando .jug .n { font-size: 0.72rem; margin-top: 1px; }
+            body.jugando .jug .vidas { font-size: 0.68rem; margin-top: 0; letter-spacing: 0; }
+            body.jugando .jug .tag { position: absolute; top: 3px; left: 4px; font-size: 0; font-size-adjust: none !important; }
+            body.jugando .jug .tag .ic { font-size: 0.72rem; }
+            body.jugando .jug .bocadillo { top: -11px; font-size: 0.66rem; padding: 1px 6px; }
+            body.jugando .categoria { flex: none; padding: 6px 8px; }
+            body.jugando .categoria .lema { font-size: 0.85rem; }
+            body.jugando .categoria .chapa-tipo { font-size: 1.1rem; padding: 3px 16px; margin: 3px 0; }
+            body.jugando .apuesta-actual { font-size: 0.95rem; margin-top: 2px; }
+            body.jugando .apuesta-actual b { font-size: 1.3rem; }
+            body.jugando .categoria .reloj { margin-top: 6px; }
+            body.jugando #zona > .panel { padding: 8px 10px; }
+            body.jugando .controles h2, body.jugando .reto h2 { font-size: 1.05rem; }
+            body.jugando .controles .muted, body.jugando .reto .muted { font-size: 0.85rem; }
+            body.jugando .selector-n { margin: 4px 0; }
+            body.jugando .selector-n .valor { font-size: 1.9rem; }
+            body.jugando .controles .btn.big, body.jugando .btn.mentira { padding: 9px 16px; font-size: 1rem; }
+            body.jugando .contador-reto { font-size: 1.6rem; margin: 0; }
+            body.jugando #zona .nombrados { margin: 4px 0; min-height: 32px; }
+            body.jugando .aviso { margin-top: 4px; }
+            body.jugando .resultado .sello { font-size: 1.25rem; }
+            body.jugando .resultado p { margin: 8px 0 0; font-size: 0.9rem; }
+        }
+
+        /* Teclado del móvil abierto o ventana muy baja (ver ajustarAlto) */
+        body.jugando main { height: calc(var(--alto-visible, 100dvh) - var(--alto-barra)); }
+        @media (max-width: 899px), (max-height: 500px) {
+            body.jugando.bajo .controles .muted { display: none; }
+            body.jugando.bajo .jug .retrato { width: 26px; height: 26px; }
+            body.jugando.bajo #pantalla-juego:has(.resultado) .categoria { display: none; }   /* el resultado ya dice el tipo */
+            body.jugando.bajo .categoria .muted, body.jugando.bajo .categoria .lema { display: none; }
+            body.jugando.bajo #pantalla-juego:has(#entrada-reto) #mesa-jugadores, body.jugando.bajo .reto:has(#entrada-reto) .muted { display: none; }
+        }
+        @media (max-width: 599px) and (max-height: 500px) {
+            body.jugando.bajo .jug .retrato { width: 22px; height: 22px; }
+            body.jugando .selector-n { margin: 0; }
+            body.jugando .selector-n .valor { font-size: 1.3rem; }
+            body.jugando .controles .btn.big, body.jugando .btn.mentira { padding: 5px 14px; }
+            body.jugando .controles .historial { display: none; }   /* la última apuesta de cada uno va en su bocadillo */
+            body.jugando .resultado p { margin-top: 4px; font-size: 0.82rem; }
+        }
+        /* Móvil en horizontal: jugadores en una fila y las dos cajas lado a lado */
+        @media (min-width: 600px) and (max-height: 500px) {
+            body.jugando #pantalla-juego { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); grid-template-rows: auto minmax(0, 1fr); }
+            body.jugando #mesa-jugadores { grid-column: 1 / -1; flex-wrap: nowrap; }
+            body.jugando .jug { flex: 0 1 112px; }
+            body.jugando #pantalla-juego:has(.resultado) #zona { grid-column: 1 / -1; }
+        }
     </style>
 </head>
 <body>
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./templates/Logo_web.png" alt="">
+            <img src="./assets/logo.svg" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub">¡Mentiroso!</div>
             </div>
         </a>
         <div class="topbar-actions">
-            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
             <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+            <button class="btn ghost hidden" id="btn-salir-sala" onclick="salirSala()">Salir de la sala</button>
+            <div class="auth-section" id="auth-section"></div>
         </div>
     </header>
 
     <main>
         <section class="cabecera">
-            <h1 class="titulo-juego"><span class="emoji">🤥</span> ¡Mentiroso!</h1>
-            <p class="sub">«Te nombro 5 de tipo Lucha». «Yo 10». «¡Mentiroso!». Demuéstralo contra el reloj.</p>
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-bocadillo"></i></span> ¡Mentiroso!</h1>
+            <p class="subtitulo">«Te nombro 5 de tipo Lucha». «Yo 10». «¡Mentiroso!». Demuéstralo contra el reloj.</p>
         </section>
 
         <!-- Inicio -->
-        <section class="panel centro" id="pantalla-inicio">
-            <label class="muted" for="nombre">Tu nombre</label>
-            <input class="input" id="nombre" maxlength="16" placeholder="Entrenador" style="width:100%;margin-top:6px">
-            <div class="fila">
-                <button class="btn primary big" onclick="crearSala()">👥 Crear sala</button>
+        <section class="inicio-grid" id="pantalla-inicio">
+            <div class="panel perfil" id="perfil"></div>
+            <div>
+                <div class="panel modo">
+                    <span class="emoji"><i class="ic ic-bocadillo"></i></span>
+                    <h3>¡Mentiroso!</h3>
+                    <p>Por turnos, cada uno dice <b>cuántos Pokémon de ese tipo es capaz de nombrar</b>, siempre más que el anterior: «yo 5», «yo 8»…</p>
+                    <p>Si no te lo crees, llámale mentiroso: tendrá que nombrarlos <b>contra el reloj</b>. Quien falle pierde una vida y el último en pie gana.</p>
+                    <p><i class="ic ic-grupo"></i> De 2 a 8 jugadores</p>
+                </div>
+                <div class="acciones-inicio">
+                    <button class="btn primary big" onclick="abrirSala()"><i class="ic ic-grupo"></i> Crear sala</button>
+                    <form class="unirse" onsubmit="event.preventDefault(); unirse($('codigo-input').value)">
+                        <input class="input" id="codigo-input" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de sala">
+                        <button class="btn" type="submit">Unirse</button>
+                    </form>
+                </div>
             </div>
-            <div class="fila">
-                <input class="input" id="codigo-unirse" maxlength="4" placeholder="CÓDIGO" style="width:130px;text-transform:uppercase">
-                <button class="btn" onclick="unirse()">Unirme</button>
-            </div>
-            <p class="muted" style="font-size:0.85rem;margin:14px 0 0">De 2 a 8 jugadores. Crea la sala y pásales el código.</p>
         </section>
 
-        <!-- Sala de espera -->
-        <section class="panel centro hidden" id="pantalla-lobby">
-            <div class="muted">Código de la sala</div>
-            <div class="codigo" id="lobby-codigo">----</div>
-            <button class="btn ghost" onclick="copiarEnlace()">🔗 Copiar enlace de invitación</button>
-            <div class="jugadores" id="lobby-jugadores"></div>
-            <div id="lobby-ajustes"></div>
-            <div class="fila" id="lobby-acciones"></div>
-            <p class="muted" id="lobby-msg" style="margin:10px 0 0"></p>
+        <!-- Sala de espera (la pinta assets/sala.js) -->
+        <section class="hidden" id="pantalla-lobby">
+            <div id="sala">
+                <div class="ajustes" id="ajustes-juego">
+                    <div>
+                        <div class="rotulo">VIDAS POR JUGADOR</div>
+                        <div class="selector-num">
+                            <button class="btn icon" onclick="cambiarVidas(-1)" aria-label="Menos">−</button>
+                            <span id="aj-vidas"></span>
+                            <button class="btn icon" onclick="cambiarVidas(1)" aria-label="Más">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- Partida -->
@@ -135,18 +262,21 @@
             <div class="panel categoria" id="categoria"></div>
             <div id="zona"></div>
         </section>
+
+        <!-- Final -->
+        <section class="panel fin-card hidden" id="pantalla-fin"></section>
     </main>
 
     <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
         <div class="modal-card wide">
-            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
             <h2 id="ayuda-titulo">Cómo se juega</h2>
             <ul class="steps">
-                <li><span class="ico">🧬</span><span>Cada ronda sale un <b>tipo</b> (por ejemplo, Lucha).</span></li>
-                <li><span class="ico">🗣️</span><span>Por turnos, cada uno dice <b>cuántos Pokémon de ese tipo es capaz de nombrar</b>, siempre más que el anterior: «yo 5», «yo 8»…</span></li>
-                <li><span class="ico">🤥</span><span>Si crees que el anterior se ha flipado, pulsa <b>¡Mentiroso!</b>. Entonces él tiene que nombrarlos <b>contra el reloj</b> (8 s + 3 s por Pokémon). Se perdona una letra mal escrita.</span></li>
-                <li><span class="ico">❤️</span><span>Si lo consigue, <b>pierde una vida quien acusó</b>. Si no, la pierde él. Quien pierde empieza la siguiente ronda. <b>El último en pie gana.</b></span></li>
-                <li><span class="ico">⏱️</span><span>Tienes 15 segundos por turno: si te quedas callado, acusas al anterior (o apuestas 1 si eres el primero).</span></li>
+                <li><span class="ico"><i class="ic ic-tipos"></i></span><span>Cada ronda sale un <b>tipo</b> (por ejemplo, Lucha).</span></li>
+                <li><span class="ico"><i class="ic ic-bocadillo"></i></span><span>Por turnos, cada uno dice <b>cuántos Pokémon de ese tipo es capaz de nombrar</b>, siempre más que el anterior: «yo 5», «yo 8»…</span></li>
+                <li><span class="ico"><i class="ic ic-bocadillo"></i></span><span>Si crees que el anterior se ha flipado, pulsa <b>¡Mentiroso!</b>. Entonces él tiene que nombrarlos <b>contra el reloj</b> (8 s + 3 s por Pokémon). Se perdona una letra mal escrita.</span></li>
+                <li><span class="ico"><i class="ic ic-corazon"></i></span><span>Si lo consigue, <b>pierde una vida quien acusó</b>. Si no, la pierde él. Quien pierde empieza la siguiente ronda. <b>El último en pie gana.</b></span></li>
+                <li><span class="ico"><i class="ic ic-reloj"></i></span><span>Tienes 15 segundos por turno: si te quedas callado, acusas al anterior (o apuestas 1 si eres el primero).</span></li>
             </ul>
             <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A mentir!</button>
         </div>
@@ -158,118 +288,70 @@
     </footer>
 
     <script>
-        let pid = localStorage.getItem('pb_pid');
-        if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
-        let ws = null, sala = null, desfase = 0, reconectar = true;
-        let miApuesta = 1, ultimaFase = '', ultimoReto = '';
-        $('nombre').value = localStorage.getItem('pb_nombre') || Auth.user || '';
+        // Tu perfil, la conexión y la sala de espera están en assets/sala.js.
+        let desfase = 0;
+        let miApuesta = 1, ultimaFase = '';
+        let dicho = {};   // lo que pone el bocadillo de cada uno
 
-        function nombreJugador() {
-            const n = $('nombre').value.trim() || Auth.user || 'Entrenador';
-            localStorage.setItem('pb_nombre', n);
-            return n;
-        }
         function mostrar(id) {
-            ['pantalla-inicio', 'pantalla-lobby', 'pantalla-juego'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+            ['pantalla-inicio', 'pantalla-lobby', 'pantalla-juego', 'pantalla-fin'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+            // En partida la página ocupa justo la ventana; las listas largas se desplazan dentro de su caja.
+            const jugando = id === 'pantalla-juego';
+            if (jugando && !document.body.classList.contains('jugando')) scrollTo(0, 0);
+            document.body.classList.toggle('jugando', jugando);
+        }
+        function bajarListas() {
+            document.querySelectorAll('#zona .historial, #zona .nombrados').forEach(e => { e.scrollTop = e.scrollHeight; });
         }
 
-        // ---------- Conexión ----------
-        async function crearSala() {
-            try { const r = await api('/mentiroso/salas', { method: 'POST' }); conectar(r.codigo); }
-            catch (e) { toast(e.message, 'error'); }
-        }
-        function unirse() {
-            const c = $('codigo-unirse').value.trim().toUpperCase();
-            if (!/^[A-Z]{4}$/.test(c)) return toast('El código tiene 4 letras', 'error');
-            conectar(c);
-        }
-        function copiarEnlace() {
-            navigator.clipboard.writeText(`${location.origin}${location.pathname}?sala=${sala.codigo}`).then(() => toast('📋 Enlace copiado'));
-        }
-        function conectar(codigo) {
-            reconectar = true;
-            ws = new WebSocket(`${WS_URL}/ws/mentiroso/${codigo}?pid=${encodeURIComponent(pid)}&nombre=${encodeURIComponent(nombreJugador())}&avatar=${Avatar.id}`);
-            ws.onopen = () => history.replaceState(null, '', `?sala=${codigo}`);
-            ws.onmessage = e => recibir(JSON.parse(e.data));
-            ws.onclose = () => { if (reconectar && sala) setTimeout(() => conectar(sala.codigo), 1500); };
-        }
-        const enviar = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
-
-        function recibir(m) {
-            if (m.t === 'estado') {
-                sala = m.sala;
-                desfase = sala.ahora - Date.now() / 1000;
-                pintar();
-            } else if (m.t === 'error') {
-                toast(m.msg, 'error');
-                if (m.fatal) { reconectar = false; sala = null; history.replaceState(null, '', location.pathname); mostrar('pantalla-inicio'); }
-            } else if (m.t === 'ir') {
-                reconectar = false; ws?.close(); location.href = m.url;
-            } else if (m.t === 'nombrado') {
-                if (m.jugador === pid && $('aviso')) { $('aviso').style.color = '#7ee2a8'; $('aviso').textContent = m.corregido ? `✔️ Entendido: ${m.pokemon.name}` : ''; navigator.vibrate?.(30); }
+        function alMensaje(m) {
+            if (m.t === 'nombrado') {
+                if (m.jugador === pid && $('aviso')) { $('aviso').style.color = '#7ee2a8'; $('aviso').textContent = m.corregido ? `Entendido: ${m.pokemon.name}` : ''; navigator.vibrate?.(30); }
                 if (sala) { sala.nombrados.push(m.pokemon); pintarReto(); }
             } else if (m.t === 'fallo') {
-                if (m.jugador === pid && $('aviso')) { $('aviso').style.color = ''; $('aviso').textContent = `❌ ${m.motivo}`; $('entrada-reto')?.classList.add('sacudir'); setTimeout(() => $('entrada-reto')?.classList.remove('sacudir'), 450); }
+                if (m.jugador === pid && $('aviso')) { $('aviso').style.color = ''; $('aviso').textContent = `${m.motivo}`; $('entrada-reto')?.classList.add('sacudir'); setTimeout(() => $('entrada-reto')?.classList.remove('sacudir'), 450); }
             }
         }
 
-        const yo = () => sala?.jugadores.find(j => j.id === pid);
         const jug = id => sala?.jugadores.find(j => j.id === id);
         const nombre = id => escapeHTML(jug(id)?.nombre || '¿?');
-        const corazones = (n, max) => '❤️'.repeat(n) + '🖤'.repeat(Math.max(0, max - n));
+        const corazones = (n, max) => '<i class="ic ic-corazon"></i>'.repeat(n) + '<i class="ic ic-corazon vacio"></i>'.repeat(Math.max(0, max - n));
 
-        function pintar() {
-            if (!sala) return;
-            if (sala.estado === 'lobby') return pintarLobby();
+        function alEstado() {
+            desfase = sala.ahora - Date.now() / 1000;
+            if (sala.estado === 'lobby') { mostrar('pantalla-lobby'); return pintarSala(); }
+            if (sala.estado === 'fin') return pintarFin();
             mostrar('pantalla-juego');
             pintarMesa();
         }
+        function cambiarVidas(d) {
+            const vidas = Math.max(1, Math.min(5, sala.vidas_iniciales + d));
+            if (vidas !== sala.vidas_iniciales) enviar({ t: 'ajustes', vidas });
+        }
 
-        // ---------- Sala de espera ----------
         function tarjetaJugador(j, extra = '') {
-            const clases = ['jug', sala.turno === j.id ? 'turno' : '', !j.vivo && sala.estado !== 'lobby' ? 'fuera' : '', j.conectado ? '' : 'off'].join(' ');
+            const clases = ['jug', sala.turno === j.id ? 'turno' : '', j.vivo ? '' : 'fuera', j.conectado ? '' : 'off'].join(' ');
             return `<div class="${clases}" data-id="${j.id}">${extra}
                 <div class="marco-retrato">${retratoHTML(j.avatar, j.vivo ? 'Normal' : 'Sad')}</div>
                 <div class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</div>
-                <div class="vidas">${j.espectador ? '👀' : corazones(j.vidas, sala.vidas_iniciales)}</div>
-                <div class="tag">${j.id === sala.anfitrion ? '👑 Anfitrión' : ''}${j.conectado ? '' : ' 🔌'}</div></div>`;
-        }
-        function pintarLobby() {
-            mostrar('pantalla-lobby');
-            $('lobby-codigo').textContent = sala.codigo;
-            $('lobby-jugadores').innerHTML = sala.jugadores.map(j => tarjetaJugador(j)).join('');
-            const host = sala.anfitrion === pid, n = sala.jugadores.filter(j => j.conectado).length;
-            $('lobby-ajustes').innerHTML = host ? `
-                <div class="muted" style="font-size:0.75rem;font-weight:700;margin:6px 0">VIDAS POR JUGADOR</div>
-                <div class="fila" style="margin-top:0">
-                    <button class="btn icon" onclick="enviar({t:'ajustes',vidas:${Math.max(1, sala.vidas_iniciales - 1)}})">−</button>
-                    <span style="font-size:1.1rem">${corazones(sala.vidas_iniciales, sala.vidas_iniciales)}</span>
-                    <button class="btn icon" onclick="enviar({t:'ajustes',vidas:${Math.min(5, sala.vidas_iniciales + 1)}})">+</button>
-                </div>
-                <div class="muted" style="font-size:0.75rem;font-weight:700;margin:14px 0 6px">CAMBIAR DE JUEGO (TODOS A UNA SALA NUEVA)</div>
-                <div class="fila" style="margin-top:0">
-                    <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'bomb'})">💣 Bomba</button>
-                    <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'rareza'})">🔍 Rareza</button>
-                    <button class="btn ghost" ${n > 2 ? 'disabled title="Solo para 2 jugadores"' : ''} onclick="enviar({t:'cambiar_juego',juego:'subasta'})">🔨 Subasta</button>
-                </div>` : '';
-            $('lobby-acciones').innerHTML = host
-                ? `<button class="btn primary big" ${n < 2 ? 'disabled' : ''} onclick="enviar({t:'empezar'})">🤥 ¡Empezar!</button>` : '';
-            $('lobby-msg').textContent = host ? (n < 2 ? 'Hace falta al menos otro jugador: pásale el código.' : `${n} entrenadores listos.`) : 'Esperando a que el anfitrión empiece…';
+                <div class="vidas">${corazones(j.vidas, sala.vidas_iniciales)}</div>
+                <div class="tag">${j.id === sala.anfitrion ? '<i class="ic ic-corona"></i> Anfitrión' : ''}${j.conectado ? '' : ' <i class="ic ic-enchufe"></i>'}</div></div>`;
         }
 
         // ---------- Mesa ----------
         function pintarMesa() {
             const ultimaPuja = {};
             sala.historial.forEach(h => { ultimaPuja[h.jugador] = h.n; });
-            $('mesa-jugadores').innerHTML = sala.jugadores.filter(j => !j.espectador || sala.estado === 'fin').map(j => {
-                let b = '';
-                if (sala.acusador === j.id && ['reto', 'resultado'].includes(sala.estado)) b = '<span class="bocadillo acusa">¡Mentiroso!</span>';
-                else if (ultimaPuja[j.id] && sala.estado !== 'fin') b = `<span class="bocadillo">Yo ${ultimaPuja[j.id]}</span>`;
-                return tarjetaJugador(j, b);
+            const antes = dicho;
+            dicho = {};
+            $('mesa-jugadores').innerHTML = sala.jugadores.filter(j => !j.espectador).map(j => {
+                const acusa = sala.acusador === j.id && ['reto', 'resultado'].includes(sala.estado);
+                const dice = dicho[j.id] = acusa ? '¡Mentiroso!' : ultimaPuja[j.id] ? `Yo ${ultimaPuja[j.id]}` : '';
+                return tarjetaJugador(j, dice && `<span class="bocadillo ${acusa ? 'acusa' : ''} ${dice !== antes[j.id] ? 'nuevo' : ''}">${dice}</span>`);
             }).join('');
 
             const fase = `${sala.estado}:${sala.ronda}`;
-            if (sala.estado === 'fin') return pintarFin();
+            $('categoria').classList.toggle('nueva', sala.estado === 'categoria');
             $('categoria').innerHTML = `
                 <div class="muted" style="font-size:0.8rem">Ronda ${sala.ronda}</div>
                 <div class="lema">¿Cuántos Pokémon de tipo…</div>
@@ -277,10 +359,11 @@
                 <div class="lema">…eres capaz de nombrar?</div>
                 ${sala.puja ? `<div class="apuesta-actual">Apuesta: <b>${sala.puja}</b> · de ${nombre(sala.pujador)}</div>` : ''}
                 <div class="reloj" id="reloj"><div></div></div>`;
-            if (sala.estado === 'categoria') $('zona').innerHTML = '<div class="panel controles"><h2>🎲 Nuevo tipo…</h2></div>';
+            if (sala.estado === 'categoria') $('zona').innerHTML = '<div class="panel controles"><h2><i class="ic ic-dado"></i> Nuevo tipo…</h2></div>';
             else if (sala.estado === 'pujas') pintarPujas(fase !== ultimaFase);
             else if (sala.estado === 'reto') pintarReto(fase !== ultimaFase);
             else if (sala.estado === 'resultado') pintarResultado();
+            bajarListas();
             ultimaFase = fase;
         }
 
@@ -290,7 +373,7 @@
             const hist = sala.historial.map(h => `<span>${nombre(h.jugador)}: ${h.n}</span>`).join('');
             $('zona').innerHTML = miTurno ? `
                 <div class="panel controles">
-                    <h2>🫵 Te toca · <span class="segundos" id="segundos"></span></h2>
+                    <h2>Te toca · <span class="segundos" id="segundos"></span></h2>
                     <div class="muted">¿Cuántos de tipo <b>${escapeHTML(sala.tipo)}</b> te atreves a nombrar?</div>
                     <div class="selector-n">
                         <button class="btn icon" onclick="cambiarApuesta(-1)" aria-label="Menos">−</button>
@@ -299,13 +382,14 @@
                         <button class="btn ghost" onclick="cambiarApuesta(5)">+5</button>
                     </div>
                     <div class="fila" style="margin-top:4px">
-                        <button class="btn primary big" onclick="enviar({t:'pujar', n: miApuesta})">🗣️ Yo te nombro <span id="mi-apuesta-2">${miApuesta}</span></button>
-                        ${sala.pujador ? `<button class="btn mentira" onclick="enviar({t:'mentiroso'})">🤥 ¡Mentiroso!</button>` : ''}
+                        <button class="btn primary big" onclick="enviar({t:'pujar', n: miApuesta})"><i class="ic ic-bocadillo"></i> Yo te nombro <span id="mi-apuesta-2">${miApuesta}</span></button>
+                        ${sala.pujador ? `<button class="btn mentira" onclick="enviar({t:'mentiroso'})"><i class="ic ic-bocadillo"></i> ¡Mentiroso!</button>` : ''}
                     </div>
                     ${hist ? `<div class="historial">${hist}</div>` : ''}
                 </div>`
                 : `<div class="panel controles">
-                    <h2>🤔 Le toca a ${nombre(sala.turno)} · <span class="segundos" id="segundos"></span></h2>
+                    <div class="careo">${cara(sala.turno, 'Determined')}</div>
+                    <h2>Le toca a ${nombre(sala.turno)} · <span class="segundos" id="segundos"></span></h2>
                     <div class="muted">${sala.pujador ? `¿Subirá la apuesta o llamará mentiroso a ${nombre(sala.pujador)}?` : 'Tiene que abrir la ronda con un número.'}</div>
                     ${hist ? `<div class="historial">${hist}</div>` : ''}
                 </div>`;
@@ -315,24 +399,33 @@
             $('mi-apuesta').textContent = $('mi-apuesta-2').textContent = miApuesta;
         }
 
+        const fichaPokemon = p => `<span><img src="${spriteURL(p.id)}" alt="">${escapeHTML(p.name)}</span>`;
+        const cara = (id, emocion) => jug(id) ? `<div class="marco-retrato">${retratoHTML(jug(id).avatar, emocion)}</div>` : '';
+        const progreso = (n, total) => total > 40 ? `<i class="hecho" style="flex:${n}"></i><i style="flex:${total - n}"></i>`
+            : Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'hecho' : ''}"></i>`).join('');
+
         function pintarReto(nueva = false) {
             if (sala.estado !== 'reto') return;
             const soy = sala.pujador === pid, n = sala.nombrados.length, obj = sala.objetivo;
-            const lista = sala.nombrados.map(p => `<span><img src="${spriteURL(p.id)}" alt="">${escapeHTML(p.name)}</span>`).join('');
+            const lista = sala.nombrados.map(fichaPokemon).join('');
             if (nueva || !$('reto-panel')) {
                 $('zona').innerHTML = `<div class="panel reto" id="reto-panel">
-                    <h2>${soy ? `🔥 ¡Te han llamado mentiroso! Nombra ${obj}` : `🤥 ${nombre(sala.acusador)} llama mentiroso a ${nombre(sala.pujador)}`}</h2>
+                    ${soy ? '' : `<div class="careo">${cara(sala.acusador, 'Angry')}<i class="ic ic-rayo"></i>${cara(sala.pujador, 'Worried')}</div>`}
+                    <h2>${soy ? `<i class="ic ic-llama"></i> ¡Te han llamado mentiroso! Nombra ${obj}` : `<i class="ic ic-bocadillo"></i> ${nombre(sala.acusador)} llama mentiroso a ${nombre(sala.pujador)}`}</h2>
                     <div class="muted">${soy ? 'Escribe un Pokémon y pulsa Intro. Se perdona una letra.' : `Tiene que nombrar ${obj} de tipo ${escapeHTML(sala.tipo)}`}</div>
                     <div class="contador-reto"><span id="cuenta-nombrados">${n}</span><small> / ${obj}</small> · <span class="segundos" id="segundos"></span></div>
+                    <div class="progreso" id="progreso">${progreso(n, obj)}</div>
                     <div class="nombrados" id="nombrados">${lista}</div>
                     ${soy ? `<form class="entrada-reto" id="entrada-reto" onsubmit="event.preventDefault(); nombrar()">
                         <input class="input" id="nombre-reto" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="Un Pokémon de tipo ${escapeHTML(sala.tipo)}">
-                        <button class="btn primary" type="submit">➜</button></form><div class="aviso" id="aviso"></div>` : ''}
+                        <button class="btn primary" type="submit"><i class="ic ic-flecha"></i></button></form><div class="aviso" id="aviso"></div>` : ''}
                 </div>`;
                 if (soy) setTimeout(() => $('nombre-reto')?.focus(), 50);
             } else {
                 $('cuenta-nombrados').textContent = n;
+                $('progreso').innerHTML = progreso(n, obj);
                 $('nombrados').innerHTML = lista;
+                bajarListas();
             }
         }
         function nombrar() {
@@ -349,8 +442,9 @@
             $('zona').innerHTML = `<div class="panel resultado">
                 <div class="sello ${r.cumplido ? 'ok' : 'mal'}">${r.cumplido ? '¡LO HA DEMOSTRADO!' : '¡MENTIROSO PILLADO!'}</div>
                 <p>${nombre(r.pujador)} ha nombrado <b>${r.nombrados}</b> de <b>${r.objetivo}</b>.
-                   ${yoPierdo ? '<b>Pierdes una vida</b> 💔' : `<b>${escapeHTML(perdedor?.nombre || '')}</b> pierde una vida 💔`}${perdedor && !perdedor.vivo ? ' y queda eliminado ☠️' : ''}</p>
-                <p class="muted">De tipo ${escapeHTML(sala.tipo)} hay <b>${r.existen}</b> Pokémon. ${r.ejemplos.length ? `Por ejemplo, sin decir: ${r.ejemplos.map(escapeHTML).join(', ')}.` : ''}</p>
+                   ${yoPierdo ? '<b>Pierdes una vida</b>' : `<b>${escapeHTML(perdedor?.nombre || '')}</b> pierde una vida `}${perdedor && !perdedor.vivo ? ' y queda eliminado <i class="ic ic-calavera"></i>' : ''}</p>
+                <p class="muted">De tipo ${escapeHTML(sala.tipo)} hay <b>${r.existen}</b> Pokémon. ${r.ejemplos.length ? 'Por ejemplo, sin decir:' : ''}</p>
+                ${r.ejemplos.length ? `<div class="nombrados ejemplos">${r.ejemplos.map(fichaPokemon).join('')}</div>` : ''}
                 <div class="reloj" id="reloj"><div></div></div>
             </div>`;
             if (yoPierdo) navigator.vibrate?.([80, 60, 80]);
@@ -358,16 +452,13 @@
         }
 
         function pintarFin() {
+            mostrar('pantalla-fin');
+            const orden = sala.jugadores.filter(j => !j.espectador).sort((a, b) => (b.vivo - a.vivo) || (b.eliminado_en - a.eliminado_en));
             const g = jug(sala.ganador);
-            const orden = [...sala.jugadores].filter(j => !j.espectador).sort((a, b) => (b.vivo - a.vivo) || (b.eliminado_en - a.eliminado_en));
-            $('categoria').innerHTML = `<h2 style="font-family:var(--font-display);font-size:1.8rem;margin:0">${sala.ganador === pid ? '🏆 ¡Has ganado!' : `🏆 Gana ${escapeHTML(g?.nombre || 'nadie')}`}</h2>
-                <p class="muted">El más sincero (o el mejor mentiroso) de la mesa.</p>
-                <ol style="text-align:left;display:inline-block;margin:6px 0 0">${orden.map(j => `<li>${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</li>`).join('')}</ol>`;
-            const host = sala.anfitrion === pid;
-            $('zona').innerHTML = `<div class="panel controles"><div class="fila" style="margin:0">
-                ${host ? `<button class="btn primary big" onclick="enviar({t:'empezar'})">🔁 Otra partida</button>
-                          <button class="btn" onclick="enviar({t:'ajustes'})">⚙️ Volver a la sala</button>` : '<span class="muted">El anfitrión puede empezar otra partida.</span>'}
-                <a class="btn" href="./">🎮 Otros juegos</a></div></div>`;
+            const veces = (n, uno, varios) => n ? `<span>${n === 1 ? uno : `${n} ${varios}`}</span>` : '';
+            $('pantalla-fin').innerHTML = `${g ? ganadorHTML(g) : '<h2><i class="ic ic-igual"></i> Partida terminada</h2>'}
+                ${podioHTML(orden, j => [veces(j.superados, '1 reto superado', 'retos superados'), veces(j.pillados, '1 mentiroso pillado', 'mentirosos pillados')].filter(Boolean).join(' · '))}
+                ${accionesFin()}`;
             if (sala.ganador === pid && ultimaFase !== 'fin') lanzarConfeti();
             ultimaFase = 'fin';
         }
@@ -377,16 +468,36 @@
             if (sala && ['pujas', 'reto', 'resultado', 'categoria'].includes(sala.estado)) {
                 const total = sala.estado === 'pujas' ? 15 : sala.estado === 'resultado' ? 6 : sala.estado === 'categoria' ? 2.5 : 8 + 3 * (sala.objetivo || 0);
                 const resto = Math.max(0, sala.fin_en - (Date.now() / 1000 + desfase));
-                const r = $('reloj');
-                if (r) { r.firstElementChild.style.width = `${Math.min(100, 100 * resto / Math.min(total, 120))}%`; r.classList.toggle('rojo', resto <= 4 && sala.estado !== 'resultado'); }
-                const s = $('segundos'); if (s) s.textContent = `⏱ ${Math.ceil(resto)} s`;
+                // En el resultado hay dos barras: la de la categoría y la suya
+                document.querySelectorAll('.reloj').forEach(r => { r.firstElementChild.style.width = `${Math.min(100, 100 * resto / Math.min(total, 120))}%`; r.classList.toggle('rojo', resto <= 4 && sala.estado !== 'resultado'); });
+                const s = $('segundos'); if (s) s.textContent = `${Math.ceil(resto)} s`;
             }
             setTimeout(tic, 200);
         }
         tic();
 
-        const codigoURL = new URLSearchParams(location.search).get('sala');
-        if (codigoURL) conectar(codigoURL.toUpperCase());
+        // Con el teclado del móvil abierto se usa el alto realmente visible (en iOS tapa la página sin encogerla)
+        // y `bajo` esconde lo que no hace falta para jugar.
+        function ajustarAlto() {
+            const vv = window.visualViewport, alto = vv ? vv.height : innerHeight;
+            if (vv && vv.scale > 1.01) return;   // zoom con los dedos: no recolocar
+            const teclado = innerHeight - alto > 120;
+            if (teclado) document.body.style.setProperty('--alto-visible', `${alto}px`);
+            else document.body.style.removeProperty('--alto-visible');
+            document.body.classList.toggle('bajo', alto < 560);
+            if (teclado && document.body.classList.contains('jugando')) scrollTo(0, 0);
+        }
+        (window.visualViewport || window).addEventListener('resize', ajustarAlto);
+        ajustarAlto();
+
+        montarSala({
+            ruta: 'mentiroso',
+            juego: () => 'mentiroso',
+            alEstado, alMensaje,
+            alSalir: () => mostrar('pantalla-inicio'),
+            ajustes: () => { $('aj-vidas').innerHTML = corazones(sala.vidas_iniciales, sala.vidas_iniciales); },
+        });
+        entrarPorEnlace();
         if (!localStorage.getItem('mentiroso_visto')) { localStorage.setItem('mentiroso_visto', '1'); openModal('ayudaModal'); }
     </script>
 </body>

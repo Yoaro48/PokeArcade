@@ -1,0 +1,4 @@
+# Solo para regenerar los datos con los scripts de builder/ (el servidor no lo necesita).
+-r ../requirements.txt
+pandas
+requests

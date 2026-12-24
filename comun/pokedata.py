@@ -5,6 +5,7 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Callable, Optional
 
 with open("data/pokedex.json", encoding="utf-8") as f:
@@ -258,6 +259,19 @@ def _condiciones_fan() -> list[Condicion]:
 CONDICIONES = _condiciones()
 CONDICIONES_FAN = [x for x in _condiciones_fan() if x.familia == "fan"]
 CONDICIONES += [x for x in _condiciones_fan() if x.familia != "fan"]
+
+
+@lru_cache(maxsize=None)
+def _ids_de_condicion(clave: str) -> frozenset:
+    return frozenset(p["id"] for c in CONDICIONES + CONDICIONES_FAN if c.clave == clave for p in POKEDEX if c.cumple(p))
+
+
+@lru_cache(maxsize=4096)
+def ids_de_clave(clave: str) -> frozenset:
+    """Los Pokémon que valen en la pregunta con esa clave («color:rosa|gen:1»). Vacío si ya no existe."""
+    return frozenset.intersection(*(_ids_de_condicion(c) for c in clave.split("|")))
+
+
 PROB_FAN = 0.3   # en Rareza, a menudo una de las condiciones es "de Ash" o "ganador de Mundial"
 
 
@@ -368,62 +382,6 @@ def _unir(partes: list[str]) -> str:
     return partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
 
 
-# Popularidad estimada antes de tener datos reales: la gente piensa antes en la 1ª
-# generación, en los iniciales y en los legendarios que en un Pokémon de la 8ª.
-_FAMA_GEN = {1: 1.0, 2: 0.7, 3: 0.6, 4: 0.55, 5: 0.4, 6: 0.4, 7: 0.35, 8: 0.3, 9: 0.3}
-_GEN_RANGO = {}
-for _p in POKEDEX:
-    lo, hi = _GEN_RANGO.get(_p["gen"], (_p["id"], _p["id"]))
-    _GEN_RANGO[_p["gen"]] = (min(lo, _p["id"]), max(hi, _p["id"]))
-
-
-def fama(p: dict) -> float:
-    """Fama estimada (continua, para que no empaten cientos de Pokémon)."""
-    f = _FAMA_GEN.get(p["gen"], 0.3)
-    if p["starter"]:
-        f += 0.5
-    if p["legendary"] or p["mythical"]:
-        f += 0.35
-    if not p["evolves"] and p["stats"]["total"] >= 500:
-        f += 0.15
-    lo, hi = _GEN_RANGO[p["gen"]]
-    f += 0.06 * (1 - (p["id"] - lo) / max(1, hi - lo))  # desempate: los primeros de cada Pokédex suenan más
-    f += p["stats"]["total"] / 4000                       # y los fuertes, un poco más
-    return f
-
-
-def puntuaciones_rareza(cat: Categoria, picks_categoria: dict[int, int],
-                        picks_pokemon: Optional[dict[int, int]] = None, k: float = 12.0) -> dict[int, int]:
-    """Rareza de 0 a 100 de cada respuesta válida = qué parte de la gente diría algo MÁS típico que tú.
-
-    1. Popularidad de cada respuesta: media bayesiana entre lo que ha respondido la gente en esta misma
-       pregunta (picks_categoria) y una estimación previa, que vale como k respuestas inventadas.
-       La estimación previa es la fama del Pokémon multiplicada por lo mucho que se responde ese Pokémon
-       en cualquier pregunta (picks_pokemon): así aprende aunque la pregunta exacta no se repita.
-    2. Rareza = % de popularidad que acumulan las respuestas más populares que la tuya. La más típica
-       saca 0 y la más rara se acerca a 99.
-    """
-    import math
-    picks_pokemon = picks_pokemon or {}
-    previa = {p["id"]: fama(p) * (1 + math.log1p(picks_pokemon.get(p["id"], 0))) for p in cat.validos}
-    total_previa = sum(previa.values())
-    total_picks = sum(picks_categoria.get(pid, 0) for pid in previa)
-    cuota = {pid: (picks_categoria.get(pid, 0) + k * v / total_previa) / (total_picks + k) for pid, v in previa.items()}
-    orden = sorted(cuota.values(), reverse=True)
-    rareza, acumulado, i = {}, 0.0, 0
-    puntos_de = {}
-    while i < len(orden):
-        j = i
-        while j < len(orden) and orden[j] == orden[i]:
-            j += 1
-        puntos_de[orden[i]] = min(99, int(100 * acumulado))
-        acumulado += sum(orden[i:j])
-        i = j
-    for pid, c in cuota.items():
-        rareza[pid] = puntos_de[c]
-    return rareza
-
-
 # ---------------------------------------------------------------------------
 # Juegos de adivinar: qué Pokémon salen en cada dificultad
 # ---------------------------------------------------------------------------
@@ -444,5 +402,7 @@ Grookey Rillaboom Scorbunny Cinderace Sobble Inteleon Wooloo Yamper Corviknight 
 Sprigatito Fuecoco Quaxly Pawmi Fidough Tinkatink Gholdengo Koraidon Miraidon
 """.split()
 
+ICONICOS_IDS = {buscar(n)["id"] for n in _ICONICOS}
+
 # Pokémon que pueden salir en los juegos de adivinar: hasta la 4ª generación + los famosos (~550).
-ADIVINAR_IDS: list[int] = sorted({p["id"] for p in POKEDEX if p["gen"] <= 4} | {buscar(n)["id"] for n in _ICONICOS})
+ADIVINAR_IDS: list[int] = sorted({p["id"] for p in POKEDEX if p["gen"] <= 4} | ICONICOS_IDS)

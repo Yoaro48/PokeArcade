@@ -44,6 +44,8 @@ with open("data/emojis.json", encoding="utf-8") as f:
     EMOJIS: dict[int, str] = {pd.buscar(n)["id"]: e for n, e in json.load(f).items()}
 with open("data/entradas.json", encoding="utf-8") as f:
     ENTRADAS: dict[int, list[str]] = {int(k): v for k, v in json.load(f).items()}
+with open("data/entradas_en.json", encoding="utf-8") as f:
+    ENTRADAS_EN: dict[int, list[str]] = {int(k): v for k, v in json.load(f).items()}
 
 JUEGOS = {"pixel": "Pixelado", "sonido": "¿Quién suena?", "pokedex": "Entrada Pokédex", "emoji": "Emojis"}
 # Una sola dificultad: hasta la 4ª generación y los más famosos (en Emojis, los que tienen pista).
@@ -80,6 +82,7 @@ class Partida:
     fallos: list = field(default_factory=list)    # nombres ya probados en esta ronda
     terminada: bool = False
     acertada: bool = False
+    idioma: str = "es"                            # solo cambia el texto de la Pokédex
     usado: float = field(default_factory=time.time)
 
     def pokemon(self) -> dict:
@@ -108,7 +111,28 @@ def _nueva_ronda(p: Partida) -> None:
     p.nivel, p.fallos, p.terminada, p.acertada = 0, [], False, False
 
 
+def ronda_suelta(juego: str, evitar: set, idioma: str = "es") -> Partida:
+    """Una ronda al azar fuera del reto diario (la usa el modo streamer). No repite los de `evitar`."""
+    _limpiar()
+    libres = [i for i in grupo(juego) if i not in evitar] or grupo(juego)
+    partida = Partida(id=secrets.token_urlsafe(12), juego=juego, fecha=hoy().isoformat(), cola=[secrets.choice(libres)],
+                      idioma=idioma)
+    _nueva_ronda(partida)
+    PARTIDAS[partida.id] = partida
+    return partida
+
+
 # --- Lo que ve el jugador --------------------------------------------------------
+def idioma_de(request: Request) -> str:
+    """Idioma de la web (cabecera X-Idioma, la pone `api()`); por defecto, español."""
+    return "en" if request.headers.get("x-idioma") == "en" else "es"
+
+
+def entradas_de(partida: Partida) -> list[str]:
+    ingles = ENTRADAS_EN.get(partida.actual) if partida.idioma == "en" else None
+    return ingles or ENTRADAS.get(partida.actual) or ["(sin descripción)"]
+
+
 def tapar_nombre(texto: str, p: dict) -> str:
     nombres = {p["name"], p["name"].upper(), p["slug"].replace("-", " ")}
     for n in sorted(nombres, key=len, reverse=True):
@@ -128,7 +152,7 @@ def _pista(tipo: str, p: dict, partida: Partida) -> Optional[dict]:
     if tipo == "silueta":
         return {"tipo": "silueta", "texto": "Su silueta", "imagen": f"/adivina/{partida.id}/silueta?r={partida.ronda}"}
     if tipo == "entrada2":
-        entradas = ENTRADAS.get(p["id"], [])
+        entradas = entradas_de(partida)
         if len(entradas) > 1:
             return {"tipo": "entrada", "texto": tapar_nombre(entradas[-1], p)}
         return {"tipo": "gen", "texto": f"Es de la {p['gen']}ª generación"}
@@ -145,8 +169,7 @@ def estado(partida: Partida) -> dict:
     elif partida.juego == "sonido":
         medio["audio"] = f"/adivina/{partida.id}/audio?r={partida.ronda}"
     elif partida.juego == "pokedex":
-        entradas = ENTRADAS.get(p["id"]) or ["(sin descripción)"]
-        medio["entrada"] = tapar_nombre(entradas[0], p)
+        medio["entrada"] = tapar_nombre(entradas_de(partida)[0], p)
     elif partida.juego == "emoji":
         medio["emojis"] = EMOJIS[p["id"]]
     pistas = [x for x in (_pista(t, p, partida) for t in PISTAS[partida.juego][1:partida.nivel + 1] if t) if x]
@@ -169,13 +192,13 @@ class Empezar(BaseModel):
 
 
 @router.post("/adivina/partida")
-def empezar(body: Empezar):
+def empezar(body: Empezar, request: Request):
     if body.juego not in JUEGOS:
         raise HTTPException(400, "Juego desconocido")
     _limpiar()
     fecha = hoy()
     partida = Partida(id=secrets.token_urlsafe(12), juego=body.juego, fecha=fecha.isoformat(),
-                      cola=del_dia(body.juego, fecha), ronda=max(0, min(body.ronda, RONDAS_DIA - 1)))
+                      cola=del_dia(body.juego, fecha), ronda=max(0, min(body.ronda, RONDAS_DIA - 1)), idioma=idioma_de(request))
     _nueva_ronda(partida)
     PARTIDAS[partida.id] = partida
     return {**estado(partida), "numero": numero_del_dia(fecha), "siguiente_en": siguiente_en(fecha)}

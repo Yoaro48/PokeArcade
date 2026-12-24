@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Último en pie · PokeArcade</title>
+    <meta name="description" content="Dos Pokémon y una pregunta. Tu chat de Twitch vota 1 o 2, quien falla pierde una vida y gana el último en pie.">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Último en pie · PokeArcade">
+    <meta property="og:description" content="Dos Pokémon y una pregunta. Tu chat de Twitch vota 1 o 2, quien falla pierde una vida y gana el último en pie.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <link rel="stylesheet" href="./assets/directo.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18"></script>
+    <script src="./assets/directo.js?v=18"></script>
+    <style>
+        .mesa { flex: 1 1 0; min-height: 420px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; text-align: center; }
+        .mesa .pregunta { margin: 0; font-family: var(--font-cifras); font-size: 2rem; font-weight: 600; line-height: 1.05; flex: none; }
+        .duelo { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .op { --c: #4aa8c9; position: relative; min-width: 0; min-height: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; overflow: hidden; isolation: isolate;
+            background: #12151b; border: 3px solid var(--border); border-radius: 10px; color: var(--text); font: inherit; transition: border-color 0.12s, transform 0.12s; }
+        .op.b { --c: #ee8a3c; }
+        .op .n { position: absolute; left: 10px; top: 10px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 8px; background: var(--c); color: #171a21; font-family: var(--font-cifras); font-size: 2.3rem; font-weight: 700; line-height: 1; z-index: 1; }
+        .op .arte { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; display: grid; place-items: center; }
+        .op img { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); object-fit: contain; filter: drop-shadow(0 4px 0 var(--sombra)); }
+        .op .nombre { font-family: var(--font-cifras); font-size: 1.7rem; font-weight: 600; line-height: 1.1; flex: none; }
+        .op .dato { min-height: 1.4em; font-weight: 800; font-size: 1.25rem; color: var(--yellow); flex: none; }
+        .votando .op:hover:not(:disabled) { border-color: var(--c); }
+        .op.mia { border-color: var(--c); box-shadow: inset 0 0 0 3px var(--c); }
+        .op .tu { position: absolute; right: 10px; top: 10px; padding: 3px 9px; border-radius: 5px; background: var(--c); color: #171a21; font-weight: 700; font-size: 0.85rem; z-index: 1; }
+        .op:disabled { cursor: default; }
+        .op:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+        /* Resultado: la barra de votos sube por detrás del Pokémon */
+        .op .barra { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: -1; background: color-mix(in srgb, var(--c) 26%, transparent); transition: height 0.7s cubic-bezier(.2,.8,.3,1); }
+        .op.bien { border-color: var(--green); } .op.bien .n { background: var(--green); } .op.bien .barra { background: color-mix(in srgb, var(--green) 30%, transparent); }
+        .op.falla { opacity: 0.62; } .op.falla img { filter: grayscale(0.7); }
+        .op .pct { font-size: 1rem; font-weight: 600; color: var(--muted); flex: none; }
+        .aviso-ronda { flex: none; min-height: 1.6em; font-size: 1.15rem; font-weight: 600; }
+        .aviso-ronda b { color: var(--yellow); } .aviso-ronda .cae { color: #ff7a70; } .aviso-ronda .ok { color: var(--green); }
+        #zona-reloj { display: flex; align-items: center; gap: 12px; flex: none; }
+        #zona-reloj .reloj { flex: 1; } #zona-reloj .segundos { min-width: 2ch; text-align: right; }
+        #zona-reloj.cerrado .reloj span { background: var(--yellow); }
+
+        .en-pie { font-family: var(--font-cifras); font-size: 1.2rem; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; }
+        .en-pie b { font-size: 2.6rem; line-height: 1; color: var(--yellow); }
+        .ranking li.fuera { opacity: 0.45; } .ranking li.fuera .n { text-decoration: line-through; }
+        .vidas { display: inline-flex; gap: 2px; color: #ff7a70; } .vidas .no { color: #3b4555; }
+        .caidos { margin: 10px 0 0; font-size: 0.9rem; line-height: 1.5; }
+        @media (max-width: 900px) {
+            .mesa { min-height: 0; padding: 8px 10px; gap: 6px; } .mesa .pregunta { font-size: 1.35rem; } .duelo { gap: 8px; }
+            .op { padding: 6px; } .op .n { width: 36px; height: 36px; font-size: 1.6rem; left: 6px; top: 6px; } .op .nombre { font-size: 1.1rem; } .op .dato { font-size: 0.95rem; } .op .pct { font-size: 0.85rem; }
+            .aviso-ronda { font-size: 0.9rem; } .en-pie { font-size: 1rem; margin-bottom: 4px; } .en-pie b { font-size: 1.5rem; }
+            .caidos, #entrada .largo { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./assets/logo.svg" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub">Último en pie</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-corona"></i></span> Último en pie</h1>
+            <p>Dos Pokémon y una pregunta. El chat vota, quien falla pierde una vida y gana quien aguante más.</p>
+        </section>
+
+        <section class="preparar" id="preparar">
+            <form class="panel" onsubmit="event.preventDefault(); empezar()">
+                <div class="grupo">
+                    <span class="rotulo">Quién juega</span>
+                    <div class="opciones" id="op-modo"></div>
+                </div>
+                <div class="grupo" id="grupo-canal">
+                    <label class="rotulo" for="canal">Tu canal de Twitch</label>
+                    <div class="canal"><span>twitch.tv/</span><input class="input" id="canal" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Vidas</span>
+                    <div class="opciones" id="op-vidas"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Tiempo para votar</span>
+                    <div class="opciones" id="op-segundos"></div>
+                </div>
+                <div class="form-error" id="error" role="alert"></div>
+                <button class="btn primary big" id="btn-empezar" type="submit" style="width:100%">Empezar</button>
+                <p class="marca hidden" id="marca"></p>
+            </form>
+            <aside class="panel">
+                <h2>Cómo funciona</h2>
+                <ol>
+                    <li>Salen dos Pokémon y una pregunta, por ejemplo <b>¿Cuál pesa más?</b></li>
+                    <li><b>El chat escribe 1 o 2.</b> Se puede cambiar de idea: vale el último voto.</li>
+                    <li>Quien falla o no vota <b>pierde una vida</b>. Sin vidas, a mirar.</li>
+                    <li>Se puede entrar en las <b>dos primeras rondas</b>, con votar basta. Tú juegas como uno más, con el ratón o las teclas 1 y 2, y tu voto no se ve hasta el final.</li>
+                    <li>Las parejas son cada vez más parecidas. Si fallan todos, no cae nadie.</li>
+                </ol>
+            </aside>
+        </section>
+
+        <section class="hidden" id="directo">
+            <div class="estado-barra">
+                <span class="chip" id="conexion"><span class="punto"></span> <span id="conexion-texto"></span></span>
+                <span class="chip" id="ronda-num"></span>
+                <span class="chip hidden" id="entrada"><i class="ic ic-grupo"></i> <span><span>Entrada abierta</span><span class="largo">: vota y juegas</span></span></span>
+                <span class="hueco"></span>
+                <button class="btn" type="button" id="btn-limpia" onclick="pantallaLimpia()">Pantalla limpia</button>
+                <button class="btn ghost" type="button" onclick="terminar()">Terminar</button>
+            </div>
+            <div class="directo">
+                <div>
+                    <div class="panel mesa" id="mesa">
+                        <h2 class="pregunta" id="pregunta"></h2>
+                        <div class="duelo">
+                            <button class="op a" type="button" id="op-a" onclick="votar('a')"></button>
+                            <button class="op b" type="button" id="op-b" onclick="votar('b')"></button>
+                        </div>
+                        <div class="aviso-ronda" id="aviso" aria-live="polite"></div>
+                        <div id="zona-reloj"><div class="reloj" id="reloj"><span></span></div><div class="segundos" id="segundos"></div></div>
+                    </div>
+                    <div class="controles">
+                        <button class="btn" type="button" id="btn-cerrar" onclick="accion('cerrar')">Cerrar votación</button>
+                        <button class="btn primary big hidden" type="button" id="btn-siguiente" onclick="siguiente()">Siguiente ronda</button>
+                        <button class="btn hidden" type="button" id="btn-pausa" onclick="alternarPausa()">Pausar</button>
+                    </div>
+                </div>
+                <aside class="panel">
+                    <p class="en-pie" id="en-pie"></p>
+                    <ol class="ranking" id="ranking"></ol>
+                    <p class="muted caidos" id="caidos"></p>
+                </aside>
+            </div>
+        </section>
+
+        <section class="panel final hidden" id="final"></section>
+    </main>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak, The Pokémon Company ni Twitch.
+    </footer>
+
+    <script>
+        // ---------- Ajustes ----------
+        const OPCIONES = {
+            modo: [['twitch', 'Con mi chat de Twitch', 'directo'], ['solo', 'Yo solo', 'persona'], ['prueba', 'Con un chat de prueba', 'engranes']],
+            vidas: [[1, '1 vida'], [2, '2 vidas'], [3, '3 vidas']],
+            segundos: [[15, '15 s'], [20, '20 s'], [30, '30 s'], [45, '45 s']],
+        };
+        const ESPERA = 7;        // segundos que se ve el resultado antes de la siguiente ronda
+        let aj = { modo: 'twitch', vidas: 2, segundos: 20 };
+        try { aj = { ...aj, ...JSON.parse(localStorage.getItem('ultimo_ajustes') || '{}') }; } catch (e) { /* los de siempre */ }
+        const claveMarca = () => `ultimo_record_${aj.vidas}`;
+        const textoAciertos = n => n === 1 ? '1 acierto' : `${n} aciertos`;
+        function pintarPreparar() {
+            $('grupo-canal').classList.toggle('hidden', aj.modo !== 'twitch');
+            const m = aj.modo === 'solo' && Number(localStorage.getItem(claveMarca()));
+            $('marca').classList.toggle('hidden', !m);
+            if (m) $('marca').textContent = `Tu récord: ${textoAciertos(m)}`;
+        }
+
+        // ---------- Mensajes del chat (los lee Chat, en assets/directo.js) ----------
+        function recibirMensaje(usuario, nombre, texto) {
+            if (st?.estado !== 'votando' || texto.length > 30) return;    // la conversación normal no se manda
+            Chat.cola.push({ usuario: usuario.slice(0, 40), nombre: nombre.slice(0, 40), texto });
+        }
+        const mensajeDePrueba = () => { const r = Math.random(); return r < 0.1 ? 'jajaja qué difícil' : r < 0.55 ? '1' : '2'; };
+
+        // ---------- Partida ----------
+        let st = null, finLocal = 0, latidoT = null, esperaT = null, sigueEn = 0, pausado = false;
+
+        async function empezar() {
+            $('error').textContent = '';
+            const canal = nombreCanal($('canal').value);
+            if (aj.modo === 'twitch' && !canal) { $('error').textContent = 'Escribe el nombre de tu canal, tal y como sale en la dirección de Twitch.'; $('canal').focus(); return; }
+            localStorage.setItem('ultimo_ajustes', JSON.stringify(aj));
+            const b = $('btn-empezar'); b.disabled = true; b.textContent = aj.modo === 'twitch' ? 'Conectando…' : 'Empezando…';
+            try {
+                if (aj.modo === 'twitch') { guardarCanal(canal); await Chat.conectar(canal); }
+                else if (aj.modo === 'prueba') Chat.simular(25, 160);
+                else { Chat.cerrar(); estadoChat('conectado', 'Yo solo'); }
+                await nuevaPartida();
+            } catch (e) { Chat.cerrar(); $('error').textContent = e.message; }
+            finally { b.disabled = false; b.textContent = 'Empezar'; }
+        }
+        async function nuevaPartida() {
+            pausado = false; $('btn-pausa').textContent = 'Pausar';
+            const s = await api('/ultimo/partida', { method: 'POST', body: JSON.stringify({ vidas: aj.vidas, segundos: aj.segundos, chat: aj.modo !== 'solo' }) });
+            $('preparar').classList.add('hidden'); $('final').classList.add('hidden'); $('directo').classList.remove('hidden');
+            document.body.classList.add('jugando'); scrollTo(0, 0);
+            st = null; recibir(s);
+            clearInterval(latidoT); latidoT = setInterval(latido, 500);
+        }
+        let latiendo = false;
+        async function latido() {
+            if (st?.estado !== 'votando' || latiendo) return;
+            latiendo = true;
+            const mensajes = Chat.cola.splice(0, 300);
+            try { recibir(await api(`/ultimo/${st.id}/latido`, { method: 'POST', body: JSON.stringify({ ronda: st.numero, mensajes }) })); }
+            catch (e) {
+                if (e.status === 404) { toast(e.message, 'error'); volver(); }
+                else Chat.cola.unshift(...mensajes);        // se reintenta en el siguiente latido
+            } finally { latiendo = false; }
+        }
+        async function accion(ruta, cuerpo) {
+            try { recibir(await api(`/ultimo/${st.id}/${ruta}`, { method: 'POST', body: JSON.stringify(cuerpo || {}) })); }
+            catch (e) { toast(e.message, 'error'); }
+        }
+        function votar(op) { if (st?.estado === 'votando' && !$(`op-${op}`).disabled) accion('voto', { opcion: op }); }
+        async function siguiente() {
+            clearTimeout(esperaT); sigueEn = 0;
+            if (!st || st.estado === 'votando') return;
+            if (st.estado === 'final') return mostrarFinal();
+            Chat.cola = [];
+            await accion('siguiente');
+        }
+        document.addEventListener('keydown', e => {
+            if (!st || e.target.closest('input, .modal') || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === '1') votar('a');
+            if (e.key === '2') votar('b');
+        });
+
+        function recibir(s) {
+            if (st && st.id === s.id && (s.numero < st.numero || (s.numero === st.numero && st.estado !== 'votando' && s.estado === 'votando'))) return;   // respuesta atrasada
+            const antes = st, nueva = !antes || antes.id !== s.id || antes.numero !== s.numero;
+            st = s; finLocal = performance.now() + s.queda * 1000;
+            if (nueva) pintarPareja();
+            pintar();
+            if (!nueva && antes.estado === 'votando' && s.estado !== 'votando') resultado();
+        }
+
+        // ---------- Pintar ----------
+        function pintarPareja() {
+            $('pregunta').textContent = st.pregunta;
+            for (const [op, n] of [['a', 1], ['b', 2]]) {
+                $(`op-${op}`).className = `op ${op}`;
+                $(`op-${op}`).innerHTML = `<span class="barra"></span><span class="n">${n}</span><span class="tu hidden">Tu voto</span>
+                    <span class="arte"><img src="${artURL(st[op].id)}" alt=""></span><span class="nombre" data-notr>${escapeHTML(st[op].name)}</span><span class="dato"></span><span class="pct"></span>`;
+            }
+        }
+        const corazones = v => `<span class="vidas">${Array.from({ length: st.vidas }, (_, i) => `<i class="ic ic-corazon ${i < v ? '' : 'no'}"></i>`).join('')}</span>`;
+        function filas(lista) {
+            return lista.map(x => `<li class="${x.streamer ? 'yo' : ''} ${x.vidas > 0 ? '' : 'fuera'}"><span class="n rot">${x.streamer ? (st.chat ? 'Streamer' : 'Tú') : `<span data-notr>${escapeHTML(x.nombre)}</span>`}</span>
+                <small>${textoAciertos(x.aciertos)}</small>${corazones(x.vidas)}</li>`).join('');
+        }
+        function pintar() {
+            const votando = st.estado === 'votando', r = st.resultado;
+            $('mesa').classList.toggle('votando', votando);
+            $('ronda-num').textContent = `Ronda ${st.numero}`;
+            $('entrada').classList.toggle('hidden', !st.entrada_abierta);
+            const fuera = st.yo && st.yo.vidas <= 0, tarde = st.chat && !st.yo && !st.entrada_abierta && !st.mi_voto;
+            for (const op of ['a', 'b']) {
+                const b = $(`op-${op}`);
+                b.disabled = !votando || fuera || tarde;
+                // Con el chat, tu voto no se enseña hasta el final: si se ve en el directo, lo copian.
+                const mia = st.mi_voto === op && (!st.chat || !votando);
+                b.classList.toggle('mia', mia);
+                b.querySelector('.tu').classList.toggle('hidden', !mia);
+                if (r) {
+                    const votos = r[`votos_${op}`], total = r.votos_a + r.votos_b, pct = total ? Math.round(100 * votos / total) : 0;
+                    b.classList.add(r.correcta === op ? 'bien' : 'falla');
+                    b.querySelector('.dato').textContent = IDIOMA === 'en' ? r[`valor_${op}`].replace(',', '.') : r[`valor_${op}`];
+                    if (st.chat) { b.querySelector('.pct').innerHTML = `<b>${pct} %</b> · <span>${votos === 1 ? '1 voto' : `${votos} votos`}</span>`; b.querySelector('.barra').style.height = `${pct}%`; }
+                }
+            }
+            $('btn-cerrar').classList.toggle('hidden', !votando || !st.chat);
+            $('btn-siguiente').classList.toggle('hidden', votando); $('btn-pausa').classList.toggle('hidden', votando);
+            $('zona-reloj').classList.toggle('hidden', !votando);
+            pintarAviso(r);
+            // En solitario importa la racha; con el chat, cuántos quedan.
+            $('en-pie').innerHTML = st.chat ? (st.total ? `<b>${st.vivos}</b> <span>en pie de ${st.total}</span>` : `<b>${st.n_votos}</b> <span>dentro</span>`) : `<b>${st.yo.aciertos}</b> <span>${st.yo.aciertos === 1 ? 'acierto' : 'aciertos'}</span>`;
+            $('ranking').innerHTML = st.chat ? (filas(st.gente) || filasVacias('Escribe 1 o 2 en el chat para entrar.'))
+                : `<li><span class="n rot">Vidas</span>${corazones(st.yo.vidas)}</li>` + (Number(localStorage.getItem(claveMarca())) ? `<li><span class="n rot">Tu récord</span><span class="pts">${localStorage.getItem(claveMarca())}</span></li>` : '');
+            const mas = st.total - st.gente.length;
+            $('caidos').innerHTML = !st.chat ? '' : r?.n_caidos ? `<span>Caen en esta ronda:</span> <span data-notr>${r.caidos.map(escapeHTML).join(', ')}</span>${r.n_caidos > r.caidos.length ? ` <span>y ${r.n_caidos - r.caidos.length} más</span>` : ''}`
+                : mas > 0 ? `<span>y ${mas} más</span>` : '';
+        }
+        function pintarAviso(r) {
+            const a = $('aviso');
+            if (!r) {
+                const n = st.n_votos;
+                a.innerHTML = !st.chat ? '<span class="muted">Pulsa un Pokémon, o las teclas 1 y 2</span>'
+                    : `<b>Escribe 1 o 2 en el chat</b> <span class="muted">· <span>${n === 1 ? '1 voto' : `${n} votos`}</span></span>${st.mi_voto ? ' <span class="muted">·</span> <span class="ok">Tu voto está guardado</span>' : ''}`;
+            } else if (!st.chat) a.innerHTML = r.aciertan ? '<span class="ok">¡Correcto!</span>' : '<span class="cae">Fallaste: pierdes una vida</span>';
+            else if (r.salvados) a.innerHTML = '<b>Han fallado todos: no cae nadie</b>';
+            else a.innerHTML = `<span class="ok">${r.aciertan === 1 ? '1 acierta' : `${r.aciertan} aciertan`}</span> · <span>${r.fallan === 1 ? '1 falla' : `${r.fallan} fallan`}</span>${r.n_caidos ? ` · <span class="cae">${r.n_caidos === 1 ? '1 se queda fuera' : `${r.n_caidos} se quedan fuera`}</span>` : ''}`;
+        }
+
+        // ---------- Resultado de la ronda ----------
+        function resultado() {
+            const r = st.resultado;
+            if (st.chat ? r.streamer !== false : r.aciertan) Sonidos.bien(); else Sonidos.mal();
+            if (!st.chat) guardarMarca();
+            pausado ? (sigueEn = 0) : programar();
+        }
+        function programar() {
+            const s = st.estado === 'final' ? 4 : st.chat ? ESPERA : 3;
+            clearTimeout(esperaT); sigueEn = performance.now() + s * 1000; esperaT = setTimeout(siguiente, s * 1000);
+        }
+        function alternarPausa() {
+            pausado = !pausado;
+            $('btn-pausa').textContent = pausado ? 'Seguir solo' : 'Pausar';
+            if (pausado) { clearTimeout(esperaT); sigueEn = 0; } else programar();
+        }
+        let batido = false;
+        function guardarMarca() {
+            const n = st.yo?.aciertos || 0, m = Number(localStorage.getItem(claveMarca()));
+            if (st.numero === 1) batido = false;
+            if (n > m) { localStorage.setItem(claveMarca(), n); batido = true; }
+        }
+        setInterval(() => {
+            if (!st) return;
+            if (st.estado === 'votando') {
+                const queda = Math.max(0, (finLocal - performance.now()) / 1000);
+                $('zona-reloj').classList.toggle('cerrado', st.chat && queda <= 0);
+                $('segundos').textContent = st.chat && queda <= 0 ? '…' : Math.ceil(queda);
+                $('reloj').classList.toggle('poco', queda <= 5 && queda > 0);
+                $('reloj').firstElementChild.style.width = queda <= 0 && st.chat ? '100%' : `${Math.min(100, 100 * queda / st.segundos)}%`;
+            } else {
+                const s = Math.ceil((sigueEn - performance.now()) / 1000), base = st.estado === 'final' ? 'Ver resultado' : 'Siguiente ronda';
+                const t = sigueEn && s > 0 ? `${base} (${s})` : base;
+                if ($('btn-siguiente').textContent !== t) $('btn-siguiente').textContent = t;
+            }
+        }, 100);
+
+        // ---------- Final ----------
+        function terminar() { if (!st || !st.total || (!st.chat && !st.resultado && st.numero === 1)) return volver(); mostrarFinal(); }
+        function mostrarFinal() {
+            clearInterval(latidoT); clearTimeout(esperaT); sigueEn = 0;
+            $('directo').classList.add('hidden');
+            document.body.classList.remove('jugando');
+            const n = st.yo?.aciertos || 0;
+            const titulo = !st.chat ? textoAciertos(n) : st.estado !== 'final' ? 'Partida terminada'
+                : st.gana_streamer ? '¡Gana el streamer!' : `<span>¡Gana</span> <span data-notr>${escapeHTML(st.ganador)}</span>!`;
+            const rondas = st.numero === 1 ? '1 ronda' : `${st.numero} rondas`;
+            $('final').innerHTML = `
+                ${st.chat && st.estado === 'final' ? `<div style="font-size:3.4rem; color:var(--yellow); line-height:1">${icono('corona')}</div>` : ''}
+                <h2>${titulo}</h2>
+                <p class="muted" style="margin:0"><span>${rondas}</span>${st.chat ? ` · <span>${st.total === 1 ? '1 persona' : `${st.total} personas`}</span>` : ''}</p>
+                ${!st.chat && batido ? '<p class="marca">¡Nuevo récord!</p>' : ''}
+                ${st.chat ? `<ol class="ranking">${filas(st.gente.slice(0, 8))}</ol>` : ''}
+                <div class="controles">
+                    <button class="btn primary big" type="button" onclick="revancha()">Otra partida</button>
+                    <button class="btn" type="button" onclick="volver()">Cambiar ajustes</button>
+                    <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
+                </div>`;
+            $('final').classList.remove('hidden');
+            if (st.chat ? st.estado === 'final' : batido) lanzarConfeti();
+        }
+        async function revancha() { try { Chat.cola = []; await nuevaPartida(); } catch (e) { toast(e.message, 'error'); } }
+        function volver() {
+            clearInterval(latidoT); clearTimeout(esperaT); sigueEn = 0;
+            Chat.cerrar(); st = null;
+            document.body.classList.remove('limpia', 'jugando'); $('btn-limpia').textContent = 'Pantalla limpia';
+            $('final').classList.add('hidden'); $('directo').classList.add('hidden'); $('preparar').classList.remove('hidden');
+            pintarPreparar();
+        }
+
+        pintarAuth($('auth-section'));
+        $('canal').value = canalGuardado();
+        pintarElecciones(OPCIONES, aj, pintarPreparar);
+        pintarPreparar();
+    </script>
+</body>
+</html>

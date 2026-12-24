@@ -73,6 +73,19 @@ CREATE TABLE IF NOT EXISTS rachas (
     PRIMARY KEY (cuenta, juego)
 );
 
+-- Cuánta gente ha llegado a coincidir en la web cada día (ver comun/presencia.py).
+CREATE TABLE IF NOT EXISTS conectados (
+    fecha TEXT PRIMARY KEY,        -- YYYY-MM-DD (UTC)
+    maximo INTEGER NOT NULL,       -- en toda la web
+    en_salas INTEGER NOT NULL      -- máximo de gente dentro de salas
+);
+
+-- Lo que lleva gastado en tráfico cada mes el alojamiento (ver comun/gasto.py).
+CREATE TABLE IF NOT EXISTS gasto (
+    mes TEXT PRIMARY KEY,          -- YYYY-MM (UTC)
+    trafico REAL NOT NULL          -- dólares
+);
+
 -- La racha de la Pirámide antes vivía en `perfiles` y la subía un trigger. Se copia una vez a `rachas`
 -- (INSERT OR IGNORE: si ya está copiada no hace nada) y el trigger se quita.
 INSERT OR IGNORE INTO rachas (cuenta, juego, actual, mejor, ultima_fecha)

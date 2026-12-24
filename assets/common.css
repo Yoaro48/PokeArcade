@@ -1,23 +1,44 @@
 /* Estilos compartidos por todos los juegos de PokeArcade */
 :root {
-    --bg: #16163d;
-    --bg-2: #1e1e51;
-    --surface: rgba(255, 255, 255, 0.05);
-    --surface-2: rgba(255, 255, 255, 0.09);
-    --border: rgba(255, 255, 255, 0.10);
-    --text: #f1faee;
-    --muted: #a3a7c9;
-    --accent: #e63946;
-    --accent-2: #ff4d6d;
-    --yellow: #ffcb05;
-    --cyan: #a8dadc;
-    --green: #2ecc71;
+    --bg: #171a21;
+    --bg-2: #222834;
+    --surface: #222834;
+    --surface-2: #2d3543;
+    --border: #3b4555;
+    --sombra: #0d0f14;              /* sombra dura, sin difuminar */
+    --text: #f4f0e6;
+    --muted: #a5aebb;
+    --accent: #d9423a;
+    --accent-2: #ff7a6e;
+    --yellow: #f5c542;
+    --cyan: #86cfc4;
+    --green: #4fb477;
     --card: #f7fbf6;
     --card-text: #1a1a2e;
-    --radius: 16px;
-    --font-display: 'Fredoka', 'Segoe UI', sans-serif;
-    --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --radius: 8px;
+    /* Las páginas usan estos dos como relleno: son colores lisos a propósito. */
+    --grad-fuego: linear-gradient(#d9423a, #d9423a);
+    --grad-oro: linear-gradient(#f5c542, #f5c542);
+    --font-display: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
+    /* Dos letras pixeladas: Pixelify en los títulos y Jersey en todo lo demás, porque en Pixelify no se distinguen 5 y S ni C y O.
+       Rubik queda para los signos que les falten. */
+    --font-body: 'Jersey 15', 'Rubik', 'Segoe UI', system-ui, sans-serif;
+    --font-cifras: var(--font-body);   /* números, códigos de sala, sílabas y nombres en grande */
+    --font-dex: var(--font-body);   /* la pantalla de Entrada Pokédex */
+    --alto-control: 40px;           /* todo lo que hay en la barra de arriba mide esto */
+    --alto-barra: 64px;             /* la barra de arriba, borde incluido */
 }
+/* Letra normal, la de antes de la pixelada (se elige en el menú del idioma; ver Letra en common.js) */
+:root[data-letra="normal"] {
+    --font-display: 'Fredoka', 'Trebuchet MS', sans-serif;
+    --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-dex: 'Courier New', monospace;
+    --font-cifras: var(--font-display);
+}
+/* Jersey es menuda y solo tiene un grosor: se iguala su tamaño al de las demás y no se engorda a la fuerza */
+:root:not([data-letra="normal"]) :is(body, button, input, select, textarea) { font-size-adjust: 0.52; font-synthesis-weight: none; }
+:root:not([data-letra="normal"]) p b { color: var(--text); }
+@media (max-width: 480px) { :root { --alto-control: 36px; --alto-barra: 56px; } }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -62,8 +83,7 @@ a { color: inherit; }
     font-size: 0.85rem; font-weight: 600; white-space: nowrap;
 }
 .chip.streak { color: var(--yellow); }
-.chip.streak .flame { display: inline-block; animation: flicker 1.6s ease-in-out infinite; }
-@keyframes flicker { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.18) rotate(3deg); } }
+.chip.streak .flame { display: inline-block; }
 
 /* ---------- Botones ---------- */
 .btn {
@@ -183,7 +203,7 @@ footer a { color: rgba(255, 255, 255, 0.55); }
     .brand-sub, .pizza-text, .user-name { display: none; }
 }
 @media (max-width: 480px) {
-    .topbar { padding: 10px 12px; }
+    .topbar { padding: 0 12px; }
     .topbar-actions { gap: 6px; }
     .brand img { width: 34px; height: 34px; }
     .brand-title { font-size: 1.15rem; }
@@ -199,83 +219,152 @@ footer a { color: rgba(255, 255, 255, 0.55); }
 }
 
 /* =====================================================================
-   Tema "noche en la Ruta": fondo con aurora, paneles de cristal con borde
-   degradado, botones con brillo. Va al final para pisar los estilos base.
+   Tema "consola": colores lisos, bordes gruesos y sombra dura. Va al final
+   para pisar los estilos base.
    ===================================================================== */
-:root {
-    --bg: #0d0b2b;
-    --bg-2: #18164a;
-    --grad-fuego: linear-gradient(135deg, #ff5f6d 0%, #e63946 45%, #b5179e 100%);
-    --grad-oro: linear-gradient(135deg, #ffe259 0%, #ffcb05 50%, #ffa751 100%);
-    --grad-borde: linear-gradient(140deg, rgba(255,255,255,0.28), rgba(255,255,255,0.04) 40%, rgba(168,218,220,0.18));
-}
-body {
-    background:
-        radial-gradient(circle at 1px 1px, rgba(255,255,255,0.06) 1px, transparent 0) 0 0 / 26px 26px,
-        radial-gradient(900px 520px at 12% -8%, rgba(108, 92, 231, 0.45), transparent 60%),
-        radial-gradient(900px 600px at 100% 0%, rgba(230, 57, 70, 0.28), transparent 60%),
-        radial-gradient(1000px 700px at 50% 120%, rgba(0, 180, 216, 0.22), transparent 60%),
-        var(--bg);
-    background-attachment: fixed;
-}
+/* Barras de desplazamiento finas y oscuras, como el resto */
+html { color-scheme: dark; scrollbar-color: #56637a var(--bg); }
+* { scrollbar-width: thin; }
+body { background: var(--bg); }
+
 /* Pokéball gigante de fondo, muy tenue */
 body::before {
     content: ""; position: fixed; z-index: -1; pointer-events: none;
     width: 900px; height: 900px; right: -260px; bottom: -320px; border-radius: 50%; opacity: 0.05;
     background:
-        radial-gradient(circle, #fff 0 9%, #0d0b2b 9% 13%, transparent 13%),
-        linear-gradient(#fff 0 47%, #0d0b2b 47% 53%, #fff 53%);
+        radial-gradient(circle, #fff 0 9%, var(--bg) 9% 13%, transparent 13%),
+        linear-gradient(#fff 0 47%, var(--bg) 47% 53%, #fff 53%);
     animation: girar 120s linear infinite;
 }
 @keyframes girar { to { transform: rotate(360deg); } }
 
-.topbar {
-    background: rgba(13, 11, 43, 0.72);
-    border-bottom: 1px solid transparent;
-    border-image: linear-gradient(90deg, transparent, rgba(255,203,5,0.55), rgba(230,57,70,0.55), transparent) 1;
-}
-.brand-title span { background: var(--grad-fuego); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.topbar { background: var(--bg-2); border-bottom: 2px solid var(--border); backdrop-filter: none; }
+.brand img { filter: none; }
+.brand-title { letter-spacing: 0; }
+.brand-title span { color: var(--accent-2); }
 
-.panel {
-    position: relative;
-    background: linear-gradient(160deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025));
-    border: 1px solid transparent;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.06);
-}
-/* Borde degradado sin romper el radio */
-.panel::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-    background: var(--grad-borde);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude;
-}
+.panel { position: relative; background: var(--surface); border: 2px solid var(--border); box-shadow: 0 4px 0 var(--sombra); backdrop-filter: none; }
+.modal { background: rgba(10, 12, 16, 0.82); backdrop-filter: none; }
+.modal-card { background: var(--bg-2); border: 2px solid var(--border); border-radius: 10px; box-shadow: 0 8px 0 var(--sombra); }
+.toast { background: var(--text); color: #1b1f27; border: 0; border-radius: 6px; box-shadow: 0 4px 0 var(--sombra); }
+.toast.error { background: var(--accent); color: #fff; }
 
-.btn.primary { background: var(--grad-fuego); border-color: transparent; box-shadow: 0 8px 22px rgba(230, 57, 70, 0.4); }
-.btn.primary:hover { background: var(--grad-fuego); filter: brightness(1.12); box-shadow: 0 10px 28px rgba(230, 57, 70, 0.55); }
-.tab.active { background: var(--grad-fuego); }
-.modal-card { background: linear-gradient(170deg, #211e5c, #14123d); }
-.input:focus, .field input:focus { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(255, 203, 5, 0.15); }
+.btn { border-radius: 8px; border-width: 2px; background: var(--surface-2); box-shadow: 0 3px 0 var(--sombra); }
+.btn:hover { background: #384254; border-color: #56637a; transform: none; }
+.btn:active { transform: translateY(3px); box-shadow: none; }
+.btn.ghost { background: transparent; box-shadow: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 0 #7d211c; }
+.btn.primary:hover { background: #e8554c; border-color: #e8554c; box-shadow: 0 3px 0 #7d211c; }
+.btn.primary:active { box-shadow: none; }
+.btn.pizza { background: var(--yellow); border-color: var(--yellow); color: #2b2000; box-shadow: 0 3px 0 #8d6a10; }
+.btn.pizza:hover { background: #ffd45c; border-color: #ffd45c; box-shadow: 0 3px 0 #8d6a10; }
+.btn:disabled { box-shadow: none; }
+.btn.big { letter-spacing: 0; font-size: 1.15rem; }
 
-/* Botón de la pizza: se ve en todas las páginas, que es la gracia */
-.btn.pizza {
-    background: var(--grad-oro); color: #2b1600; border-color: transparent; font-weight: 700;
-    box-shadow: 0 6px 18px rgba(255, 167, 81, 0.35);
-}
-.btn.pizza:hover { background: var(--grad-oro); border-color: transparent; filter: brightness(1.08); box-shadow: 0 8px 24px rgba(255, 167, 81, 0.55); }
-.btn.pizza .pz { display: inline-block; animation: bamboleo 2.4s ease-in-out infinite; }
-@keyframes bamboleo { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-14deg); } 86% { transform: rotate(12deg); } 94% { transform: rotate(-6deg); } }
+.tabs { border-radius: 8px; background: #12151b; }
+.tab { border-radius: 6px; }
+.tab.active { background: var(--accent); }
+.chip { border-radius: 6px; border-width: 2px; }
+.input, .field input { border-radius: 8px; border-width: 2px; background: #12151b; }
+.input:focus, .field input:focus { border-color: var(--yellow); box-shadow: none; }
+.marco-retrato, .avatar-mini { border-radius: 8px; box-shadow: none; }
+.steps .ico { color: var(--yellow); }
 
-/* Títulos de página con degradado */
-.titulo-juego {
-    font-family: var(--font-display); font-size: clamp(2rem, 6vw, 3rem); margin: 0;
-    background: linear-gradient(180deg, #fff 30%, #ffd9a0); -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 4px 0 rgba(230, 57, 70, 0.75));
-}
-.titulo-juego .emoji { color: #fff; display: inline-block; filter: none; }
+.titulo-juego { font-family: var(--font-display); font-size: clamp(2.2rem, 6vw, 3.2rem); font-weight: 700; margin: 0; color: var(--text); text-wrap: balance; }
+.titulo-juego .emoji { color: var(--yellow); }
 
 /* Chapa de tipo Pokémon (ver chapaTipo en common.js) */
 .chapa-tipo {
-    display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;
-    letter-spacing: 0.5px; text-transform: uppercase; color: #fff; background: var(--tc);
-    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    display: inline-block; padding: 3px 10px; border-radius: 4px; font-weight: 700; font-size: 0.82rem;
+    text-transform: uppercase; color: #fff; background: var(--tc); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
 }
+
+/* Puestos de una clasificación y cuadrícula de resultados (ver common.js) */
+.puesto { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 4px; border-radius: 4px; font-weight: 700; font-size: 0.85em; }
+.puesto.p1 { background: #f5c542; color: #2b2000; }
+.puesto.p2 { background: #c9d1da; color: #20252e; }
+.puesto.p3 { background: #c98650; color: #24140a; }
+.cuadro { display: inline-block; width: 0.95em; height: 0.95em; margin: 2px; border-radius: 3px; vertical-align: middle; }
+.cuadro.ok { background: #4fb477; } .cuadro.casi { background: #f5c542; } .cuadro.justo { background: #ee8a3c; } .cuadro.mal { background: #d9423a; }
+.cuadro.hueco { width: 0.3em; }
+.ic-corazon { color: #ff6b5e; }
+.ic-corazon.vacio, .heart.lost .ic-corazon { color: #4a5465; }
+.ic-moneda { color: var(--yellow); }
+.btn.primary .ic-moneda { color: inherit; }
+
+.panel > h2, .panel > h3, .modal-card h3 { font-family: var(--font-body); font-weight: 700; font-size: 1.1rem; }
+.btn.big { font-family: var(--font-body); font-weight: 700; }
+@media (max-width: 480px) {
+    .btn-idioma .ic { display: none; }
+}
+
+/* Desplegable de idioma (ver montarIdioma en common.js) */
+.selector-idioma { position: relative; display: flex; flex: none; }
+.selector-idioma .chevron { width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.selector-idioma [aria-expanded="true"] .chevron { margin-top: 3px; transform: rotate(225deg); }
+.menu-idioma {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; min-width: 150px; margin: 0; padding: 4px; list-style: none;
+    background: var(--bg-2); border: 2px solid var(--border); border-radius: 8px; box-shadow: 0 4px 0 var(--sombra);
+}
+.menu-idioma[hidden] { display: none; }
+.menu-idioma ul { margin: 0; padding: 0; list-style: none; }
+.menu-idioma .grupo { padding: 6px 10px 2px; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.menu-idioma ul + .grupo { margin-top: 4px; padding-top: 8px; border-top: 2px solid var(--border); }
+.menu-idioma [data-letra="pixel"] { font-family: 'Pixelify Sans', sans-serif; }
+.menu-idioma [data-letra="normal"] { font-family: 'Fredoka', 'Trebuchet MS', sans-serif; }
+.menu-idioma li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; white-space: nowrap; cursor: pointer; }
+.menu-idioma li:hover, .menu-idioma li:focus-visible { background: var(--surface-2); outline: 2px solid var(--yellow); outline-offset: -2px; }
+.menu-idioma li[aria-selected="true"] { color: var(--yellow); font-weight: 700; }
+.menu-idioma li[aria-selected="true"]::after { content: ''; width: 5px; height: 10px; margin: -3px 3px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+/* ---------- Barra superior: todos los controles iguales ----------
+   Misma altura (--alto-control), borde, esquinas, letra y sombra dura. */
+.topbar { height: var(--alto-barra); flex: none; padding-top: 0; padding-bottom: 0; }
+.topbar-actions .btn, .topbar-actions .chip, .topbar-actions .avatar-mini {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    height: var(--alto-control); border-width: 2px; border-style: solid; border-radius: 8px;
+    font-size: 0.85rem; line-height: 1; box-shadow: 0 3px 0 var(--sombra);
+}
+.topbar-actions .btn, .topbar-actions .chip { padding: 0 12px; }
+.topbar-actions .btn.icon, .topbar-actions .avatar-mini { width: var(--alto-control); padding: 0; }
+.topbar-actions .btn.ghost:not(:hover) { background: var(--surface-2); }
+.topbar-actions .btn.primary { box-shadow: 0 3px 0 #7d211c; }
+.topbar-actions .btn.pizza { box-shadow: 0 3px 0 #8d6a10; }
+.topbar-actions .btn:active { box-shadow: none; }
+/* Tu Pokémon, más grande que los botones y con aire a los lados */
+@media (min-width: 741px) { .topbar-actions .avatar-mini { width: 50px; height: 50px; margin: 0 8px; } }
+/* Si el nombre de usuario es largo se recorta con puntos suspensivos: es lo único que encoge */
+.topbar .brand { flex: none; }
+.topbar-actions, .topbar-actions .auth-section { min-width: 0; }
+.topbar .user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Para caber en una sola línea se esconde texto; la altura no cambia nunca */
+@media (max-width: 1000px) { .topbar .pizza-text, .topbar .user-name { display: none; } }
+@media (max-width: 740px) {
+    .topbar .brand-title { display: none; }
+    .topbar .brand { gap: 0; }
+    .topbar-actions .btn, .topbar-actions .chip { padding: 0 9px; }
+    .topbar-actions .btn.icon { padding: 0; }
+    /* Menos huecos y «Salir de la sala» se queda en un aspa */
+    .topbar { padding-left: 8px; padding-right: 8px; gap: 8px; }
+    .topbar-actions, .topbar-actions .auth-section { gap: 4px; }
+    .topbar-actions #btn-salir-sala { width: var(--alto-control); padding: 0; gap: 0; font-size: 0; font-size-adjust: none !important; }
+    .topbar-actions #btn-salir-sala::before { content: ''; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--aspa) center / contain no-repeat; mask: var(--aspa) center / contain no-repeat; --aspa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3'%3E%3Cpath d='M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E"); }
+}
+@media (max-width: 480px) {
+    .topbar-actions .selector-idioma .chevron { display: none; }
+}
+@media (max-width: 420px) {
+    /* El caso más justo es La Pirámide en inglés, con sesión iniciada y racha de tres cifras */
+    .topbar { padding-left: 6px; padding-right: 6px; gap: 6px; }
+    .topbar-actions, .topbar-actions .auth-section { gap: 2px; }
+    .topbar-actions .btn, .topbar-actions .chip { padding: 0 6px; }
+    .topbar-actions .chip { gap: 2px; }
+    .topbar-actions .btn-idioma { width: var(--alto-control); padding: 0; }
+    .topbar-actions > a.btn.ghost[href="./"], .topbar-actions .btn.pizza { width: var(--alto-control); padding: 0; gap: 0; }
+}
+
+/* ---------- En partida ----------
+   Con `jugando` en el <body> el juego ocupa justo la ventana: sin pie y sin tener que bajar.
+   Cada página reparte ese alto; lo que crece (historiales, listas) lleva su propio scroll. */
+body.jugando footer { display: none; }
+body.jugando main { height: calc(100dvh - var(--alto-barra)); min-height: 0; padding-top: 12px; padding-bottom: 12px; overflow: hidden; }

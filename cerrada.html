@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<!-- Lo que se ve cuando se llega al tope de gasto del mes (comun/gasto.py). No carga common.css ni i18n.js
+     a propósito: con la web cerrada no se sirven, y así cada visita gasta lo mínimo. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokeArcade vuelve el día 1</title>
+    <meta name="theme-color" content="#171a21">
+    <link rel="icon" type="image/svg+xml" href="/assets/voltorb.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Jersey+15&family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background: #171a21; color: #f4f0e6; font-family: 'Jersey 15', 'Rubik', 'Segoe UI', system-ui, sans-serif; font-size-adjust: 0.52; font-synthesis-weight: none; }
+        main { min-height: 100dvh; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+        img { width: min(200px, 50vw); }
+        h1 { margin: 0 0 14px; font-family: 'Pixelify Sans', 'Trebuchet MS', sans-serif; font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.05; }
+        p { margin: 0 auto; max-width: 46ch; line-height: 1.5; color: #a5aebb; }
+        html[lang=es] div[lang=en], html[lang=en] div[lang=es] { display: none; }
+    </style>
+    <script>
+        // El mismo criterio que assets/i18n.js.
+        let idioma;
+        try { idioma = localStorage.getItem('idioma'); } catch (e) { /* sin almacenamiento */ }
+        if (idioma !== 'es' && idioma !== 'en') idioma = /^(es|ca|gl|eu)\b/i.test(navigator.language) ? 'es' : 'en';
+        document.documentElement.lang = idioma;
+        if (idioma === 'en') document.title = 'PokeArcade is back on the 1st';
+    </script>
+</head>
+<body>
+    <main>
+        <img src="/assets/voltorb.svg" alt="">
+        <div lang="es">
+            <h1>Volvemos el día 1</h1>
+            <p>PokeArcade ha llegado al tope de gasto de este mes y se ha parado. Las cuentas y los récords siguen guardados.</p>
+        </div>
+        <div lang="en">
+            <h1>Back on the 1st</h1>
+            <p>PokeArcade has reached this month’s spending limit and is paused. Accounts and records are safe.</p>
+        </div>
+    </main>
+</body>
+</html>

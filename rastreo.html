@@ -2,16 +2,27 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <title>Rastreo · PokeArcade</title>
     <meta name="description" content="Adivina el Pokémon secreto del día por pistas: tipos, fase evolutiva, grupo huevo, color, altura y peso. Cada día, una región.">
-    <meta name="theme-color" content="#0d0b2b">
-    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Rastreo · PokeArcade">
+    <meta property="og:description" content="Adivina el Pokémon secreto del día por pistas: tipos, fase evolutiva, grupo huevo, color, altura y peso. Cada día, una región.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=15">
-    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1180px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 18px; }
@@ -23,20 +34,20 @@
         .region.maestro .nombre-region { font-size: clamp(2rem, 7vw, 3.3rem); }
         .region {
             position: relative; overflow: hidden; margin: 18px auto 0; max-width: 640px; padding: 18px 24px 20px;
-            border-radius: 22px; text-align: center;
-            background: linear-gradient(135deg, var(--r1, #00b4d8), var(--r2, #6c5ce7));
-            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+            border-radius: 10px; text-align: center;
+            background: var(--r1, #2f7f9c);
+            box-shadow: 0 4px 0 var(--sombra), inset 0 1px 0 rgba(255,255,255,0.3);
         }
         .region::before {   /* brillo diagonal */
             content: ""; position: absolute; inset: 0; pointer-events: none;
-            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.18) 45%, transparent 60%);
+            background: none;
         }
         .region .etiqueta-region { font-size: 0.78rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; opacity: 0.85; }
         .region .nombre-region {
             font-family: var(--font-display); font-weight: 700; line-height: 1; margin: 4px 0 6px;
             font-size: clamp(2.6rem, 10vw, 4.4rem); letter-spacing: 1px; text-shadow: 0 4px 0 rgba(0,0,0,0.25);
         }
-        .region .gen { display: inline-block; background: rgba(0,0,0,0.25); border-radius: 999px; padding: 4px 14px; font-size: 0.85rem; font-weight: 700; }
+        .region .gen { display: inline-block; background: rgba(0,0,0,0.25); border-radius: 6px; padding: 4px 14px; font-size: 0.85rem; font-weight: 700; }
         .region .iniciales { position: absolute; bottom: -6px; display: flex; gap: 0; opacity: 0.9; pointer-events: none; }
         .region .iniciales.izq { left: 6px; } .region .iniciales.der { right: 6px; }
         .region .iniciales img { width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
@@ -47,13 +58,12 @@
         .buscador .input { font-size: 1.05rem; padding: 14px 16px; }
         .sugerencias {
             position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; list-style: none; margin: 0; padding: 6px;
-            background: #1b1850; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+            background: #222834; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 0 var(--sombra);
             max-height: 340px; overflow-y: auto;
         }
         .sugerencias li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; cursor: pointer; font-weight: 600; }
         .sugerencias li img { width: 40px; height: 40px; image-rendering: pixelated; }
         .sugerencias li.activa, .sugerencias li:hover { background: rgba(255, 255, 255, 0.1); }
-        .barra-info { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
 
         /* Tabla de intentos */
         .tabla-wrap { overflow-x: auto; padding-bottom: 6px; }
@@ -68,9 +78,9 @@
             animation: voltear 0.5s ease both; animation-delay: calc(var(--i) * 0.12s);
             text-shadow: 0 1px 2px rgba(0,0,0,0.45);
         }
-        .celda.ok { background: linear-gradient(160deg, #2ecc71, #1e9e57); border-color: #6ff0a3; }
-        .celda.parcial { background: linear-gradient(160deg, #f9b233, #e08e0b); border-color: #ffd27a; }
-        .celda.no { background: linear-gradient(160deg, #c0392b, #8e2a20); border-color: #e57368; }
+        .celda.ok { background: #35935b; border-color: #6ff0a3; }
+        .celda.parcial { background: #d98a1f; border-color: #ffd27a; }
+        .celda.no { background: #a83a31; border-color: #e57368; }
         .celda .flecha { font-size: 1.5rem; line-height: 1; margin-top: 2px; }
         .celda.poke { background: rgba(255,255,255,0.06); padding: 4px; }
         .celda.poke .marco-retrato { width: 62px; height: 62px; border-width: 2px; }
@@ -82,16 +92,16 @@
         .leyenda i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; }
 
         /* Pistas y victoria */
-        .pistas { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; }
+        .pistas { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; }
         .pista-texto { text-align: center; color: var(--yellow); font-weight: 600; margin-bottom: 12px; min-height: 1em; }
         .silueta { width: 120px; height: 120px; filter: brightness(0) drop-shadow(0 0 10px rgba(0,180,216,0.8)); display: block; margin: 0 auto 12px; }
         .victoria { max-width: 560px; margin: 0 auto 22px; text-align: center; padding: 24px; }
         .victoria .fotos { display: flex; justify-content: center; align-items: end; gap: 14px; }
         .victoria .fotos .marco-retrato { width: 96px; height: 96px; }
-        .victoria .fotos img.art { width: 150px; filter: drop-shadow(0 12px 20px rgba(0,0,0,0.5)); }
+        .victoria .fotos img.art { width: 150px; filter: drop-shadow(0 4px 0 var(--sombra)); }
         .victoria h2 { font-size: 1.7rem; margin: 12px 0 4px; }
         .victoria .stats { display: flex; justify-content: center; gap: 22px; margin: 16px 0; }
-        .victoria .stats b { display: block; font-family: var(--font-display); font-size: 1.6rem; }
+        .victoria .stats b { display: block; font-family: var(--font-cifras); font-size: 1.6rem; }
         .victoria .stats span { font-size: 0.72rem; color: var(--muted); }
         .muted { color: var(--muted); }
         @media (max-width: 600px) {
@@ -99,19 +109,81 @@
             .celda { height: 78px; font-size: 0.72rem; }
             .celda.poke .marco-retrato { width: 48px; height: 48px; }
         }
+
+        /* En partida: cabecera compacta y la tabla de intentos con su propio scroll */
+        body.jugando main { display: flex; flex-direction: column; height: calc(var(--alto-visible, 100dvh) - var(--alto-barra)); }
+        body.jugando main > * { flex: 0 0 auto; }
+        body.jugando .cabecera { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; margin-bottom: 8px; }
+        body.jugando .titulo-juego { font-size: 1.7rem; }
+        body.jugando .cabecera .sub { display: none; }
+        body.jugando .modo-tabs { margin: 0; }
+        body.jugando .modo-tabs .tab { white-space: nowrap; }
+        body.jugando .region { flex-basis: 100%; margin: 0; padding: 10px 130px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 18px; }
+        body.jugando .region .etiqueta-region { flex-basis: 100%; }
+        body.jugando .region .nombre-region { font-size: 3rem; margin: 0; }
+        body.jugando .region.maestro .nombre-region { font-size: 1.7rem; }
+        body.jugando .region .iniciales { bottom: 0; }
+        body.jugando .region .iniciales img { width: 60px; height: 60px; }
+        /* Con sitio: título y pestañas a la izquierda, y el cartel ocupa las dos filas a la derecha */
+        @media (min-width: 960px) {
+            body.jugando .cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; }
+            body.jugando .region { grid-column: 2; grid-row: 1 / span 3; max-width: none; }
+        }
+        @media (min-width: 1100px) {
+            body.jugando .region { padding: 10px 190px; }
+            body.jugando .region .iniciales img { width: 88px; height: 88px; }
+            body.jugando .region.maestro .nombre-region { font-size: 2.2rem; }
+        }
+        body.jugando #zona-juego { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+        body.jugando .buscador { flex: 0 0 100%; margin: 0; }
+        body.jugando .buscador .input { padding: 9px 14px; }
+        body.jugando .pista-texto { margin: 0; min-height: 0; }
+        body.jugando .pista-texto:empty { display: none; }
+        body.jugando .silueta { width: 64px; height: 64px; margin: 0; }
+        body.jugando .pistas { margin: 0; gap: 8px; }
+        body.jugando .sugerencias { max-height: min(340px, 38dvh); }
+        body.jugando .sugerencias, body.jugando .tabla-wrap { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+        body.jugando .tabla-wrap { flex: 1 1 0; min-height: 0; overflow: auto; }
+        body.jugando .tabla > .fila:first-child { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+        body.jugando .tabla-wrap:has(.tabla:empty) { flex: 0 0 auto; }
+        body.jugando .vacio { flex: 1 1 0; min-height: 0; overflow: auto; padding: 16px 10px; }
+        body.jugando .vacio.hidden + .leyenda { margin-top: 6px; }
+        body.jugando .leyenda { margin: 6px 0 0; gap: 2px 12px; font-size: 0.7rem; }
+        @media (max-height: 850px) {
+            body.jugando .fila { grid-template-columns: repeat(var(--cols), 88px); }
+            body.jugando .celda { height: 72px; font-size: 0.76rem; }
+            body.jugando .celda.poke .marco-retrato { width: 44px; height: 44px; }
+        }
+        @media (max-width: 600px) {
+            body.jugando .titulo-juego { font-size: 1.35rem; }
+            body.jugando .modo-tabs .tab { padding: 4px 8px; }
+            body.jugando .region { padding: 6px 8px 8px 104px; }
+            body.jugando .region .etiqueta-region { font-size: 0.7rem; letter-spacing: 1px; }
+            body.jugando .region .nombre-region { font-size: 2.1rem; }
+            body.jugando .region.maestro .nombre-region { font-size: 1.4rem; }
+            body.jugando .region .gen { font-size: 0.75rem; padding: 2px 8px; }
+            body.jugando .region .iniciales img { width: 48px; height: 48px; }
+            body.jugando .region .iniciales.der { display: none; }
+            body.jugando .fila { grid-template-columns: repeat(var(--cols), 74px); }
+            body.jugando .celda { height: 68px; font-size: 0.7rem; }
+            body.jugando .pistas .btn { font-size: 0.75rem; padding: 5px 8px; }
+        }
+        /* Poco alto (teclado del móvil abierto): fuera el cartel de la región, que ya sale en las fichas, y la leyenda */
+        body.jugando.bajo .region, body.jugando.bajo .leyenda { display: none; }
+        body.jugando.bajo .sugerencias { max-height: min(340px, calc(var(--alto-visible, 100dvh) - 190px)); }
     </style>
 </head>
-<body>
+<body class="jugando">
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./templates/Logo_web.png" alt="">
+            <img src="./assets/logo.svg" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="reto-num">Rastreo · reto diario</div>
             </div>
         </a>
         <div class="topbar-actions">
-            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
             <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
             <div class="auth-section" id="auth-section"></div>
         </div>
@@ -119,11 +191,11 @@
 
     <main>
         <section class="cabecera">
-            <h1 class="titulo-juego"><span class="emoji">🕵️</span> Rastreo</h1>
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-huella"></i></span> Rastreo</h1>
             <p class="sub">Adivina el Pokémon secreto del día siguiendo las pistas.</p>
             <div class="tabs modo-tabs" role="tablist">
-                <a class="tab" id="tab-region" href="./rastreo.html">🗺️ Región del día</a>
-                <a class="tab" id="tab-maestro" href="./rastreo.html?modo=maestro">👑 Maestro</a>
+                <a class="tab" id="tab-region" href="./rastreo.html"><i class="ic ic-mapa"></i> Región del día</a>
+                <a class="tab" id="tab-maestro" href="./rastreo.html?modo=maestro"><i class="ic ic-corona"></i> Maestro</a>
             </div>
             <div class="region" id="region"><div class="etiqueta-region">Región de hoy</div><div class="nombre-region">…</div></div>
         </section>
@@ -134,16 +206,13 @@
                 <button class="btn primary" type="submit" id="btn-probar" disabled>Probar</button>
                 <ul class="sugerencias hidden" id="sugerencias" role="listbox"></ul>
             </form>
-            <div class="barra-info">
-                <span class="chip" id="chip-intentos">0 intentos</span>
-                <span class="chip" id="chip-quedan">— posibles</span>
-            </div>
             <div class="pista-texto" id="pista-texto"></div>
             <img class="silueta hidden" id="silueta" alt="Silueta del Pokémon secreto">
             <div class="pistas">
-                <button class="btn hidden" id="btn-pista1" onclick="pedirPista(1)">💡 Pista: inicial</button>
-                <button class="btn hidden" id="btn-pista2" onclick="pedirPista(2)">👤 Pista: silueta</button>
-                <button class="btn ghost hidden" id="btn-rendirse" onclick="rendirse()">🏳️ Rendirse</button>
+                <span class="chip" id="chip-intentos">0 intentos</span>
+                <button class="btn hidden" id="btn-pista1" onclick="pedirPista(1)"><i class="ic ic-bombilla"></i> Pista: inicial</button>
+                <button class="btn hidden" id="btn-pista2" onclick="pedirPista(2)"><i class="ic ic-persona"></i> Pista: silueta</button>
+                <button class="btn ghost hidden" id="btn-rendirse" onclick="rendirse()"><i class="ic ic-bandera"></i> Rendirse</button>
             </div>
         </section>
 
@@ -162,15 +231,15 @@
 
     <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
         <div class="modal-card wide">
-            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
             <h2 id="ayuda-titulo">Cómo se juega</h2>
             <ul class="steps">
-                <li><span class="ico">🗺️</span><span>Cada día toca <b>una región</b> (Kanto, Johto, Hoenn… hasta Paldea, por turnos) y un <b>Pokémon secreto</b> de esa región.</span></li>
-                <li><span class="ico">🔎</span><span>Escribe cualquier Pokémon de la región. Cada columna se pone <b>verde</b> si coincide, <b>naranja</b> si se parece y <b>roja</b> si no.</span></li>
-                <li><span class="ico">↕️</span><span>En altura, peso y stats la flecha te dice si el secreto es <b>mayor o menor</b>.</span></li>
-                <li><span class="ico">👑</span><span><b>Modo Maestro</b>: otro reto diario, pero el Pokémon puede ser de <b>cualquier generación</b>. Se añade la columna Generación (con flechas).</span></li>
-                <li><span class="ico">✏️</span><span>Se perdona <b>una letra</b> mal escrita si no hay dudas de qué Pokémon es.</span></li>
-                <li><span class="ico">💡</span><span>Si te atascas: a los 5 intentos puedes ver la inicial, y a los 8 la silueta.</span></li>
+                <li><span class="ico"><i class="ic ic-mapa"></i></span><span>Cada día toca <b>una región</b> (Kanto, Johto, Hoenn… hasta Paldea, por turnos) y un <b>Pokémon secreto</b> de esa región.</span></li>
+                <li><span class="ico"><i class="ic ic-lupa"></i></span><span>Escribe cualquier Pokémon de la región. Cada columna se pone <b>verde</b> si coincide, <b>naranja</b> si se parece y <b>roja</b> si no.</span></li>
+                <li><span class="ico">↕</span><span>En altura, peso y stats la flecha te dice si el secreto es <b>mayor o menor</b>.</span></li>
+                <li><span class="ico"><i class="ic ic-corona"></i></span><span><b>Modo Maestro</b>: otro reto diario, pero el Pokémon puede ser de <b>cualquier generación</b>. Se añade la columna Generación (con flechas).</span></li>
+                <li><span class="ico"><i class="ic ic-lapiz"></i></span><span>Se perdona <b>una letra</b> mal escrita si no hay dudas de qué Pokémon es.</span></li>
+                <li><span class="ico"><i class="ic ic-bombilla"></i></span><span>Si te atascas: a los 5 intentos puedes ver la inicial, y a los 8 la silueta.</span></li>
             </ul>
             <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A rastrear!</button>
         </div>
@@ -210,7 +279,7 @@
                 r.innerHTML = `
                     <div class="iniciales izq">${[150, 249].map(i => `<img src="${spriteURL(i)}" alt="">`).join('')}</div>
                     <div class="iniciales der"><img src="${spriteURL(493)}" alt=""></div>
-                    <div class="etiqueta-region">👑 Modo Maestro</div>
+                    <div class="etiqueta-region"><i class="ic ic-corona"></i> Modo Maestro</div>
                     <div class="nombre-region">Todas las regiones</div>
                     <span class="gen">De Kanto a Paldea · ${reto.opciones.length} Pokémon</span>`;
                 return;
@@ -220,7 +289,7 @@
             r.innerHTML = `
                 <div class="iniciales izq">${ini.slice(0, 2).map(i => `<img src="${spriteURL(i)}" alt="">`).join('')}</div>
                 <div class="iniciales der"><img src="${spriteURL(ini[2])}" alt=""></div>
-                <div class="etiqueta-region">🗺️ Región de hoy</div>
+                <div class="etiqueta-region"><i class="ic ic-mapa"></i> Región de hoy</div>
                 <div class="nombre-region">${reto.region}</div>
                 <span class="gen">${reto.gen}ª generación · ${reto.opciones.length} Pokémon</span>`;
         }
@@ -230,6 +299,7 @@
             try {
                 reto = await api(`/rastreo/hoy?modo=${MODO}`);
             } catch (e) {
+                document.body.classList.remove('jugando');
                 $('region').innerHTML = '<span>No se pudo cargar el reto</span>';
                 return;
             }
@@ -297,7 +367,7 @@
             try {
                 const r = await api('/rastreo/intento', { method: 'POST', body: JSON.stringify({ nombre, fecha: partida.fecha, modo: MODO }) });
                 if (usados().has(r.pokemon.id)) { toast('Ya lo has probado'); return; }
-                if (r.corregido) toast(`✏️ Autocorregido a ${r.pokemon.name}`);
+                if (r.corregido) toast(`Autocorregido a ${r.pokemon.name}`);
                 partida.intentos.push(r);
                 if (r.acierto) partida.resuelto = true;
                 guardar();
@@ -332,13 +402,14 @@
                     ${celdas}</div>`;
             }).join('');
             tabla.innerHTML = cab + filas;
+            tabla.parentElement.scrollTop = 0;   // el intento más nuevo va arriba
         }
 
         function actualizarControles() {
             const n = partida.intentos.length;
             $('chip-intentos').textContent = `${n} ${n === 1 ? 'intento' : 'intentos'}`;
-            $('chip-quedan').textContent = MODO === 'maestro' ? `${reto.opciones.length} Pokémon posibles` : `${reto.opciones.length} Pokémon en ${reto.region}`;
             const acabado = partida.resuelto || partida.rendido;
+            $('chip-intentos').classList.toggle('hidden', acabado);   // al acabar ya lo dice el resultado
             $('btn-pista1').classList.toggle('hidden', acabado || n < 5 || !!partida.pista1);
             $('btn-pista2').classList.toggle('hidden', acabado || n < 8 || !!partida.pista2);
             $('btn-rendirse').classList.toggle('hidden', acabado || n < 3);
@@ -354,14 +425,14 @@
                 guardar(); actualizarControles();
             } catch (e) { toast(e.message, 'error'); }
         }
-        const mostrarPista1 = t => { $('pista-texto').textContent = `💡 ${t}`; };
+        const mostrarPista1 = t => { $('pista-texto').textContent = `${t}`; };
         function mostrarSilueta(id) {
             if (partida.resuelto || partida.rendido) return;
             $('silueta').src = artURL(id); $('silueta').classList.remove('hidden');
         }
 
         async function rendirse() {
-            if (!confirm('¿Seguro? Se acaba el reto de hoy y verás la solución.')) return;
+            if (!confirm(tr('¿Seguro? Se acaba el reto de hoy y verás la solución.'))) return;
             try {
                 partida.solucion = await api(`/rastreo/solucion?fecha=${partida.fecha}&modo=${MODO}`);
                 partida.rendido = true; guardar();
@@ -386,18 +457,18 @@
             const emo = { ok: '🟩', parcial: '🟨', no: '🟥' };
             const filas = partida.intentos.map(r => reto.columnas.map(c => emo[r.celdas[c.id].estado]).join('')).join('\n');
             const n = partida.intentos.length;
-            const donde = MODO === 'maestro' ? `👑 Modo Maestro #${reto.numero} · las 9 regiones` : `🗺️ Rastreo #${reto.numero} · región de ${reto.region}`;
+            const donde = MODO === 'maestro' ? `Modo Maestro #${reto.numero} · las 9 regiones` : `Rastreo #${reto.numero} · región de ${reto.region}`;
             const cabecera = partida.resuelto
-                ? `🕵️ ¡He rastreado al Pokémon secreto en PokeArcade!\n${donde}\n🎯 ${n === 1 ? '¡A la primera! 🤯' : `Lo he resuelto en ${n} intentos`}`
-                : `🕵️ Hoy el Pokémon secreto se me ha escapado en PokeArcade 😅\n${donde}\n🏳️ Me rendí tras ${n} intentos`;
+                ? `¡He rastreado al Pokémon secreto en PokeArcade!\n${donde}\n${n === 1 ? '¡A la primera!' : `Lo he resuelto en ${n} intentos`}`
+                : `Hoy el Pokémon secreto se me ha escapado en PokeArcade\n${donde}\nMe rendí tras ${n} intentos`;
             const url = `${location.origin}/rastreo.html${MODO === 'maestro' ? '?modo=maestro' : ''}`;
-            return `${cabecera}\n\n${filas}\n\n${partida.resuelto ? '¿Lo encuentras antes que yo?' : '¿Tú lo encuentras?'} 👉 ${url}`;
+            return `${cabecera}\n\n${filas}\n\n${partida.resuelto ? '¿Lo encuentras antes que yo?' : '¿Tú lo encuentras?'} ${url}`;
         }
         async function compartir() {
             const t = textoCompartir();
             try {
-                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: t });
-                else { await navigator.clipboard.writeText(t); toast('📋 Resultado copiado'); }
+                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: tr(t) });
+                else { await navigator.clipboard.writeText(tr(t)); toast('Resultado copiado'); }
             } catch (e) { /* cancelado */ }
         }
 
@@ -406,6 +477,7 @@
             const s = JSON.parse(localStorage.getItem(CLAVE_STATS) || '{}');
             $('pista-texto').textContent = ''; $('silueta').classList.add('hidden');
             const v = $('victoria');
+            document.body.classList.remove('jugando');   // el resultado necesita scroll normal
             v.classList.remove('hidden');
             v.innerHTML = `
                 <div class="fotos">
@@ -420,7 +492,10 @@
                     <div><b>${s.racha || 0}</b><span>Racha</span></div>
                     <div><b>${s.mejor || 0}</b><span>Mejor racha</span></div>
                 </div>
-                <button class="btn primary big" onclick="compartir()">📤 Compartir</button>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+                    <button class="btn primary big" onclick="compartir()"><i class="ic ic-compartir"></i> Compartir</button>
+                    <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
+                </div>
                 <p class="muted" style="margin:16px 0 0">${MODO === 'maestro' ? 'Mañana, otro reto Maestro' : `Mañana toca <b>${reto.manana}</b>`} · nuevo reto en <b id="cuenta">--:--:--</b></p>`;
             cuentaAtras();
             if (celebrar && partida.resuelto) lanzarConfeti();
@@ -434,6 +509,20 @@
             if (resto <= 0) { location.reload(); return; }
             setTimeout(cuentaAtras, 1000);
         }
+
+        // Con el teclado del móvil abierto se usa el alto realmente visible (en iOS tapa la página sin encogerla)
+        // y `bajo` esconde lo que no hace falta para jugar.
+        function ajustarAlto() {
+            const vv = window.visualViewport, alto = vv ? vv.height : innerHeight;
+            if (vv && vv.scale > 1.01) return;   // zoom con los dedos: no recolocar
+            const teclado = innerHeight - alto > 120;
+            if (teclado) document.body.style.setProperty('--alto-visible', `${alto}px`);
+            else document.body.style.removeProperty('--alto-visible');
+            document.body.classList.toggle('bajo', alto < 560);
+            if (teclado && document.body.classList.contains('jugando')) scrollTo(0, 0);
+        }
+        (window.visualViewport || window).addEventListener('resize', ajustarAlto);
+        ajustarAlto();
 
         iniciar();
     </script>

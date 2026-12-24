@@ -4,27 +4,29 @@ El servidor genera la torre del día (semilla = fecha), lleva el cronómetro y l
 `partidas_tower` y solo revela la solución al ganar o perder. Al ganar con cuenta, suma un día a la
 racha (`comun/rachas.py`) y apunta el tiempo en `tiempos` para el ranking.
 """
-import random
+import csv
 import time
 import uuid
 from datetime import datetime, timezone
 from enum import Enum
 from typing import List, Optional
 
-import pandas as pd
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from comun import rachas
 from comun.cuentas import usuario_de_cabecera
 from comun.db import get_db
+from comun.diario import rng, sal
 from comun.estadisticas import jugador_de, registrar
 
 router = APIRouter()
 
 JUEGO = "torre"
 VIDAS_TOWER = 3
-df = pd.read_csv("pokemon.csv")
+SAL = sal("poketower-torre")
+with open("pokemon.csv", encoding="utf-8", newline="") as f:
+    POKEMON = list(csv.DictReader(f))
 
 
 # --- Modelos -------------------------------------------------------------------
@@ -57,21 +59,12 @@ def hoy_utc() -> str:
     return datetime.now(timezone.utc).date().isoformat()
 
 
-def obtener_configuracion_hoy():
-    semilla = int(hoy_utc().replace("-", ""))
-    categorias_disp = list(Categoria)
-    categoria = categorias_disp[semilla % len(categorias_disp)]
-    return semilla, categoria
-
-
 def torre_de_hoy() -> TowerChallenge:
-    semilla, categoria = obtener_configuracion_hoy()
-    sample = df.sample(10, random_state=semilla)
-    lista = [
-        PokemonSimplificado(id=row["id"], name=row["name"].capitalize(), image=row["image"])
-        for _, row in sample.iterrows()
-    ]
-    random.Random(semilla).shuffle(lista)
+    fecha = hoy_utc()
+    categorias = list(Categoria)
+    categoria = categorias[int(fecha.replace("-", "")) % len(categorias)]
+    lista = [PokemonSimplificado(id=int(p["id"]), name=p["name"].capitalize(), image=p["image"])
+             for p in rng(SAL, fecha).sample(POKEMON, 10)]
     return TowerChallenge(categoria_reto=categoria, pokemon_list=lista)
 
 
@@ -147,17 +140,12 @@ def verify_order(body: VerifyBody):
         if sorted(user_order_lower) != nombres_torre:
             raise HTTPException(400, "El orden no corresponde a la torre de hoy")
 
-        datos_torre = df[df["name"].str.lower().isin(user_order_lower)].copy()
-        datos_poke_stat = {row["name"].lower(): row[categoria.value] for _, row in datos_torre.iterrows()}
-        datos_torre["name_lower"] = datos_torre["name"].str.lower()
-        datos_torre = datos_torre.sort_values(by=categoria.value, ascending=False)
-        orden_correcto = datos_torre["name_lower"].tolist()
+        valores = {p["name"].lower(): int(p[categoria.value]) for p in POKEMON if p["name"].lower() in nombres_torre}
+        orden_correcto = sorted(valores, key=valores.get, reverse=True)
 
-        aciertos = [u == c or datos_poke_stat.get(u) == datos_poke_stat.get(c) for u, c in zip(user_order_lower, orden_correcto)]
-        info_extra = {
-            row["name"].capitalize(): f"{row[categoria.value]}{sufixes.get(categoria.value, '')}"
-            for _, row in datos_torre.iterrows()
-        }
+        # Con empates vale cualquiera de los dos órdenes: se compara el valor, no el nombre.
+        aciertos = [valores[u] == valores[c] for u, c in zip(user_order_lower, orden_correcto)]
+        info_extra = {n.capitalize(): f"{valores[n]}{sufixes.get(categoria.value, '')}" for n in orden_correcto}
         tiempo = round(time.time() - inicio, 1)
 
         if all(aciertos):

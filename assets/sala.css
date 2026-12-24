@@ -1,0 +1,171 @@
+/* Lo que comparten los juegos con sala (PokeBomb, Rareza, ¡Mentiroso! y Subasta): la portada con tu perfil, la sala de
+   espera y el final. El HTML lo pone assets/sala.js. */
+main { max-width: 1100px; margin: 0 auto; padding: 24px clamp(12px, 3vw, 28px) 60px; }
+.muted { color: var(--muted); }
+.rotulo { color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; }
+.conexion { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 60; }
+
+/* ---------- Portada ---------- */
+.cabecera { text-align: center; margin-bottom: 26px; }
+.subtitulo { text-align: center; color: var(--cyan); margin: 6px 0 0; }
+body.en-sala .cabecera { display: none; }
+.inicio-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+.perfil { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.perfil #avatar-nombre { font-weight: 600; }
+.perfil .field { width: 100%; margin: 0; }
+.ayuda-perfil { font-size: 0.8rem; }
+#invitacion { width: 100%; justify-content: center; }
+.avatar-wrap { position: relative; }
+.avatar-btn { width: 120px; height: 120px; cursor: pointer; padding: 0; display: block; transition: transform 0.2s ease, border-color 0.2s ease; }
+.avatar-btn #avatar-retrato { display: block; width: 100%; height: 100%; }
+.avatar-btn:hover { transform: rotate(-4deg) scale(1.05); border-color: var(--yellow); }
+.avatar-wrap .reroll {
+    position: absolute; bottom: -8px; right: -10px; background: var(--accent); color: var(--text); border-radius: 50%; border: 2px solid var(--bg-2);
+    width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; cursor: pointer;
+}
+.modo { display: flex; flex-direction: column; gap: 8px; border: 2px solid var(--yellow); box-shadow: 0 0 0 4px rgba(255, 203, 5, 0.15); }
+.modo .emoji { font-size: 2.2rem; }
+.modo h3 { font-family: var(--font-display); margin: 0; font-size: 1.3rem; }
+.modo p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+.acciones-inicio { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+.unirse { display: flex; gap: 8px; margin-left: auto; }
+.unirse .input { width: 120px; text-transform: uppercase; letter-spacing: 4px; text-align: center; font-weight: 700; }
+@media (max-width: 900px) {
+    .inicio-grid { grid-template-columns: minmax(0, 1fr); }
+    .unirse { margin-left: 0; }
+}
+
+/* ---------- Sala de espera ---------- */
+.sala { max-width: 980px; margin: 0 auto; }
+.sala-icono { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 8px; background: var(--c); color: #171a21; font-size: 1.7rem; }
+.sala-cabecera { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.sala-rotulo { flex: 1; min-width: 0; }
+.sala-rotulo h2 { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.1; margin: 0; }
+.sala-rotulo p { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.35; }
+.enlace { padding: 0; border: 0; background: none; color: var(--cyan); font: inherit; font-size-adjust: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.sala-codigo { flex: none; }
+.sala-codigo .rotulo { margin: 0; }
+.codigo { font-family: var(--font-cifras); font-size: 2.4rem; letter-spacing: 8px; margin-right: -8px; color: var(--yellow); line-height: 1; }
+
+.sala-modos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sala-modo {
+    display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px; text-align: left; cursor: pointer;
+    font: inherit; font-size-adjust: inherit; color: var(--text); background: rgba(0, 0, 0, 0.2); border: 2px solid var(--border); border-radius: 8px;
+    transition: border-color 0.12s ease;
+}
+.sala-modo .sala-icono { width: 40px; height: 40px; font-size: 1.3rem; border-radius: 6px; }
+.sala-modo b { display: block; font-size: 1rem; line-height: 1.15; }
+.sala-modo small { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.sala-modo:hover:not(:disabled), .sala-modo:focus-visible { border-color: var(--c); outline: none; }
+.sala-modo.activo { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); cursor: default; }
+.sala-modo:disabled { cursor: not-allowed; }
+.sala-modo:disabled:not(.activo) { opacity: 0.4; }
+.sala-nota { font-size: 0.8rem; margin: 6px 0 16px; }
+.sala-nota span { display: block; }
+
+/* --n (fichas que hay) lo pone pintarSala(): encogen hasta --ficha para caber en una fila */
+.sala-fichas {
+    --ficha: 104px; --hueco: 12px; display: grid; gap: var(--hueco);
+    grid-template-columns: repeat(auto-fill, minmax(clamp(var(--ficha), (100% - (var(--n, 1) - 1) * var(--hueco)) / var(--n, 1) - 0.5px, 150px), 1fr));
+}
+.sala-ficha {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; min-width: 0; text-align: center;
+    font: inherit; font-size-adjust: inherit; color: var(--text); background: rgba(0, 0, 0, 0.2); border: 2px solid var(--border); border-radius: 8px;
+}
+.sala-ficha.yo { border-color: rgba(245, 197, 66, 0.55); }
+.sala-ficha.off { opacity: 0.45; }
+.sala-ficha .marco-retrato, .hueco-retrato { width: 100%; max-width: 96px; aspect-ratio: 1; }
+.hueco-retrato { display: grid; place-items: center; border: 3px dashed var(--border); border-radius: 8px; font-size: 1.6rem; color: var(--muted); }
+.sala-ficha .n { font-weight: 700; font-size: 0.9rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sala-ficha .tag { font-size: 0.72rem; line-height: 1.2; min-height: 1.2em; color: var(--yellow); font-weight: 700; }
+.sala-ficha.libre { background: none; border-style: dashed; color: var(--muted); }
+button.sala-ficha.libre { cursor: pointer; }
+button.sala-ficha.libre:hover, button.sala-ficha.libre:focus-visible { border-color: var(--yellow); color: var(--text); outline: none; }
+/* Salas de dos: un sitio a cada lado, cara a cara */
+.sala-fichas.a-dos { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+.a-dos .sala-ficha { padding: 18px 12px; }
+.a-dos .marco-retrato, .a-dos .hueco-retrato { max-width: 132px; }
+.a-dos .sala-ficha .n { font-size: 1.05rem; }
+.a-dos .sala-ficha .btn { font-size: 0.85rem; padding: 7px 12px; white-space: normal; }
+.versus { align-self: center; font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; color: var(--accent-2); }
+
+/* Ajustes de cada juego: grupos con su rótulo encima */
+.ajustes { display: flex; gap: 14px 24px; flex-wrap: wrap; margin-top: 18px; align-items: flex-start; }
+.ajustes .tabs { margin: 0; min-width: 240px; }
+.selector-num { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.selector-num > span { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 60px; }
+.sala.invitado #sala-ajustes { opacity: 0.6; }
+
+/* «¡Empezar!» se queda pegado abajo cuando la sala no cabe entera */
+.sala-empezar {
+    position: sticky; bottom: 0; z-index: 2; margin: 14px -16px -16px; padding: 12px 16px 14px; text-align: center;
+    background: var(--surface); border-radius: 0 0 6px 6px;
+}
+.sala-empezar .muted { margin-top: 8px; }
+.sala.invitado .sala-empezar .muted { margin-top: 0; }
+
+@media (max-width: 760px) {
+    .sala-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px; margin-bottom: 14px; }
+    .sala-rotulo { grid-column: 2 / -1; }
+    .sala-codigo { grid-column: 1 / 3; }
+    .sala-cabecera > .btn { justify-self: end; }
+    .codigo { font-size: 2rem; }
+    .sala-modos { gap: 6px; }
+    .sala-modo { flex-direction: column; gap: 5px; padding: 8px 2px; text-align: center; }
+    .sala-modo b { font-size: 0.85rem; }
+    .sala-nota { margin-bottom: 12px; }
+    .sala-fichas { --ficha: 84px; --hueco: 8px; }
+    .sala-ficha { padding: 10px 6px; gap: 5px; }
+    .sala-ficha .marco-retrato, .hueco-retrato { max-width: 68px; }
+    .a-dos .marco-retrato, .a-dos .hueco-retrato { max-width: 96px; }
+    .sala-ficha .n { font-size: 0.8rem; }
+    .versus { font-size: 1.3rem; }
+    .sala-empezar { border-top: 2px solid var(--border); }   /* en móvil tapa ajustes: que se note que hay más debajo */
+}
+@media (max-width: 400px) { .sala-modo b { font-size: 0.78rem; } }
+@media (max-width: 480px) {
+    .sala-cabecera { grid-template-columns: auto minmax(0, 1fr); }
+    .sala-codigo { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+    .sala-cabecera > .btn { grid-column: 1 / -1; justify-self: stretch; }
+}
+@media (max-height: 800px) and (min-width: 761px) {   /* portátil: que quepan también los temas de Rareza */
+    body.en-sala:not(.jugando) main { padding-top: 12px; }
+    .sala-cabecera { margin-bottom: 10px; }
+    .sala-nota { margin-bottom: 8px; }
+    .sala-ficha { padding: 10px 8px 8px; gap: 4px; }
+    .sala-ficha .marco-retrato, .hueco-retrato { max-width: 80px; }
+    .a-dos .marco-retrato, .a-dos .hueco-retrato { max-width: 112px; }
+    .ajustes { margin-top: 10px; gap: 10px 24px; }
+    .sala-empezar { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 6px; padding: 8px 16px 12px; }
+    .sala-empezar .muted { margin: 0; }
+}
+
+/* ---------- Final ---------- */
+.fin-card { text-align: center; max-width: 720px; margin: 0 auto; padding: 28px; }
+.fin-card h2 { font-family: var(--font-display); font-size: 1.7rem; margin: 0; }
+.fin-card .ganador { width: 140px; height: 140px; margin: 0 auto 12px; }
+.podio { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.podio li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.2); }
+.podio .marco-retrato { width: 48px; height: 48px; flex: none; border-width: 2px; border-radius: 8px; }
+.podio .quien { flex: 1; min-width: 0; line-height: 1.25; }
+.podio .n { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.podio .muted { font-size: 0.88rem; }
+.acciones-fin { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.acciones-fin > .muted { flex-basis: 100%; }
+/* Los botones del final, siempre a la vista aunque la clasificación sea larga */
+.fin-card .acciones-fin { position: sticky; bottom: 0; margin: 16px -28px -28px; padding: 12px 28px 28px; background: var(--surface); border-radius: 0 0 6px 6px; }
+@media (max-width: 480px) {
+    .fin-card { padding: 16px; }
+    .fin-card h2 { font-size: 1.4rem; }
+    .fin-card .ganador { width: 104px; height: 104px; margin-bottom: 8px; }
+    .podio { margin: 12px 0; }
+    .podio li { padding: 6px 10px; }
+    .fin-card .acciones-fin { margin: 12px -16px -16px; padding: 10px 16px 16px; gap: 6px; border-top: 2px solid var(--border); }
+    .fin-card .acciones-fin .btn { flex: 1 1 40%; justify-content: center; }
+    .fin-card .acciones-fin .btn.primary { flex-basis: 100%; padding-block: 10px; }
+}
+@media (min-width: 761px) {
+    .fin-card:has(.podio li:nth-child(5)) { max-width: 940px; }
+    .podio:has(li:nth-child(5)) { display: block; columns: 2; column-gap: 8px; }
+    .podio:has(li:nth-child(5)) li { break-inside: avoid; margin-bottom: 6px; }
+}

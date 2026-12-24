@@ -5,20 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Adivina el Pokémon · PokeArcade</title>
     <meta name="description" content="Adivina el Pokémon por su imagen pixelada, su grito, su entrada de la Pokédex o tres emojis.">
-    <meta name="theme-color" content="#0d0b2b">
-    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Adivina el Pokémon · PokeArcade">
+    <meta property="og:description" content="Adivina el Pokémon por su imagen pixelada, su grito, su entrada de la Pokédex o tres emojis.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=15">
-    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 860px; margin: 0 auto; padding: 24px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 10px; }
         .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
-        .juegos-hermanos { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 10px 0 0; }
-        .juegos-hermanos a { font-size: 0.8rem; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); text-decoration: none; }
+        .juegos-hermanos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 804px; margin: 10px auto 0; }
+        .juegos-hermanos a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 10px; font-size: 1.05rem; font-weight: 600; line-height: 1.15; text-align: center; border-radius: 8px; background: var(--surface); border: 2px solid var(--border); color: var(--text); text-decoration: none; }
+        .juegos-hermanos a:hover { border-color: var(--muted); }
         .juegos-hermanos a.activo { background: var(--c, var(--accent)); color: #fff; border-color: transparent; }
+        .juegos-hermanos a.activo[href*="emojis"] { color: #171a21; }   /* sobre amarillo, el blanco no se lee */
 
         .progreso { display: flex; justify-content: center; gap: 8px; margin: 14px 0 4px; }
         .progreso span { width: 34px; height: 10px; border-radius: 6px; background: rgba(255,255,255,0.12); }
@@ -29,8 +42,8 @@
 
         /* Escenario: donde va la pista principal de cada juego */
         .escenario {
-            position: relative; margin: 14px auto 0; max-width: 520px; border-radius: 22px; padding: 22px;
-            background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%), rgba(255,255,255,0.04);
+            position: relative; margin: 14px auto 0; max-width: 520px; border-radius: 10px; padding: 22px;
+            background: var(--surface);
             border: 1px solid rgba(255,255,255,0.12); text-align: center; overflow: hidden;
         }
         .oportunidades { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 14px; font-size: 0.85rem; color: var(--muted); }
@@ -39,7 +52,7 @@
         .oportunidades b { color: var(--yellow); margin-left: 6px; }
 
         /* Pixelado */
-        .pixel-marco { width: min(320px, 78vw); aspect-ratio: 1; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #ebeef5; box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 0 0 4px rgba(255,255,255,0.6); }
+        .pixel-marco { width: min(320px, 78vw); aspect-ratio: 1; margin: 0 auto; border-radius: 10px; overflow: hidden; background: #ebeef5; box-shadow: 0 4px 0 var(--sombra), inset 0 0 0 4px rgba(255,255,255,0.6); }
         .pixel-marco img { width: 100%; height: 100%; image-rendering: pixelated; display: block; transition: filter 0.4s; }
         .pixel-marco.revelado img { image-rendering: auto; animation: enfocar 0.7s ease both; }
         @keyframes enfocar { from { filter: blur(10px) saturate(0.4); transform: scale(1.06); } to { filter: none; transform: none; } }
@@ -47,12 +60,12 @@
         /* Sonido */
         .altavoz {
             width: 150px; height: 150px; border-radius: 50%; border: none; cursor: pointer; margin: 6px auto; display: grid; place-items: center;
-            font-size: 3.4rem; color: #fff; background: radial-gradient(circle at 35% 30%, #ff8fa3, var(--c) 60%, #6d1b3b);
-            box-shadow: 0 12px 30px rgba(0,0,0,0.45), 0 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); transition: transform 0.15s;
+            font-size: 3.4rem; color: #fff; background: var(--c);
+            box-shadow: 0 4px 0 var(--sombra), 0 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); transition: transform 0.15s;
         }
         .altavoz:hover { transform: scale(1.05); }
         .altavoz.sonando { animation: latido 0.45s ease-in-out infinite alternate; }
-        @keyframes latido { to { box-shadow: 0 12px 30px rgba(0,0,0,0.45), 0 0 0 22px color-mix(in srgb, var(--c) 12%, transparent); transform: scale(1.04); } }
+        @keyframes latido { to { box-shadow: 0 4px 0 var(--sombra), 0 0 0 22px color-mix(in srgb, var(--c) 12%, transparent); transform: scale(1.04); } }
         .ondas { display: flex; gap: 4px; justify-content: center; align-items: center; height: 34px; margin-top: 12px; }
         .ondas span { width: 5px; border-radius: 3px; background: var(--c); height: 6px; transition: height 0.1s; }
         .ondas.on span { animation: onda 0.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * 0.07s); }
@@ -60,19 +73,20 @@
 
         /* Entrada de la Pokédex */
         .pokedex-aparato {
-            text-align: left; border-radius: 16px; padding: 16px 18px 18px; background: linear-gradient(160deg, #d6243a, #9c1526);
-            box-shadow: inset 0 -6px 0 rgba(0,0,0,0.25), 0 12px 28px rgba(0,0,0,0.4);
+            text-align: left; border-radius: 10px; padding: 16px 18px 18px; background: #b92c35;
+            box-shadow: inset 0 -6px 0 rgba(0,0,0,0.25), 0 4px 0 var(--sombra);
         }
         .pokedex-aparato .luces { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
         .pokedex-aparato .luces .grande { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #bfe9ff, #2a8bd4); border: 3px solid #fff; }
         .pokedex-aparato .luces .peq { width: 10px; height: 10px; border-radius: 50%; }
-        .pantalla-dex { background: #dfe9d3; color: #1e2b18; border-radius: 10px; padding: 14px 16px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 1rem; line-height: 1.55; min-height: 96px; border: 4px solid #2c2c2c; }
+        .pantalla-dex { background: #dfe9d3; color: #1e2b18; border-radius: 10px; padding: 14px 16px; font-family: var(--font-dex); font-weight: 700; font-size: 1rem; line-height: 1.55; min-height: 96px; border: 4px solid #2c2c2c; }
         .pantalla-dex .cursor { display: inline-block; width: 9px; height: 1.05em; background: #1e2b18; vertical-align: text-bottom; animation: parpadeo 0.8s steps(1) infinite; }
         @keyframes parpadeo { 50% { opacity: 0; } }
         .pantalla-dex + .pantalla-dex { margin-top: 10px; }
 
         /* Emojis */
-        .emojis-grandes { font-size: clamp(3.6rem, 15vw, 5.6rem); letter-spacing: 8px; line-height: 1.2; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.4)); }
+        /* Emojis del sistema; Noto solo se descarga si al dispositivo le falta alguno (Windows 10, móviles viejos) */
+        .emojis-grandes { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size-adjust: none; font-size: clamp(3.6rem, 15vw, 5.6rem); letter-spacing: 8px; line-height: 1.2; filter: drop-shadow(0 4px 0 var(--sombra)); }
         .emojis-grandes span { display: inline-block; animation: saltar 0.5s cubic-bezier(.2,1.6,.4,1) both; animation-delay: calc(var(--i) * 0.15s); }
         @keyframes saltar { from { transform: scale(0) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -80,45 +94,92 @@
         .pistas { display: flex; flex-direction: column; gap: 8px; margin: 16px auto 0; max-width: 520px; }
         .pista { display: flex; gap: 10px; align-items: center; padding: 9px 14px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); animation: aparecer 0.35s ease both; text-align: left; }
         .pista .ico { font-size: 1.2rem; }
-        .pista img.silueta { width: 90px; height: 90px; }
+        .pista img.silueta { width: 90px; height: 90px; padding: 6px; border-radius: 8px; background: #dfe5ee; }
         @keyframes aparecer { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
         /* Buscador */
         .adivinar { position: relative; max-width: 520px; margin: 18px auto 0; display: flex; gap: 8px; }
         .adivinar .input { flex: 1; font-size: 1.05rem; }
-        .sugerencias { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); list-style: none; margin: 0; padding: 6px; border-radius: 14px; background: #1d1b4a; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 16px 40px rgba(0,0,0,0.5); max-height: 340px; overflow: auto; }
+        .sugerencias { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); list-style: none; margin: 0; padding: 6px; border-radius: 10px; background: #222834; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 4px 0 var(--sombra); max-height: 340px; overflow: auto; }
         .sugerencias li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; cursor: pointer; font-weight: 600; }
         .sugerencias li img { width: 40px; height: 40px; image-rendering: pixelated; }
         .sugerencias li.activa, .sugerencias li:hover { background: rgba(255,255,255,0.1); }
         .botones-ronda { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
         .fallos { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
-        .fallos span { padding: 3px 10px; border-radius: 999px; background: rgba(230,57,70,0.18); color: #ff9aa5; font-size: 0.82rem; text-decoration: line-through; }
+        .fallos span { padding: 3px 10px; border-radius: 6px; background: rgba(230,57,70,0.18); color: #ff9aa5; font-size: 0.82rem; text-decoration: line-through; }
 
         /* Resultado de la ronda */
         .revelacion { max-width: 520px; margin: 18px auto 0; text-align: center; padding: 20px; animation: aparecer 0.4s ease both; }
-        .revelacion img.arte { width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45)); animation: saltar 0.6s cubic-bezier(.2,1.6,.4,1) both; }
-        .revelacion h2 { font-family: var(--font-display); font-size: 1.5rem; margin: 6px 0; }
-        .revelacion .puntos { font-family: var(--font-display); font-size: 2rem; font-weight: 700; background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .revelacion img.arte { width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 4px 0 var(--sombra)); animation: saltar 0.6s cubic-bezier(.2,1.6,.4,1) both; }
+        .revelacion h2 { font-family: var(--font-cifras); font-size: 1.5rem; margin: 6px 0; }
+        .revelacion .puntos { font-family: var(--font-cifras); font-size: 2rem; font-weight: 700; background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; color: transparent; }
         .final { max-width: 560px; margin: 16px auto; text-align: center; padding: 24px; }
-        .final .nota { font-family: var(--font-display); font-size: 3.4rem; font-weight: 700; line-height: 1; background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .final .nota { font-family: var(--font-cifras); font-size: 3.4rem; font-weight: 700; line-height: 1; background: var(--grad-oro); -webkit-background-clip: text; background-clip: text; color: transparent; }
         .final .rejilla-emoji { font-size: 1.6rem; letter-spacing: 4px; margin: 12px 0; }
         .final .minis { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
         .final .minis img { width: 64px; height: 64px; object-fit: contain; }
         .acciones { display: flex; justify-content: center; gap: 10px; margin: 18px 0 0; flex-wrap: wrap; }
         .muted { color: var(--muted); }
+
+        /* En partida: el escenario absorbe el alto libre y la pista se ajusta a él */
+        body.jugando main { display: flex; flex-direction: column; }
+        body.jugando main > * { flex: 0 0 auto; }
+        body.jugando .cabecera { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; margin: 0; }
+        body.jugando .titulo-juego { font-size: 1.7rem; }
+        body.jugando .cabecera .sub { order: 1; flex-basis: 100%; margin: 4px 0 0; font-size: 0.85rem; }
+        body.jugando .juegos-hermanos { margin: 4px auto 0; }
+        body.jugando .progreso { margin: 6px 0 0; }
+        body.jugando #juego:not(.hidden) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+        body.jugando #juego > * { flex: 0 0 auto; }
+        body.jugando #juego > .escenario { flex: 1 1 0; min-height: 90px; max-height: 440px; width: 100%; margin-top: 8px; padding: 8px 10px; display: flex; flex-direction: column; }
+        body.jugando .oportunidades { margin-bottom: 6px; }
+        body.jugando #medio { flex: 1 1 0; min-height: 0; container-type: size; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        body.jugando .pixel-marco { width: min(320px, 100cqw, calc(100cqh - 6px)); flex: 0 0 auto; margin-bottom: 4px; }
+        body.jugando .altavoz { flex: 0 0 auto; width: clamp(52px, calc(100cqh - 76px), 140px); height: clamp(52px, calc(100cqh - 76px), 140px); font-size: clamp(1.4rem, 20cqh, 3rem); }
+        body.jugando .ondas { height: 26px; margin-top: 10px; }
+        body.jugando .emojis-grandes { font-size: min(5.6rem, 55cqh, 19cqw); }
+        body.jugando .pokedex-aparato { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 8px 10px 12px; }
+        body.jugando .pokedex-aparato .luces { margin-bottom: 6px; }
+        body.jugando .pokedex-aparato .luces .grande { width: 18px; height: 18px; border-width: 2px; }
+        body.jugando .pantalla-dex { flex: 1 1 0; min-height: 0; overflow: auto; padding: 8px 10px; font-size: clamp(0.8rem, 7cqh, 1rem); line-height: 1.35; }
+        body.jugando #juego > .pistas { flex: 0 1 auto; min-height: 0; overflow-y: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 6px; width: 100%; margin-top: 8px; }
+        body.jugando .pistas:empty, body.jugando .fallos:empty { display: none; }
+        body.jugando .pista { padding: 4px 10px; font-size: 0.8rem; gap: 6px; line-height: 1.3; }
+        body.jugando .pista.p-entrada { flex-basis: 100%; }
+        body.jugando .pista .ico { font-size: 1rem; }
+        body.jugando .pista img.silueta { width: 48px; height: 48px; }
+        body.jugando .adivinar { margin-top: 8px; }
+        body.jugando .adivinar .input { padding: 9px 14px; min-width: 0; }
+        /* La lista se abre hacia arriba: debajo del buscador no hay sitio */
+        body.jugando .sugerencias { top: auto; bottom: calc(100% + 6px); max-height: min(340px, 40dvh); }
+        body.jugando .botones-ronda { margin-top: 8px; }
+        body.jugando .fallos { margin-top: 6px; }
+        body.jugando .revelacion { width: 100%; margin-top: 8px; padding: 8px 12px; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; justify-items: center; column-gap: 18px; }
+        body.jugando .revelacion img.arte { grid-row: 1 / span 4; width: min(140px, 17dvh, 30vw); height: min(140px, 17dvh, 30vw); }
+        body.jugando .revelacion h2 { font-size: 1.2rem; margin: 0; }
+        body.jugando .revelacion p { margin: 0 !important; font-size: 0.85rem; }
+        body.jugando .revelacion .puntos { font-size: 1.4rem; line-height: 1.1; }
+        body.jugando .revelacion .acciones { grid-column: 1 / -1; margin-top: 6px !important; }
+        body.jugando .revelacion .btn.big { padding: 8px 24px; font-size: 1rem; }
+        @media (max-height: 850px) { body.jugando .cabecera .sub { display: none; } }
+        @media (max-width: 600px) {
+            body.jugando .titulo-juego { font-size: 1.35rem; }
+            .juegos-hermanos { gap: 6px; }
+            .juegos-hermanos a { flex-direction: column; gap: 3px; min-height: 58px; padding: 5px 2px; font-size: 0.82rem; }
+        }
     </style>
 </head>
-<body>
+<body class="jugando">
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./templates/Logo_web.png" alt="">
+            <img src="./assets/logo.svg" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="reto-num">Adivina el Pokémon</div>
             </div>
         </a>
         <div class="topbar-actions">
-            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
             <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
             <div class="auth-section" id="auth-section"></div>
         </div>
@@ -126,7 +187,7 @@
 
     <main>
         <section class="cabecera">
-            <h1 class="titulo-juego"><span class="emoji" id="titulo-emoji">❓</span> <span id="titulo">Adivina</span></h1>
+            <h1 class="titulo-juego"><span class="emoji" id="titulo-emoji"></span> <span id="titulo">Adivina</span></h1>
             <p class="sub" id="subtitulo"></p>
             <nav class="juegos-hermanos" id="hermanos" aria-label="Otros juegos de adivinar"></nav>
         </section>
@@ -147,8 +208,8 @@
                     <ul class="sugerencias hidden" id="sugerencias" role="listbox"></ul>
                 </form>
                 <div class="botones-ronda">
-                    <button class="btn" id="btn-pista" onclick="pedirPista()">💡 Otra pista <span class="muted">(−1)</span></button>
-                    <button class="btn ghost" onclick="rendirse()">🏳️ Me rindo</button>
+                    <button class="btn" id="btn-pista" onclick="pedirPista()"><i class="ic ic-bombilla"></i> Otra pista <span class="muted">(−1)</span></button>
+                    <button class="btn ghost" onclick="rendirse()"><i class="ic ic-bandera"></i> Me rindo</button>
                 </div>
                 <div class="fallos" id="fallos"></div>
             </div>
@@ -160,7 +221,7 @@
 
     <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
         <div class="modal-card wide">
-            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
             <h2 id="ayuda-titulo">Cómo se juega</h2>
             <ul class="steps" id="ayuda-pasos"></ul>
             <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A jugar!</button>
@@ -176,38 +237,39 @@
         // ---------- Cada juego de adivinar: su nombre, color y pistas ----------
         const JUEGOS = {
             pixel: {
-                nombre: 'Pixelado', emoji: '🖼️', color: '#3fa9f5', pagina: 'pixel.html',
+                nombre: 'Pixelado', emoji: 'pixeles', color: '#3fa9f5', pagina: 'pixel.html',
                 sub: 'La imagen empieza con 4 píxeles. Cada fallo la enfoca un poco más.',
-                ayuda: ['🖼️|La ilustración del Pokémon empieza <b>pixeladísima</b> (4×4 píxeles).',
-                        '❌|Cada fallo o pista <b>gana resolución</b> y te quita un punto. Tienes 6 oportunidades.',
-                        '💡|Más adelante también te dice sus tipos y la inicial de su nombre.'],
+                ayuda: ['pixeles|La ilustración del Pokémon empieza <b>pixeladísima</b> (4×4 píxeles).',
+                        'cruz|Cada fallo o pista <b>gana resolución</b> y te quita un punto. Tienes 6 oportunidades.',
+                        'bombilla|Más adelante también te dice sus tipos y la inicial de su nombre.'],
             },
             sonido: {
-                nombre: '¿Quién suena?', emoji: '🔊', color: '#ef4179', pagina: 'sonido.html',
+                nombre: '¿Quién suena?', emoji: 'altavoz', color: '#ef4179', pagina: 'sonido.html',
                 sub: 'Escucha su grito y di quién es. Sube el volumen.',
-                ayuda: ['🔊|Pulsa el altavoz para oír el <b>grito</b> del Pokémon (todas las veces que quieras).',
-                        '❌|Cada fallo te quita un punto y te da una pista: generación, tipos, color, silueta e inicial.',
-                        '🎧|Los gritos son los de los juegos más recientes.'],
+                ayuda: ['altavoz|Pulsa el altavoz para oír el <b>grito</b> del Pokémon (todas las veces que quieras).',
+                        'cruz|Cada fallo te quita un punto y te da una pista: generación, tipos, color, silueta e inicial.',
+                        'altavoz|Los gritos son los de los juegos más recientes.'],
             },
             pokedex: {
-                nombre: 'Entrada Pokédex', emoji: '📖', color: '#e62829', pagina: 'pokedex.html',
+                nombre: 'Entrada Pokédex', emoji: 'libro', color: '#e62829', pagina: 'pokedex.html',
                 sub: 'Lee su descripción de la Pokédex (con el nombre tapado) y adivina quién es.',
-                ayuda: ['📖|Te leemos una <b>entrada de la Pokédex</b> en español con el nombre tapado: ▇▇▇.',
-                        '❌|Cada fallo te quita un punto y te da otra pista: una segunda entrada, generación, tipos, silueta e inicial.'],
+                ayuda: ['libro|Te leemos una <b>entrada de la Pokédex</b> en español con el nombre tapado: ▇▇▇.',
+                        'cruz|Cada fallo te quita un punto y te da otra pista: una segunda entrada, generación, tipos, silueta e inicial.'],
             },
             emoji: {
-                nombre: 'Emojis', emoji: '😎', color: '#fac000', pagina: 'emojis.html',
+                nombre: 'Emojis', emoji: 'cara', color: '#fac000', pagina: 'emojis.html',
                 sub: 'Tres emojis, un Pokémon. ¿Quién es?',
-                ayuda: ['😎|Cada Pokémon está descrito con <b>tres emojis</b>. Ej.: 🔥🦎🍼 = Charmander.',
-                        '❌|Cada fallo te quita un punto y te da otra pista: generación, tipos, color, silueta e inicial.',
-                        '🙂|Solo salen Pokémon conocidos.'],
+                ayuda: ['cara|Cada Pokémon está descrito con <b>tres emojis</b>. Ej.: 🔥🦎🍼 = Charmander.',
+                        'cruz|Cada fallo te quita un punto y te da otra pista: generación, tipos, color, silueta e inicial.',
+                        'check|Solo salen Pokémon conocidos.'],
             },
         };
         // Los demás retos diarios, para proponerlos al acabar (clave de localStorage con el resultado de hoy).
         const OTROS_DIARIOS = [
-            { nombre: 'La Pirámide', emoji: '🔺', pagina: 'tower.html' },
-            { nombre: 'Rastreo', emoji: '🕵️', pagina: 'rastreo.html' },
-            { nombre: 'Impostor', emoji: '🎭', pagina: 'impostor.html' },
+            { nombre: 'La Pirámide', emoji: 'piramide', pagina: 'tower.html' },
+            { nombre: 'Rastreo', emoji: 'huella', pagina: 'rastreo.html' },
+            { nombre: 'Impostor', emoji: 'mascara', pagina: 'impostor.html' },
+            { nombre: 'Cuadrícula', emoji: 'cuadricula', pagina: 'cuadricula.html' },
         ];
         const pagina = location.pathname.split('/').pop().replace('.html', '');
         const JUEGO = { pixel: 'pixel', sonido: 'sonido', pokedex: 'pokedex', emojis: 'emoji' }[pagina]
@@ -229,12 +291,12 @@
         function pintarCabecera() {
             document.documentElement.style.setProperty('--c', J.color);
             document.title = `${J.nombre} · PokeArcade`;
-            $('titulo').textContent = J.nombre; $('titulo-emoji').textContent = J.emoji; $('subtitulo').textContent = J.sub;
+            $('titulo').textContent = J.nombre; $('titulo-emoji').innerHTML = icono(J.emoji); $('subtitulo').textContent = J.sub;
             $('hermanos').innerHTML = Object.values(JUEGOS).map(x =>
-                `<a href="./${x.pagina}" class="${x === J ? 'activo' : ''}" style="--c:${x.color}">${x.emoji} ${x.nombre}</a>`).join('');
+                `<a href="./${x.pagina}" class="${x === J ? 'activo' : ''}" style="--c:${x.color}">${icono(x.emoji)} ${x.nombre}</a>`).join('');
             $('ayuda-pasos').innerHTML = [...J.ayuda,
-                '📅|Cada día hay un <b>reto de 5 Pokémon</b>, el mismo para todo el mundo (máximo 30 puntos). Salen Pokémon hasta la 4ª generación y los más famosos.']
-                .map(l => { const [i, t] = l.split('|'); return `<li><span class="ico">${i}</span><span>${t}</span></li>`; }).join('');
+                'calendario|Cada día hay un <b>reto de 5 Pokémon</b>, el mismo para todo el mundo (máximo 30 puntos). Salen Pokémon hasta la 4ª generación y los más famosos.']
+                .map(l => { const [i, t] = l.split('|'); return `<li><span class="ico">${icono(i)}</span><span>${t}</span></li>`; }).join('');
         }
 
         async function iniciar() {
@@ -247,6 +309,7 @@
 
         async function empezarPartida() {
             $('final').classList.add('hidden'); $('juego').classList.remove('hidden');
+            document.body.classList.add('jugando');
             partidaDia = JSON.parse(localStorage.getItem(clave()) || 'null');
             const hoy = new Date().toISOString().slice(0, 10);
             if (!partidaDia || partidaDia.fecha !== hoy) partidaDia = { fecha: hoy, resultados: [] };
@@ -282,11 +345,12 @@
                 ${s.terminada ? '' : `<b>vale ${vale} ${vale === 1 ? 'punto' : 'puntos'}</b>`}`;
             pintarMedio(s, nueva || previo?.ronda !== s.ronda);
             $('pistas').innerHTML = s.pistas.map(p => {
-                if (p.tipo === 'silueta') return `<div class="pista"><span class="ico">👤</span><img class="silueta" src="${p.imagen}" alt="Silueta"></div>`;
-                if (p.tipo === 'tipos') return `<div class="pista"><span class="ico">🧬</span><span>${p.tipos.map(t => chapaTipo(t)).join(' ')}</span></div>`;
-                const ico = { gen: '🗺️', color: '🎨', inicial: '🔤', entrada: '📖' }[p.tipo] || '💡';
-                return `<div class="pista"><span class="ico">${ico}</span><span>${escapeHTML(p.texto)}</span></div>`;
+                if (p.tipo === 'silueta') return `<div class="pista p-silueta"><span class="ico"><i class="ic ic-persona"></i></span><img class="silueta" src="${p.imagen}" alt="Silueta"></div>`;
+                if (p.tipo === 'tipos') return `<div class="pista"><span class="ico"><i class="ic ic-tipos"></i></span><span>${p.tipos.map(t => chapaTipo(t)).join(' ')}</span></div>`;
+                const ico = { gen: 'mapa', color: 'gota', inicial: 'letras', entrada: 'libro' }[p.tipo] || 'bombilla';
+                return `<div class="pista p-${p.tipo}"><span class="ico">${icono(ico)}</span><span>${escapeHTML(p.texto)}</span></div>`;
             }).join('');
+            $('pistas').scrollTop = 1e6;   // si no caben todas, que se vea la última
             $('fallos').innerHTML = s.fallos.map(f => `<span>${escapeHTML(f)}</span>`).join('');
             $('zona-adivinar').classList.toggle('hidden', s.terminada);
             $('btn-pista').disabled = s.nivel >= NIVELES - 1;
@@ -305,7 +369,7 @@
                 $('pixel-img').src = src;
             } else if (JUEGO === 'sonido') {
                 if (nueva || !$('audio')) {
-                    $('medio').innerHTML = `<button class="altavoz" id="altavoz" onclick="sonar()" aria-label="Escuchar el grito">🔊</button>
+                    $('medio').innerHTML = `<button class="altavoz" id="altavoz" onclick="sonar()" aria-label="Escuchar el grito"><i class="ic ic-altavoz"></i></button>
                         <div class="ondas" id="ondas">${Array.from({ length: 14 }, (_, i) => `<span style="--i:${i % 7}"></span>`).join('')}</div>
                         <div class="muted" style="font-size:0.85rem;margin-top:6px">Pulsa para escucharlo otra vez</div>
                         <audio id="audio" preload="auto" src="${m.audio}"></audio>`;
@@ -319,7 +383,7 @@
                 if (nueva || !$('dex-texto')) {
                     $('medio').innerHTML = `<div class="pokedex-aparato">
                         <div class="luces"><span class="grande"></span><span class="peq" style="background:#ff5b5b"></span><span class="peq" style="background:#ffd23f"></span><span class="peq" style="background:#5bd36b"></span></div>
-                        <div class="pantalla-dex"><span id="dex-texto"></span><span class="cursor"></span></div></div>`;
+                        <div class="pantalla-dex"><span id="dex-texto" data-notr></span><span class="cursor"></span></div></div>`;
                     escribir($('dex-texto'), m.entrada);
                 }
             } else if (JUEGO === 'emoji') {
@@ -392,7 +456,7 @@
             if (!r) return;
             $('buscar').value = ''; opciones = [];
             if (r.corregido) toast(`Entendido: ${r.intento.name}`);
-            if (!r.acierto && !r.terminada) { toast(`❌ No es ${r.intento.name}`, 'error'); navigator.vibrate?.(60); }
+            if (!r.acierto && !r.terminada) { toast(`No es ${r.intento.name}`, 'error'); navigator.vibrate?.(60); }
             pintar(r);
         }
         async function pedirPista() { const r = await accion('pista'); if (r) pintar(r); }
@@ -400,8 +464,8 @@
 
         function revelar(s) {
             const p = s.solucion;
-            const titulo = s.acertada ? (s.nivel === 0 ? '¡A la primera! 🤯' : ['', '¡Bien visto!', '¡Lo tienes!', '¡Acertaste!', 'Por los pelos', '¡Justo a tiempo!'][s.nivel])
-                : 'Esta vez no 😅';
+            const titulo = s.acertada ? (s.nivel === 0 ? '¡A la primera!' : ['', '¡Bien visto!', '¡Lo tienes!', '¡Acertaste!', 'Por los pelos', '¡Justo a tiempo!'][s.nivel])
+                : 'Esta vez no';
             $('revelacion').innerHTML = `
                 <img class="arte" src="${artURL(p.id)}" alt="">
                 <h2>${s.acertada ? '' : 'Era '}${escapeHTML(p.name)}</h2>
@@ -409,7 +473,7 @@
                 <p class="muted" style="margin:8px 0 2px">${titulo}</p>
                 <div class="puntos">${s.acertada ? `+${s.puntos}` : '+0'}</div>
                 <div class="acciones" style="margin-top:12px">
-                    <button class="btn primary big" onclick="siguiente()">${s.ronda >= 4 ? 'Ver resultado ➜' : 'Siguiente ➜'}</button>
+                    <button class="btn primary big" onclick="siguiente()">${s.ronda >= 4 ? 'Ver resultado <i class="ic ic-flecha"></i>' : 'Siguiente <i class="ic ic-flecha"></i>'}</button>
                 </div>`;
             $('revelacion').classList.remove('hidden');
             if (s.acertada) lanzarConfeti();
@@ -452,25 +516,26 @@
         function textoCompartir() {
             const res = partidaDia.resultados;
             const aciertos = res.filter(r => r.acertada).length, total = res.reduce((a, r) => a + r.puntos, 0);
-            const cabecera = aciertos === 5 ? `${J.emoji} ¡He adivinado los 5 Pokémon de ${J.nombre} en PokeArcade! 🏆`
-                : aciertos === 0 ? `${J.emoji} Hoy ${J.nombre} de PokeArcade me ha ganado 😅`
-                : `${J.emoji} ¡He adivinado ${aciertos} de 5 Pokémon en ${J.nombre} de PokeArcade!`;
-            return `${cabecera}\n#${reto.numero} · ${total}/30 puntos\n\n${res.map(cuadro).join('')}\n\n¿Los sacas tú? 👉 ${location.origin}/${J.pagina}`;
+            const cabecera = aciertos === 5 ? `¡He adivinado los 5 Pokémon de ${J.nombre} en PokeArcade!`
+                : aciertos === 0 ? `Hoy ${J.nombre} de PokeArcade me ha ganado`
+                : `¡He adivinado ${aciertos} de 5 Pokémon en ${J.nombre} de PokeArcade!`;
+            return `${cabecera}\n#${reto.numero} · ${total}/30 puntos\n\n${res.map(cuadro).join('')}\n\n¿Los sacas tú? ${location.origin}/${J.pagina}`;
         }
         async function compartir() {
             const t = textoCompartir();
             try {
-                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: t });
-                else { await navigator.clipboard.writeText(t); toast('📋 Resultado copiado'); }
+                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: tr(t) });
+                else { await navigator.clipboard.writeText(tr(t)); toast('Resultado copiado'); }
             } catch (e) { /* cancelado */ }
         }
         function mostrarFinal() {
             $('juego').classList.add('hidden');
+            document.body.classList.remove('jugando');   // el resultado final sí puede tener scroll
             pintarProgreso();
             const res = partidaDia.resultados;
             const total = res.reduce((a, r) => a + r.puntos, 0), aciertos = res.filter(r => r.acertada).length;
             const s = JSON.parse(localStorage.getItem(`adivina_${JUEGO}_stats`) || '{}');
-            const frase = aciertos === 5 ? (total >= 27 ? 'Maestro Pokémon 👑' : '¡Pleno! 🏆') : aciertos >= 3 ? 'Nada mal 👏' : aciertos >= 1 ? 'Se te resistieron unos cuantos' : 'Hoy no era tu día 😅';
+            const frase = aciertos === 5 ? (total >= 27 ? 'Maestro Pokémon' : '¡Pleno!') : aciertos >= 3 ? 'Nada mal' : aciertos >= 1 ? 'Se te resistieron unos cuantos' : 'Hoy no era tu día';
             // Proponemos los demás retos de hoy: primero los que aún no ha jugado.
             const hoy = partidaDia.fecha;
             const hecho = j => { try { const g = JSON.parse(localStorage.getItem(clave(j)) || 'null'); return g && g.fecha === hoy && g.resultados.length >= 5; } catch (e) { return false; } };
@@ -482,14 +547,15 @@
                 <div class="muted">${J.nombre} #${reto?.numero ?? ''}</div>
                 <div class="nota">${total}/30</div>
                 <h2 style="font-family:var(--font-display); margin:6px 0 0">${frase}</h2>
-                <div class="rejilla-emoji">${res.map(cuadro).join('')}</div>
+                <div class="rejilla-emoji">${cuadros(res.map(cuadro).join(''))}</div>
                 <div class="minis">${res.map(r => `<img src="${spriteURL(r.pokemon)}" alt="" style="${r.acertada ? '' : 'filter:grayscale(1) opacity(.6)'}">`).join('')}</div>
                 <div class="muted" style="font-size:0.85rem">Retos jugados: <b>${s.jugadas || 1}</b> · Plenos: <b>${s.perfectos || 0}</b> · Mejor: <b>${s.mejor || total}/30</b></div>
                 <div class="acciones">
-                    <button class="btn primary big" onclick="compartir()">📤 Compartir</button>
+                    <button class="btn primary big" onclick="compartir()"><i class="ic ic-compartir"></i> Compartir</button>
+                    <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
                 </div>
                 <p class="muted" style="margin:16px 0 0">¿Otro reto de hoy?</p>
-                <div class="otros-retos">${otros.map(x => `<a class="btn" href="./${x.pagina}">${x.emoji} ${x.nombre}${x.hecho ? ' ✓' : ''}</a>`).join('')}</div>
+                <div class="otros-retos">${otros.map(x => `<a class="btn" href="./${x.pagina}">${icono(x.emoji)} ${x.nombre}${x.hecho ? ' <i class="ic ic-check"></i>' : ''}</a>`).join('')}</div>
                 <p class="muted" style="margin:16px 0 0">Nuevo reto en <b id="cuenta">--:--:--</b></p>`;
             $('final').classList.remove('hidden');
             cuentaAtras();

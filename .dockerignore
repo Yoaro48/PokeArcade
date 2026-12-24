@@ -1,0 +1,12 @@
+.git
+.venv
+.claude
+**/__pycache__
+*.db
+.env
+cache
+modelos-3d
+tests
+builder/pokeapi_csv
+*.md
+iniciar.bat

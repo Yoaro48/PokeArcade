@@ -6,15 +6,22 @@
 Se arranca con `uvicorn main:app` (lo hace iniciar.bat).
 """
 import os
+from html import escape
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as ErrorHTTP
 
-from comun import cuentas, estadisticas
+from comun import cuentas, estadisticas, salas
 from comun.db import inicializar_base_de_datos
-from juegos import adivina, impostor, mentiroso, pokebomb, rastreo, subasta, torre
+from comun.gasto import TopeDeGasto
+from comun.presencia import ContarPersonas
+from juegos import (adivina, cuadricula, impostor, mentiroso, pokebomb, rareza_chat, rastreo, streamer, subasta,
+                    torre, ultimo)
 
 app = FastAPI(title="PokeArcade")
 
@@ -25,9 +32,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Los HTML, el JavaScript y las listas de Pokémon viajan comprimidos (ocupan entre 4 y 6 veces menos).
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 inicializar_base_de_datos()
 
-for modulo in (cuentas, estadisticas, torre, pokebomb, rastreo, impostor, subasta, adivina, mentiroso):
+for modulo in (cuentas, estadisticas, salas, torre, pokebomb, rastreo, impostor, subasta, adivina, mentiroso, streamer,
+               ultimo, rareza_chat, cuadricula):
     app.include_router(modulo.router)
 
 
@@ -45,15 +56,38 @@ async def sin_cache_vieja(request, call_next):
     return respuesta
 
 
+app.add_middleware(ContarPersonas)
+# La última capa que se añade es la de más fuera: así cuenta todo lo que entra y sale (ver comun/gasto.py).
+app.add_middleware(TopeDeGasto)
+
+
 app.mount("/assets", StaticFiles(directory="assets"), name="assets")
 app.mount("/templates", StaticFiles(directory="templates"), name="templates")
 
 PAGINAS = {"": "index.html", "index.html": "index.html", "tower.html": "tower.html", "bomb.html": "bomb.html",
            "rastreo.html": "rastreo.html", "impostor.html": "impostor.html", "subasta.html": "subasta.html",
-           "mentiroso.html": "mentiroso.html",
+           "mentiroso.html": "mentiroso.html", "streamer.html": "streamer.html",
+           "ultimo.html": "ultimo.html", "rareza-chat.html": "rareza-chat.html", "cuadricula.html": "cuadricula.html",
            # Los cuatro juegos de adivinar comparten página: cada uno con su dirección.
            "pixel.html": "adivina.html", "sonido.html": "adivina.html", "pokedex.html": "adivina.html",
            "emojis.html": "adivina.html"}
+
+# Título y descripción de esas cuatro (salen en la pestaña, en Google y al compartir el enlace).
+FICHAS = {
+    "pixel.html": ("Pixelado", "El Pokémon empieza en 4×4 píxeles y se aclara con cada fallo. ¿Cuánto tardas en reconocerlo?"),
+    "sonido.html": ("¿Quién suena?", "Escucha el grito del Pokémon y adivina quién es. Cinco cada día."),
+    "pokedex.html": ("Entrada Pokédex", "Lee la entrada de la Pokédex, con el nombre tapado, y adivina de qué Pokémon habla."),
+    "emojis.html": ("Emojis", "Tres emojis y un Pokémon detrás: adivina cuál es. Cinco cada día."),
+}
+
+
+def _leer(archivo: str) -> str:
+    with open(archivo, encoding="utf-8") as f:
+        return f.read()
+
+
+ADIVINA_TITULO, ADIVINA_TEXTO = "Adivina el Pokémon · PokeArcade", (
+    "Adivina el Pokémon por su imagen pixelada, su grito, su entrada de la Pokédex o tres emojis.")
 
 
 @app.get("/salud", include_in_schema=False)
@@ -61,13 +95,39 @@ def salud():
     return {"ok": True}
 
 
+@app.head("/", include_in_schema=False)          # con lo que preguntan los vigilantes tipo UptimeRobot
 @app.get("/", include_in_schema=False)
 @app.get("/{pagina}.html", include_in_schema=False)
-def pagina_web(pagina: str = ""):
-    archivo = PAGINAS.get(f"{pagina}.html" if pagina else "")
+def pagina_web(request: Request, pagina: str = ""):
+    direccion = f"{pagina}.html" if pagina else ""
+    archivo = PAGINAS.get(direccion)
     if not archivo:
         raise HTTPException(404, "Página no encontrada")
-    return FileResponse(archivo)
+    html = _leer(archivo)
+    if direccion in FICHAS:
+        nombre, texto = FICHAS[direccion]
+        html = html.replace(ADIVINA_TITULO, f"{nombre} · PokeArcade").replace(ADIVINA_TEXTO, texto)
+    # Para que Discord o WhatsApp enseñen la imagen al compartir, su dirección tiene que ser completa.
+    base = escape((os.environ.get("POKEARCADE_URL") or str(request.base_url)).rstrip("/"))
+    return HTMLResponse(html.replace('content="./assets/compartir.png"', f'content="{base}/assets/compartir.png"'))
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots():
+    return FileResponse("assets/robots.txt")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse("assets/favicon.png")
+
+
+@app.exception_handler(ErrorHTTP)
+async def no_encontrada(request: Request, error: ErrorHTTP):
+    """Quien abre en el navegador una dirección que no existe ve una página; la API sigue respondiendo JSON."""
+    if error.status_code == 404 and request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+        return FileResponse("404.html", status_code=404)
+    return await http_exception_handler(request, error)
 
 
 if __name__ == "__main__":

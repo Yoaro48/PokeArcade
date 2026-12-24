@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuadrícula · PokeArcade</title>
+    <meta name="description" content="Rellena el 3×3 con Pokémon que cumplan su fila y su columna. Cuanto más raros, más puntos.">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Cuadrícula · PokeArcade">
+    <meta property="og:description" content="Rellena el 3×3 con Pokémon que cumplan su fila y su columna. Cuanto más raros, más puntos.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        body { --c: #5b9df0; }
+        main { max-width: 1160px; margin: 0 auto; padding: 24px clamp(10px, 3vw, 28px) 60px; }
+        .cabecera { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 18px; text-align: center; }
+        .cabecera .titulo-juego { font-size: 1.8rem; }
+        .cabecera .sub { color: var(--cyan); margin: 0; font-size: 0.92rem; }
+        .marcador { display: flex; align-items: center; justify-content: center; gap: 8px 22px; margin: 8px 0; font-size: 0.95rem; color: var(--muted); }
+        .marcador b { color: var(--yellow); font-size: 1.1rem; }
+        .vidas { display: inline-flex; align-items: center; gap: 5px; }
+        .vidas i { width: 13px; height: 13px; border-radius: 3px; background: var(--c); transition: background 0.3s, transform 0.3s; }
+        .vidas i.gastado { background: rgba(255,255,255,0.13); transform: scale(0.75); }
+        .vidas span { margin-left: 6px; }
+
+        /* El tablero mide lo que quepa: todo sale de --lado, el lado de una casilla */
+        .hueco-tablero { container-type: size; display: grid; place-items: center; height: min(560px, 100vw); }
+        .tablero {
+            --gap: clamp(5px, 1.2cqh, 10px); --lado: min((100cqw - 3 * var(--gap)) / 3.8, (100cqh - 3 * var(--gap)) / 3.46, 190px);
+            display: grid; gap: var(--gap);
+            grid-template-columns: calc(var(--lado) * 0.8) repeat(3, var(--lado)); grid-template-rows: calc(var(--lado) * 0.46) repeat(3, var(--lado));
+        }
+        .esquina { display: grid; place-items: center; font-size: calc(var(--lado) * 0.24); color: var(--c); }
+        .rotulo {
+            display: grid; place-items: center; text-align: center; padding: 2px 4px; border-radius: 8px; min-width: 0;
+            background: var(--surface); border: 2px solid var(--border); font-weight: 700; line-height: 1.15;
+            font-size: clamp(0.66rem, calc(var(--lado) * 0.115), 1rem); overflow-wrap: break-word; text-wrap: balance;
+        }
+        .rotulo.tipo { background: var(--tc); border-color: transparent; color: #fff; text-transform: uppercase; text-shadow: 0 1px 1px rgba(0,0,0,0.6); }
+        .casilla {
+            position: relative; overflow: hidden; padding: 0; border-radius: 10px; cursor: pointer; color: var(--text); font-family: inherit;
+            background: var(--surface); border: 2px solid var(--border); transition: border-color 0.15s, background 0.15s;
+        }
+        .casilla:hover { border-color: var(--c); }
+        .casilla:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+        .casilla .mas { font-size: calc(var(--lado) * 0.3); color: #4a5465; line-height: 1; }
+        .casilla:hover .mas { color: var(--c); }
+        .casilla img { position: absolute; left: 8%; top: 4%; width: 84%; height: 76%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35)); }
+        .casilla .n { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 4px; background: rgba(13,15,20,0.82); font-weight: 700; font-size: clamp(0.62rem, calc(var(--lado) * 0.1), 0.88rem); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .casilla .pts { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 4px; background: var(--yellow); color: #2b2000; font-weight: 800; font-size: clamp(0.62rem, calc(var(--lado) * 0.1), 0.85rem); }
+        .casilla.puesta { border-color: #4fb477; background: #24473a; }
+        .casilla.puesta:not(.fin) { cursor: default; }
+        .casilla.nueva img { animation: caer 0.45s cubic-bezier(.2,1.6,.4,1) both; }
+        .casilla.vacia { border-style: dashed; }
+        .casilla.vacia img { opacity: 0.4; filter: grayscale(0.8); }
+        .casilla.vacia .n { color: var(--muted); }
+        @keyframes caer { from { transform: translateY(-40%) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+        .acciones { display: flex; justify-content: center; gap: 10px; margin: 10px 0 0; flex-wrap: wrap; }
+        .muted { color: var(--muted); }
+        .final { text-align: center; padding: 20px; max-width: 560px; margin: 16px auto 0; }
+        .final .nota { font-family: var(--font-cifras); font-size: 3rem; font-weight: 700; line-height: 1; color: var(--yellow); }
+        .final h2 { font-family: var(--font-display); font-size: 1.4rem; margin: 6px 0; }
+        .final .dibujo { line-height: 1.25; margin: 8px 0; font-size: 1.15rem; }
+        .otros-retos { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+
+        /* Ventana para responder: arriba del todo, así el teclado del móvil no la tapa */
+        #casillaModal { align-items: flex-start; padding-top: clamp(8px, 9dvh, 90px); }
+        #casillaModal .modal-card { max-width: 460px; padding: 18px; max-height: calc(var(--alto-visible, 91dvh) - 16px); display: flex; flex-direction: column; }
+        .pide { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 48px 14px 0; font-weight: 700; }
+        .pide .rotulo { font-size: 0.9rem; padding: 7px 12px; }
+        .buscador { display: flex; gap: 8px; }
+        .buscador .input { flex: 1; min-width: 0; }
+        .avisos { margin: 10px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--accent-2); }
+        .fallidos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .fallidos span { padding: 3px 10px; border-radius: 6px; background: rgba(230,57,70,0.18); color: #ff9aa5; font-size: 0.82rem; text-decoration: line-through; }
+        .avisos:empty, .fallidos:empty { display: none; }
+        .sugerencias { list-style: none; margin: 10px 0 0; padding: 0; min-height: 0; overflow-y: auto; }
+        .sugerencias li { display: flex; align-items: center; gap: 10px; padding: 3px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .sugerencias li img { width: 40px; height: 40px; image-rendering: pixelated; }
+        .sugerencias li.activa, .sugerencias li:hover { background: rgba(255,255,255,0.1); }
+        .sugerencias li.usado { opacity: 0.4; }
+        .solucion { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; text-align: center; }
+        .solucion div { background: #12151b; border-radius: 8px; padding: 10px; }
+        .solucion img { width: 96px; height: 96px; object-fit: contain; display: block; margin: 4px auto; }
+
+        /* En partida todo cabe en la ventana */
+        body.jugando main { display: flex; flex-direction: column; }
+        body.jugando .hueco-tablero { flex: 1 1 0; min-height: 0; height: auto; }
+        body.jugando .acciones { margin-top: 8px; }
+        @media (max-width: 600px), (max-height: 700px) { body.jugando .cabecera .sub { display: none; } }
+        @media (max-width: 600px) { .cabecera .titulo-juego { font-size: 1.45rem; } .marcador { margin: 6px 0; } }
+        /* Acabada y con sitio a los lados: el resultado va junto al tablero, también sin bajar */
+        body.jugando.acabada main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; grid-template-rows: auto auto minmax(0, 1fr); column-gap: 24px; }
+        body.jugando.acabada .cabecera, body.jugando.acabada .marcador, body.jugando.acabada .hueco-tablero { grid-column: 1; }
+        body.jugando.acabada .final { grid-column: 2; grid-row: 1 / -1; margin: 0; align-self: center; width: 100%; max-height: 100%; overflow-y: auto; }
+    </style>
+</head>
+<body class="jugando">
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./assets/logo.svg" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub" id="reto-num">Cuadrícula</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
+            <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-cuadricula"></i></span> Cuadrícula</h1>
+            <p class="sub">Un Pokémon en cada casilla que cumpla lo de su fila y lo de su columna.</p>
+        </section>
+        <div class="marcador" id="marcador" aria-live="polite"></div>
+        <div class="hueco-tablero" id="hueco"><div class="tablero" id="tablero"></div></div>
+        <div class="acciones" id="acciones">
+            <button class="btn ghost" onclick="rendirse()"><i class="ic ic-bandera"></i> Terminar aquí</button>
+        </div>
+        <section class="panel final hidden" id="final"></section>
+    </main>
+
+    <div class="modal" id="casillaModal" role="dialog" aria-modal="true" aria-label="Elige un Pokémon">
+        <div class="modal-card">
+            <button class="btn icon ghost modal-close" onclick="closeModal('casillaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
+            <div class="pide" id="pide"></div>
+            <form class="buscador" id="buscador" onsubmit="event.preventDefault(); enviarSeleccion()">
+                <input class="input" id="buscar" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="Escribe un Pokémon" aria-label="Escribe un Pokémon">
+                <button class="btn primary" type="submit">Probar</button>
+            </form>
+            <p class="avisos" id="avisos" aria-live="assertive"></p>
+            <div class="fallidos" id="fallidos" data-notr></div>
+            <ul class="sugerencias" id="sugerencias" role="listbox" data-notr></ul>
+            <div id="solucion"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
+        <div class="modal-card wide">
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
+            <h2 id="ayuda-titulo">Cómo se juega</h2>
+            <ul class="steps">
+                <li><span class="ico"><i class="ic ic-cuadricula"></i></span><span>Toca una casilla y escribe un Pokémon que cumpla <b>las dos condiciones</b>: la de su fila y la de su columna.</span></li>
+                <li><span class="ico"><i class="ic ic-diana"></i></span><span>Tienes <b>9 intentos</b> para las 9 casillas: cada fallo es una casilla que se queda vacía.</span></li>
+                <li><span class="ico"><i class="ic ic-gema"></i></span><span>Cuanto <b>más raro</b> sea tu Pokémon, más puntos: de 1 a 100 por casilla. No se puede repetir ninguno.</span></li>
+                <li><span class="ico"><i class="ic ic-calendario"></i></span><span>Cada día hay una cuadrícula nueva, la misma para todo el mundo.</span></li>
+            </ul>
+            <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A jugar!</button>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        let reto = null;        // /cuadricula/hoy
+        let partida = null;     // { fecha, intentos, puestas: {casilla: {id, name, puntos}}, fallos: {casilla: [nombres]}, fin, soluciones }
+        let actual = null;      // casilla abierta en la ventana
+        let opciones = [], sugActiva = 0, enviando = false;
+        const guardar = () => localStorage.setItem('cuadricula_partida', JSON.stringify(partida));
+        const puestas = () => Object.values(partida.puestas);
+        const puntos = () => puestas().reduce((a, p) => a + p.puntos, 0);
+        const rotulo = c => `<span class="rotulo ${c.tipo ? 'tipo' : ''}" ${c.tipo ? `style="--tc:${TIPO_COLORES[c.texto]}"` : ''}><span>${escapeHTML(c.texto)}</span></span>`;
+
+        async function iniciar() {
+            pintarAuth($('auth-section'));
+            try {
+                [reto, listaPokedex] = await Promise.all([api('/cuadricula/hoy'), api('/pokebomb/pokedex')]);
+            } catch (e) {
+                document.body.classList.remove('jugando');
+                $('marcador').textContent = 'No se pudo cargar el reto.'; $('hueco').classList.add('hidden'); $('acciones').classList.add('hidden');
+                return;
+            }
+            $('reto-num').textContent = `Cuadrícula #${reto.numero}`;
+            partida = JSON.parse(localStorage.getItem('cuadricula_partida') || 'null');
+            if (!partida || partida.fecha !== reto.fecha) { partida = { fecha: reto.fecha, intentos: reto.intentos, puestas: {}, fallos: {}, fin: false }; guardar(); }
+            montarTablero();
+            pintarMarcador();
+            if (partida.fin) { anotarEstadistica(); mostrarFinal(false); }
+            else if (!localStorage.getItem('cuadricula_visto')) { localStorage.setItem('cuadricula_visto', '1'); openModal('ayudaModal'); }
+        }
+
+        // ---------- Tablero ----------
+        function montarTablero() {
+            $('tablero').innerHTML = `<span class="esquina"><i class="ic ic-cuadricula"></i></span>${reto.columnas.map(rotulo).join('')}`
+                + reto.filas.map((f, i) => rotulo(f) + [0, 1, 2].map(j => `<button class="casilla" id="c${i * 3 + j}" onclick="abrir(${i * 3 + j})"></button>`).join('')).join('');
+            for (let i = 0; i < 9; i++) pintarCasilla(i);
+        }
+        const dibujo = p => `<img src="${artURL(p.id)}" alt=""><span class="n">${escapeHTML(p.name)}</span>`;
+        function pintarCasilla(i, nueva = false) {
+            const el = $(`c${i}`), p = partida.puestas[i], sol = partida.soluciones?.[i];
+            el.className = `casilla ${p ? 'puesta' : ''} ${nueva ? 'nueva' : ''} ${!p && sol ? 'vacia' : ''} ${sol ? 'fin' : ''}`;
+            el.innerHTML = p ? `${dibujo(p)}<span class="pts">+${p.puntos}</span>` : sol ? dibujo(sol.tipico) : '<span class="mas">+</span>';
+            const donde = `${tr(reto.filas[Math.floor(i / 3)].texto)} + ${tr(reto.columnas[i % 3].texto)}`;
+            el.setAttribute('aria-label', p ? `${donde}: ${p.name}` : donde);
+        }
+        function pintarMarcador() {
+            const n = partida.intentos;
+            $('marcador').innerHTML = `
+                <span class="vidas">${Array.from({ length: reto.intentos }, (_, i) => `<i class="${i < n ? '' : 'gastado'}"></i>`).join('')}<span>${n === 1 ? '1 intento' : `${n} intentos`}</span></span>
+                <span><b>${puntos()}</b> <span>puntos</span></span>`;
+        }
+
+        // ---------- Responder una casilla ----------
+        function abrir(i) {
+            const sol = partida.soluciones?.[i];
+            if (partida.fin ? !sol : partida.puestas[i]) return;
+            actual = i;
+            $('pide').innerHTML = `${rotulo(reto.filas[Math.floor(i / 3)])} + ${rotulo(reto.columnas[i % 3])}`;
+            $('buscador').classList.toggle('hidden', partida.fin);
+            $('avisos').textContent = ''; $('buscar').value = ''; opciones = []; pintarSugerencias();
+            $('fallidos').innerHTML = partida.fin ? '' : chipsFallidos(i);
+            $('solucion').innerHTML = partida.fin ? `
+                <p class="muted" style="margin:0">Valían ${sol.total} Pokémon.</p>
+                <div class="solucion">
+                    <div><span class="muted">El más típico</span><img src="${artURL(sol.tipico.id)}" alt=""><b data-notr>${escapeHTML(sol.tipico.name)}</b></div>
+                    <div><span class="muted">El más raro</span><img src="${artURL(sol.raro.id)}" alt=""><b data-notr>${escapeHTML(sol.raro.name)}</b></div>
+                </div>` : '';
+            openModal('casillaModal');
+            if (!partida.fin) $('buscar').focus();     // aquí mismo: en iOS el teclado solo sale si es al tocar
+        }
+        const chipsFallidos = i => (partida.fallos[i] || []).map(n => `<span>${escapeHTML(n)}</span>`).join('');
+
+        function filtrar() {
+            const q = normalizarTexto($('buscar').value);
+            if (!q) { opciones = []; return; }
+            const no = new Set(partida.fallos[actual] || []);
+            const empieza = [], contiene = [];
+            for (const p of listaPokedex) {
+                if (no.has(p.name)) continue;
+                const n = normalizarTexto(p.name);
+                if (n.startsWith(q)) empieza.push(p); else if (n.includes(q)) contiene.push(p);
+            }
+            const usados = new Set(puestas().map(p => p.id));
+            opciones = [...empieza, ...contiene].slice(0, 8).map(p => ({ ...p, usado: usados.has(p.id) }));
+        }
+        function pintarSugerencias() {
+            $('sugerencias').innerHTML = opciones.map((p, i) => `
+                <li role="option" class="${i === sugActiva ? 'activa' : ''} ${p.usado ? 'usado' : ''}" onmousedown="event.preventDefault()" onclick="probar(opciones[${i}].name)">
+                    <img src="${spriteURL(p.id)}" alt="">${escapeHTML(p.name)}</li>`).join('');
+            $('sugerencias').children[sugActiva]?.scrollIntoView({ block: 'nearest' });
+        }
+        $('buscar').addEventListener('input', () => { sugActiva = 0; $('avisos').textContent = ''; filtrar(); pintarSugerencias(); });
+        $('buscar').addEventListener('keydown', e => {
+            if (!opciones.length || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+            sugActiva = (sugActiva + (e.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length;
+            pintarSugerencias(); e.preventDefault();
+        });
+        function enviarSeleccion() {
+            const t = opciones.length ? opciones[sugActiva].name : $('buscar').value.trim();
+            if (t) probar(t);
+        }
+
+        async function probar(texto) {
+            if (enviando || partida.fin) return;
+            const casilla = actual;
+            enviando = true;
+            let r;
+            try {
+                r = await api('/cuadricula/probar', { method: 'POST', body: JSON.stringify({ fecha: partida.fecha, casilla, texto, usados: puestas().map(p => p.id) }) });
+            } catch (e) {
+                if (e.status === 409) { toast('El reto ha cambiado, recargando…'); setTimeout(() => location.reload(), 1200); }
+                else toast(e.message, 'error');
+                return;
+            } finally { enviando = false; }
+            if (partida.fin) return;      // te has rendido mientras llegaba la respuesta
+            if (!r.gasta) { $('avisos').textContent = r.motivo; $('buscar').select(); return; }
+            const { id, name } = r.pokemon;
+            // Escrito a mano puede ser uno que ya fallaste en esta casilla: no se cobra dos veces.
+            if (!r.ok && partida.fallos[casilla]?.includes(name)) { $('avisos').textContent = 'Ese ya lo has probado aquí'; $('buscar').select(); return; }
+            partida.intentos--;
+            if (r.ok) partida.puestas[casilla] = { id, name, puntos: r.puntos };
+            else (partida.fallos[casilla] ??= []).push(name);
+            partida.fin = !partida.intentos || puestas().length === 9;
+            guardar(); pintarMarcador();
+            if (r.ok) {
+                closeModal('casillaModal');
+                pintarCasilla(casilla, true);
+                toast(`¡${name} vale! +${r.puntos}`);
+            } else {
+                $('avisos').innerHTML = `<span>${escapeHTML(name)} no cumple:</span> ${r.fallan.map(f => `<span>${escapeHTML(f)}</span>`).join(' · ')}`;
+                $('fallidos').innerHTML = chipsFallidos(casilla);
+                $('buscar').value = ''; opciones = []; pintarSugerencias(); $('buscar').focus();
+            }
+            if (partida.fin) setTimeout(terminar, 1500);
+        }
+
+        // ---------- Final ----------
+        function rendirse() {
+            if (partida.fin || !confirm(tr('¿Seguro? Se acaba el reto de hoy y verás las soluciones.'))) return;
+            partida.fin = true; guardar();
+            terminar();
+        }
+        function terminar() {
+            closeModal('casillaModal');
+            anotarEstadistica();
+            mostrarFinal(true);
+        }
+        function anotarEstadistica() {
+            const s = JSON.parse(localStorage.getItem('cuadricula_stats') || '{"jugadas":0,"completas":0,"mejor":0,"ultima":null}');
+            if (s.ultima === partida.fecha) return;
+            s.jugadas++; s.mejor = Math.max(s.mejor, puntos()); if (puestas().length === 9) s.completas++;
+            s.ultima = partida.fecha;
+            localStorage.setItem('cuadricula_stats', JSON.stringify(s));
+        }
+        const dibujoCuadros = () => [0, 3, 6].map(f => [0, 1, 2].map(c => partida.puestas[f + c] ? '🟩' : '🟥').join('')).join('\n');
+        function textoCompartir() {
+            const n = puestas().length;
+            const cabecera = n === 9 ? '¡He completado la Cuadrícula de PokeArcade!' : `He rellenado ${n} de 9 casillas en PokeArcade`;
+            return `${cabecera}\nCuadrícula #${reto.numero} · ${puntos()} puntos\n\n${dibujoCuadros()}\n\n¿Encuentras Pokémon más raros? ${location.origin}/cuadricula.html`;
+        }
+        async function compartir() {
+            const t = tr(textoCompartir());
+            try {
+                if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: t });
+                else { await navigator.clipboard.writeText(t); toast('Resultado copiado'); }
+            } catch (e) { /* cancelado */ }
+        }
+
+        // Con sitio a los lados el resultado sale junto al tablero; si no, debajo y con el scroll normal.
+        const ancha = matchMedia('(min-width: 1000px) and (min-height: 560px)');
+        const colocar = () => { if (document.body.classList.contains('acabada')) document.body.classList.toggle('jugando', ancha.matches); };
+        ancha.addEventListener('change', colocar);
+
+        async function mostrarFinal(ahora) {
+            if (!partida.soluciones) {
+                try { partida.soluciones = await api(`/cuadricula/soluciones?fecha=${partida.fecha}`); guardar(); }
+                catch (e) { /* sin ellas también se ve el resultado */ }
+            }
+            document.body.classList.add('acabada');
+            colocar();
+            $('acciones').classList.add('hidden');
+            for (let i = 0; i < 9; i++) pintarCasilla(i);
+            const n = puestas().length, s = JSON.parse(localStorage.getItem('cuadricula_stats') || '{}');
+            const frase = n === 9 ? '¡Cuadrícula completa!' : n >= 6 ? 'Muy buena cuadrícula' : n >= 3 ? 'Mañana la completas' : 'Hoy no era tu día';
+            $('final').innerHTML = `
+                <div class="muted">Cuadrícula #${reto.numero}</div>
+                <div class="nota">${puntos()}</div>
+                <div class="muted">puntos</div>
+                <h2>${frase}</h2>
+                <div class="dibujo">${cuadros(dibujoCuadros())}</div>
+                <div class="muted" style="font-size:0.85rem"><span>Jugadas:</span> <b>${s.jugadas || 1}</b> <span>· Completas:</span> <b>${s.completas || 0}</b> <span>· Mejor:</span> <b>${s.mejor || puntos()}</b></div>
+                ${partida.soluciones ? '<p class="muted" style="margin:10px 0 0; font-size:0.88rem">Toca una casilla para ver qué valía.</p>' : ''}
+                <div class="acciones"><button class="btn primary" onclick="compartir()"><i class="ic ic-compartir"></i> Compartir</button> <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a></div>
+                <p class="muted" style="margin:14px 0 0">¿Otro reto de hoy?</p>
+                <div class="otros-retos">
+                    <a class="btn" href="./tower.html"><i class="ic ic-piramide"></i> La Pirámide</a>
+                    <a class="btn" href="./rastreo.html"><i class="ic ic-huella"></i> Rastreo</a>
+                    <a class="btn" href="./impostor.html"><i class="ic ic-mascara"></i> Impostor</a>
+                    <a class="btn" href="./pixel.html"><i class="ic ic-pixeles"></i> Pixelado</a>
+                </div>
+                <p class="muted" style="margin:14px 0 0">Nuevo reto en <b id="cuenta">--:--:--</b></p>`;
+            $('final').classList.remove('hidden');
+            if (ahora && n === 9) lanzarConfeti();
+            if (ahora && !ancha.matches) setTimeout(() => $('final').scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
+            cuentaAtras();
+        }
+        function cuentaAtras() {
+            const resto = Math.max(0, reto.siguiente_en * 1000 - Date.now());
+            const h = String(Math.floor(resto / 36e5)).padStart(2, '0'), m = String(Math.floor(resto / 6e4) % 60).padStart(2, '0'), s = String(Math.floor(resto / 1e3) % 60).padStart(2, '0');
+            $('cuenta').textContent = `${h}:${m}:${s}`;
+            if (resto <= 0) { location.reload(); return; }
+            setTimeout(cuentaAtras, 1000);
+        }
+
+        // Con el teclado del móvil abierto, la ventana de la casilla usa solo el alto que se ve.
+        window.visualViewport?.addEventListener('resize', () => {
+            const vv = window.visualViewport;
+            if (vv.scale > 1.01) return;
+            if (innerHeight - vv.height > 120) document.body.style.setProperty('--alto-visible', `${vv.height * 0.91}px`);
+            else document.body.style.removeProperty('--alto-visible');
+        });
+
+        iniciar();
+    </script>
+</body>
+</html>

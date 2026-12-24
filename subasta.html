@@ -5,188 +5,362 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subasta · PokeArcade</title>
     <meta name="description" content="Dos entrenadores, 20 monedas de oro cada uno. Puja por los Pokémon, colócalos en una estadística y gana el combate final.">
-    <meta name="theme-color" content="#0d0b2b">
-    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Subasta · PokeArcade">
+    <meta property="og:description" content="Dos entrenadores, 20 monedas de oro cada uno. Puja por los Pokémon, colócalos en una estadística y gana el combate final.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=15">
-    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/sala.css?v=18">
+    <script src="./assets/sala.js?v=18"></script>
+    <script src="./assets/combate.js?v=18"></script>
+    <script src="./assets/teatro.js?v=18"></script>
     <style>
-        main { max-width: 1100px; margin: 0 auto; padding: 22px clamp(10px, 3vw, 28px) 60px; }
-        .cabecera { text-align: center; margin-bottom: 14px; }
-        .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
-        .centro { max-width: 520px; margin: 0 auto; padding: 22px; text-align: center; }
-        .centro .fila { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
-        .centro .input { text-align: center; }
-        .reglas { text-align: left; color: #d4d6f0; line-height: 1.55; font-size: 0.93rem; padding-left: 18px; }
-        .reglas b { color: var(--yellow); }
+        /* Las monedas de oro son el emoji del sistema; Noto solo se descarga si al dispositivo le falta */
+        .ic-moneda { width: auto; height: auto; background: none; -webkit-mask: none; mask: none; vertical-align: baseline; font-style: normal; }
+        .ic-moneda::before { content: '🪙'; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size-adjust: none; font-weight: 400; }
 
-        /* Lobby */
-        .codigo { font-family: var(--font-display); font-size: 2.6rem; letter-spacing: 8px; color: var(--yellow); }
-        .asientos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
-        .asiento { border-radius: 16px; padding: 12px; background: rgba(255,255,255,0.05); border: 2px dashed rgba(255,255,255,0.15); min-height: 130px; display: grid; place-items: center; }
-        .asiento.lleno { border-style: solid; border-color: rgba(255,203,5,0.4); }
-        .asiento .retrato { width: 64px; height: 64px; border-radius: 14px; }
-
-        /* Partida */
-        .mesa { display: grid; grid-template-columns: 1fr minmax(280px, 380px) 1fr; gap: 16px; align-items: start; }
-        @media (max-width: 900px) { .mesa { grid-template-columns: 1fr 1fr; } .mesa .subasta { grid-column: 1 / -1; order: -1; } }
-        .equipo { padding: 14px; }
-        .equipo.activo { box-shadow: 0 0 0 2px var(--yellow), 0 10px 30px rgba(0,0,0,0.4); }
-        .equipo .quien { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-        .equipo .quien .retrato { width: 46px; height: 46px; border-radius: 12px; }
-        .equipo .quien .n { font-weight: 700; }
-        .dinero { margin-left: auto; font-family: var(--font-display); font-size: 1.5rem; color: var(--yellow); white-space: nowrap; }
+        /* ---------- Partida: la sala de subastas ---------- */
+        body.jugando { background: radial-gradient(1200px 760px at 50% 12%, #6b2145 0%, #3a1230 48%, #1a0a18 100%) fixed; }
+        body.jugando::before { display: none; }
+        .mesa { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) minmax(230px, 300px); gap: 14px; }
+        .equipo { --c: #5aa9e6; background: linear-gradient(color-mix(in srgb, var(--c) 34%, #1d1424), #1a1220 46%); border-color: color-mix(in srgb, var(--c) 55%, #1d1424); }
+        #equipo-rival { --c: #ef6a5b; }
+        .equipo.activo { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow), 0 0 26px rgba(245, 197, 66, 0.35); }
+        .equipo .quien { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .equipo .quien .retrato { width: 56px; height: 56px; border-radius: 8px; border: 3px solid var(--c); }
+        .equipo .quien > div:not(.dinero) { min-width: 0; }
+        .equipo .quien .n { font-weight: 700; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+        .dinero { margin-left: auto; font-family: var(--font-cifras); font-size: 1.9rem; color: var(--yellow); white-space: nowrap; }
         .huecos { display: grid; gap: 6px; }
-        .hueco {
-            display: grid; grid-template-columns: 78px 40px 1fr auto; align-items: center; gap: 6px;
-            padding: 4px 8px; border-radius: 10px; background: rgba(0,0,0,0.22); border: 2px solid transparent;
-            min-height: 46px; font-size: 0.85rem; color: var(--text); font-family: inherit; text-align: left; width: 100%;
+        .hueco {   /* cada estadística, de su color (los mismos que en el combate) */
+            --s: #5aa9e6; position: relative; display: grid; align-items: center; min-height: 46px; width: 100%; overflow: hidden;
+            padding: 4px 8px 4px 12px; border: 2px solid color-mix(in srgb, var(--s) 45%, transparent); border-left-width: 6px; border-radius: 8px;
+            background: color-mix(in srgb, var(--s) 20%, #14101a); color: var(--text); font-family: inherit; font-size: 0.85rem; text-align: left;
         }
-        .hueco .s { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.5px; text-transform: uppercase; color: var(--cyan); }
+        .hueco .s { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-size: 0.78rem; text-transform: uppercase; color: color-mix(in srgb, var(--s) 75%, #fff); }
         .hueco img { width: 40px; height: 40px; image-rendering: pixelated; }
         .hueco .pk { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .hueco .v { font-family: var(--font-display); color: var(--muted); }
-        .hueco.vacio .pk { color: var(--muted); font-style: italic; font-weight: 400; }
-        button.hueco.elegible { cursor: pointer; border-color: var(--yellow); background: rgba(255,203,5,0.12); animation: latido 1.1s ease-in-out infinite; }
-        button.hueco.elegible:hover { background: rgba(255,203,5,0.25); }
-        @keyframes latido { 50% { box-shadow: 0 0 0 4px rgba(255,203,5,0.15); } }
+        .hueco .v { font-family: var(--font-cifras); color: #cfc3d3; white-space: nowrap; }
+        .hueco.vacio { border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--s) 9%, #14101a); }
+        .hueco.vacio .pk { color: #a898ad; font-weight: 400; }
+        .hueco.nuevo { animation: colocado 0.5s cubic-bezier(.2,1.5,.4,1); }
+        @keyframes colocado { from { transform: scale(1.12); filter: brightness(2); } }
+        button.hueco.elegible { cursor: pointer; border: 2px solid var(--s); border-left-width: 6px; background: color-mix(in srgb, var(--s) 30%, #14101a); animation: latido 1.1s ease-in-out infinite; }
+        button.hueco.elegible .pk { color: #fff; font-weight: 700; }
+        button.hueco.elegible:hover, button.hueco.elegible:focus-visible { background: color-mix(in srgb, var(--s) 55%, #14101a); outline: none; }
+        @keyframes latido { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--s) 35%, transparent); } }
 
-        .subasta { padding: 16px; text-align: center; position: relative; }
-        .lote { font-size: 0.8rem; color: var(--muted); }
-        .pokemon-actual { width: min(230px, 60vw); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,0.45)); animation: aparecer 0.45s cubic-bezier(.2,1.4,.4,1); }
-        @keyframes aparecer { from { transform: scale(0.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
-        .nombre-actual { font-family: var(--font-display); font-size: 1.8rem; margin: 0; }
-        .puja-actual { margin: 8px 0 4px; font-size: 1rem; }
-        .puja-actual b { font-family: var(--font-display); font-size: 2.2rem; color: var(--yellow); }
-        .reloj { font-family: var(--font-display); font-size: 1.5rem; margin-top: 6px; transition: color 0.2s; }
-        .reloj.urgente { color: #ff4d6d; animation: latido-reloj 0.5s ease-in-out infinite alternate; }
-        @keyframes latido-reloj { to { transform: scale(1.15); } }
-        .barra { height: 8px; border-radius: 8px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 10px 0; }
-        .barra span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #e63946, #ffcb05); transform-origin: left; }
-        .botones-puja { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-        .botones-puja .btn { min-width: 64px; }
-        .aviso { font-size: 0.82rem; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+        .subasta { padding: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; background: #1d1424; border: 3px solid #a8702a; box-shadow: 0 0 0 2px #f5c542 inset, 0 5px 0 var(--sombra); }
+        /* El escenario: el dibujo es de assets/teatro.js y encima van los rótulos. --celda, --cx, --suelo y --aparte los pone medir() */
+        .teatro { position: relative; flex: 1 1 0; min-height: 150px; overflow: hidden; background: #3a1230; --celda: 3px; --cx: 100; --suelo: 100; --aparte: 60; }
+        .teatro canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+        .teatro .actor { position: absolute; width: calc(96 * var(--celda)); height: calc(96 * var(--celda)); object-fit: contain; image-rendering: pixelated; top: calc((var(--suelo) - 95 + var(--hueco, 8)) * var(--celda)); animation: respira 1.2s steps(2, jump-none) infinite alternate; }
+        .teatro .vendido-ahora { left: calc((var(--cx) - 48) * var(--celda)); }
+        .teatro .subastador { left: calc((var(--cx) - var(--aparte) - 48) * var(--celda)); scale: -1 1; }
+        .teatro .monton { position: absolute; left: calc((var(--cx) + var(--aparte)) * var(--celda)); top: calc((var(--suelo) + 5) * var(--celda)); }
+        .monton .ic { position: absolute; font-size: calc(9 * var(--celda)); line-height: 1; margin-left: -0.68em; left: calc(var(--mx) * var(--celda)); bottom: calc(var(--my) * var(--celda)); filter: drop-shadow(0 calc(0.6 * var(--celda)) 0 rgba(90, 40, 10, 0.55)); }
+        .placa { background: linear-gradient(#ffe79a, #f5c542 45%, #d99a2b); color: #3a1a10; border: 2px solid #7a4a1a; border-radius: 6px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
+        .lote { position: absolute; z-index: 1; top: 6px; left: 50%; translate: -50% 0; padding: 3px 12px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
+        .nombre-actual { position: absolute; z-index: 1; left: calc(var(--cx) * var(--celda)); top: calc((var(--suelo) + 8) * var(--celda)); translate: -50% 0; margin: 0; padding: 2px 16px; font-family: var(--font-cifras); font-size: 1.6rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+        .revelar-nombre { animation: revelar 0.5s cubic-bezier(.2,1.6,.4,1) 2.3s both; }
+        @keyframes revelar { from { opacity: 0; transform: scaleX(0.2); } }
+        .globo { position: absolute; z-index: 1; left: calc((var(--cx) - var(--aparte)) * var(--celda)); top: calc((var(--suelo) - 56) * var(--celda)); translate: -50% -100%; width: max-content; max-width: 218px; padding: 8px 12px; background: #fff8ea; color: #2a1226; border: 3px solid #2a1226; border-radius: 10px; font-weight: 700; font-size: 1rem; line-height: 1.25; text-wrap: balance; }
+        .globo::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 12px; height: 12px; background: inherit; border: solid #2a1226; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+        .globo.grita { background: #ffd84a; animation: grita 0.35s ease; }
+        @keyframes grita { 40% { transform: scale(1.14) rotate(-2deg); } }
+        .precio { --c: var(--yellow); position: absolute; z-index: 1; left: calc((var(--cx) + var(--aparte)) * var(--celda)); top: calc((var(--suelo) - 24) * var(--celda)); translate: -50% -100%; width: max-content; max-width: 210px; padding: 6px 14px 7px; background: rgba(24, 10, 24, 0.9); border: 3px solid var(--c); border-radius: 10px; line-height: 1.15; }
+        .precio b { display: block; font-family: var(--font-cifras); font-size: 2.6rem; font-weight: 600; line-height: 1; color: var(--yellow); }
+        .precio span { font-size: 0.88rem; font-weight: 600; }
+        .precio.sube b { animation: pop 0.4s ease; }
         .sello-venta {
-            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg);
-            font-family: var(--font-display); font-size: 1.6rem; padding: 6px 14px; border: 4px solid currentColor; border-radius: 10px;
-            background: rgba(13,11,43,0.85); color: #2ecc71; animation: sello 0.35s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; white-space: nowrap;
+            position: absolute; z-index: 2; top: 44%; left: calc(var(--cx) * var(--celda)); transform: translate(-50%, -50%) rotate(-10deg);
+            font-family: var(--font-cifras); font-size: 1.9rem; padding: 6px 16px; border: 5px solid currentColor; border-radius: 10px;
+            background: rgba(20, 8, 20, 0.88); color: #7ddc9a; animation: sello 0.35s cubic-bezier(.2,1.6,.4,1) 0.6s both, sello-fuera 0.3s ease-in 2.3s forwards; pointer-events: none; white-space: nowrap;
         }
-        .sello-venta.descartado { color: #a3a7c9; }
-        @keyframes sello { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); opacity: 0; } }
-        .log { margin-top: 12px; font-size: 0.8rem; color: var(--muted); text-align: left; max-height: 110px; overflow: auto; }
-        .log div { padding: 2px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+        .sello-venta.descartado { color: #c9bccd; }
+        @keyframes sello { from { transform: translate(-50%, -50%) rotate(-10deg) scale(2.4); opacity: 0; } }
+        @keyframes sello-fuera { to { opacity: 0; } }
 
-        /* Telón que revela al Pokémon */
-        .escenario { position: relative; width: min(230px, 60vw); aspect-ratio: 1; margin: 6px auto 0; border-radius: 18px; overflow: hidden;
-            background: radial-gradient(circle at 50% 35%, rgba(255,235,170,0.22), transparent 65%); }
-        .escenario .pokemon-actual { width: 100%; }
-        .telon { position: absolute; inset: 0; pointer-events: none; }
-        .telon .cortina {
-            position: absolute; top: 0; bottom: 0; width: 51%;
-            background: repeating-linear-gradient(90deg, #7a0d1c 0 10px, #b3192f 10px 22px, #8f1124 22px 30px);
-            box-shadow: inset 0 -30px 40px rgba(0,0,0,0.45);
-        }
-        .telon .cortina.izq { left: 0; animation: abrir-izq 2.4s cubic-bezier(.6,0,.3,1) 0.6s forwards; }
-        .telon .cortina.der { right: 0; animation: abrir-der 2.4s cubic-bezier(.6,0,.3,1) 0.6s forwards; }
-        .telon .cenefa { position: absolute; top: 0; left: 0; right: 0; height: 18px; background: linear-gradient(#ffd166, #b8860b); box-shadow: 0 4px 8px rgba(0,0,0,0.5); z-index: 1;
-            animation: subir-cenefa 0.6s ease-in 2.9s forwards; }
-        /* Al terminar, cortinas y cenefa salen del todo para no tapar al Pokémon */
-        @keyframes abrir-izq { to { transform: translateX(-110%) skewY(4deg); } }
-        @keyframes abrir-der { to { transform: translateX(110%) skewY(-4deg); } }
-        @keyframes subir-cenefa { to { transform: translateY(-160%); box-shadow: none; } }
-        .revelar-nombre { animation: revelar 0.6s ease 2.9s both; }
-        @keyframes revelar { from { opacity: 0; transform: scale(0.6); letter-spacing: 8px; } to { opacity: 1; transform: none; } }
-        .anuncio { font-weight: 700; color: var(--yellow); margin-top: 6px; }
+        /* Debajo: el tiempo, tus botones y lo último que ha pasado */
+        .mando { flex: none; padding: 10px 14px; display: grid; gap: 8px; background: linear-gradient(#4a1d36, #2a1226); border-top: 3px solid #a8702a; }
+        .tiempo { display: flex; align-items: center; gap: 10px; height: 1.5rem; }
+        .barra { flex: 1; height: 12px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+        .barra span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ee8a3c, #f5c542); transform-origin: left; }
+        .reloj { font-family: var(--font-cifras); font-size: 1.4rem; line-height: 1; min-width: 3ch; text-align: right; }
+        .tiempo.urgente .barra span { background: #ff4d6d; } .tiempo.urgente .reloj { color: #ff7a8f; animation: latido-reloj 0.5s ease-in-out infinite alternate; }
+        @keyframes latido-reloj { to { transform: scale(1.15); } }
+        .acciones { height: 84px; display: grid; align-content: center; gap: 8px; }   /* fijo: que el escenario no cambie de tamaño */
+        .acciones p { margin: 0; } .acciones .muted { color: #cdb9c8; }
+        .acciones .te-toca { color: var(--yellow); font-weight: 700; } .acciones .ganando { color: #7ddc9a; font-weight: 700; }
+        .botones-puja { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        .botones-puja .btn { min-width: 72px; font-size: 1.05rem; }
+        .botones-puja .puja { background: linear-gradient(#3fae72, #27834f); color: #fff; border-color: #f5c542; font-weight: 700; }
+        .botones-puja .puja:hover { filter: brightness(1.08); }
+        .log { font-size: 0.8rem; line-height: 1.4; color: #c9b3c3; text-align: center; height: 2.8em; overflow: hidden; }
+        .log div:first-child { color: #f3e6ee; }
+        @media (prefers-reduced-motion: reduce) { .teatro .actor, .revelar-nombre, .precio.sube b, .globo.grita { animation: none; } }
 
-        /* Combate final */
-        .combate { max-width: 760px; margin: 0 auto; padding: 18px; }
-        .duelo { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; margin: 6px 0; background: rgba(0,0,0,0.2); opacity: 0; transform: translateY(10px); transition: all 0.35s ease; }
-        .duelo.visible { opacity: 1; transform: none; }
-        .duelo .lado { display: flex; align-items: center; gap: 8px; }
-        .duelo .lado.der { flex-direction: row-reverse; text-align: right; }
-        .duelo .lado img { width: 56px; height: 56px; image-rendering: pixelated; }
-        .duelo .lado .num { font-family: var(--font-display); font-size: 1.7rem; margin: 0 6px; }
-        .duelo .lado.gana .num { color: #2ecc71; } .duelo .lado.pierde { opacity: 0.55; }
-        .duelo .lado .num { min-width: 2.2ch; display: inline-block; }
-        .duelo .lado .bst { font-size: 0.78rem; color: #ffd166; font-weight: 800; }
-        .duelo.empate { animation: temblor 0.5s ease; background: rgba(255, 209, 102, 0.12); box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.5); }
-        .duelo .st .flash { display: block; font-family: var(--font-display); font-size: 1.1rem; color: #ffd166; animation: flash 0.35s ease-in-out 4 alternate; }
-        .duelo .st .rayo { display: block; font-size: 1.6rem; animation: rayo 0.5s cubic-bezier(.2,1.8,.4,1) both; }
-        @keyframes flash { from { opacity: 0.2; transform: scale(0.9); } to { opacity: 1; transform: scale(1.25); } }
-        @keyframes rayo { from { transform: scale(3) rotate(-30deg); opacity: 0; } }
-        @keyframes temblor { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
-        .duelo .lado.gana img { animation: salto 0.5s ease; }
-        @keyframes salto { 40% { transform: translateY(-10px) scale(1.15); } }
+        /* ---------- Combate final (lo dibuja assets/combate.js) ---------- */
+        .combate { max-width: 1060px; margin: 0 auto; padding: 10px 14px 14px; }
+        .bandos { grid-area: bandos; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
+        .bando { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; font-size: 1.1rem; }
+        .bando.der { flex-direction: row-reverse; text-align: right; }
+        .bando .marco-retrato { width: 52px; height: 52px; flex: none; border-width: 2px; border-radius: 8px; }
+        .bando .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bando.punto .marco-retrato { animation: punto 0.5s ease 2; }
+        @keyframes punto { 50% { border-color: var(--yellow); transform: translateY(-5px); } }
+        .tanteo { text-align: center; line-height: 1; }
+        .tanteo small { display: block; font-family: var(--font-display); font-size: 0.9rem; color: var(--muted); }
+        .marcador { font-family: var(--font-cifras); font-size: 2.6rem; }
         .marcador.pop { animation: pop 0.4s ease; }
         @keyframes pop { 50% { transform: scale(1.3); color: var(--yellow); } }
-        .desempate-final { text-align: center; margin: 14px auto 0; padding: 16px; border-radius: 16px; background: rgba(255, 209, 102, 0.08); border: 2px solid rgba(255, 209, 102, 0.4); }
-        .desempate-final .titular { font-family: var(--font-display); font-size: 2rem; color: #ffd166; animation: flash 0.4s ease-in-out 6 alternate; }
-        .barras-bst { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
-        .barras-bst .fila-bst { display: grid; grid-template-columns: 110px 1fr 60px; align-items: center; gap: 8px; font-weight: 700; }
-        .barras-bst .pista { height: 18px; border-radius: 9px; background: rgba(255,255,255,0.08); overflow: hidden; }
-        .barras-bst .relleno { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #ffd166, #e63946); transition: width 2.4s cubic-bezier(.3,0,.2,1); }
-        .barras-bst .relleno.gana { background: linear-gradient(90deg, #2ecc71, #a8ff78); }
-        .saltar { display: block; margin: 10px auto 0; }
-        .duelo .st { text-align: center; font-weight: 800; color: var(--cyan); font-size: 0.8rem; text-transform: uppercase; }
-        .marcador { text-align: center; font-family: var(--font-display); font-size: 2.4rem; margin: 6px 0; }
-        .veredicto { text-align: center; margin-top: 12px; }
-        .veredicto h2 { font-family: var(--font-display); font-size: 1.8rem; margin: 0; }
-        .cabeza-combate { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 8px; font-weight: 700; }
-        .cabeza-combate .der { text-align: right; }
-            .cambiar-juego { flex-basis: 100%; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 0.9rem; }
+
+        .ring { grid-area: ring; position: relative; height: 400px; overflow: hidden; border: 2px solid var(--border); border-radius: 8px; background: #12151b; }
+        .escena { position: absolute; inset: 0; }
+        .escena canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+        .escena .efectos { z-index: 3; }
+        .luchador { position: absolute; z-index: 1; width: calc(96 * var(--celda)); height: calc(96 * var(--celda)); left: calc((var(--x) - 48) * var(--celda)); top: calc((var(--suelo) - 93) * var(--celda)); }
+        .luchador.izq { --x: var(--xa); } .luchador.der { --x: var(--xb); }
+        .luchador .cuerpo { width: 100%; height: 100%; transform-origin: 50% 100%; }
+        .luchador.izq .cuerpo { transform: scaleX(-1); }   /* las imágenes miran a la izquierda */
+        .luchador img { position: relative; top: calc(var(--hueco, 0) * var(--celda)); width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; animation: respira 1.2s steps(2, jump-none) infinite alternate; }
+        @keyframes respira { to { transform: translateY(calc(1.5 * var(--celda))); } }
+        .luchador .debilitado { overflow: hidden; }
+        .luchador.fuera .cuerpo { visibility: hidden; transition: visibility 0s 0.38s; }
+        .luchador.vacio .cuerpo { display: grid; place-items: end center; font-size: calc(44 * var(--celda)); color: rgba(255,255,255,0.16); }
+        .luchador.equipo { top: calc((var(--suelo) - 93 + var(--fondo)) * var(--celda)); animation: brinca 0.7s var(--turno) infinite; }
+        .luchador.equipo .cuerpo { transform: scale(var(--talla)); }
+        @keyframes brinca { 0%, 45%, 100% { transform: none; animation-timing-function: ease-out; } 22% { transform: translateY(calc(-9 * var(--celda))); animation-timing-function: ease-in; } }
+
+        /* El Pokémon de cada uno y su stat, como la caja de PS de los juegos */
+        .ficha { position: absolute; z-index: 4; top: 10px; width: min(36%, 300px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 6px 10px 9px; background: rgba(15, 18, 24, 0.88); border: 2px solid var(--border); border-radius: 6px; box-shadow: 0 3px 0 var(--sombra); transition: transform 0.3s cubic-bezier(.2,1.3,.4,1), opacity 0.3s, border-color 0.2s; }
+        .ficha.izq { left: 10px; } .ficha.der { right: 10px; }
+        .ficha.fuera.izq { transform: translateX(-115%); } .ficha.fuera.der { transform: translateX(115%); }
+        .ficha .n { font-weight: 700; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ficha .num { font-family: var(--font-cifras); font-size: 2.1rem; line-height: 1; min-width: 2.4ch; text-align: right; }
+        .ficha .barra-stat { grid-column: 1 / -1; height: 14px; border: 2px solid #0b0d11; border-radius: 4px; background: #2a303b; overflow: hidden; }
+        .ficha .relleno { height: 100%; width: 0; background: repeating-linear-gradient(90deg, transparent 0 7px, rgba(0,0,0,0.28) 7px 9px), linear-gradient(rgba(255,255,255,0.35) 0 35%, transparent 35%), var(--c); }
+        .ficha.gana { border-color: var(--c); } .ficha.gana .num { color: var(--c); animation: pop 0.4s ease; }
+        .ficha.pierde { opacity: 0.6; }
+
+        .pancarta { position: absolute; z-index: 5; left: 0; right: 0; top: 46%; padding: 8px 12px; text-align: center; font-family: var(--font-display); font-size: 2.4rem; line-height: 1.15; color: #fff; text-shadow: 0 3px 0 #0b0d11; background: color-mix(in srgb, var(--c) 45%, #0f1218); border: solid var(--c); border-width: 4px 0; animation: cinta var(--ms) both; }
+        .pancarta .ic { color: color-mix(in srgb, var(--c) 45%, #fff); }
+        .pancarta small { display: block; font-family: var(--font-body); font-size: 1.1rem; text-shadow: none; }
+        @keyframes cinta { 0% { clip-path: inset(0 100% 0 0); transform: translateX(-40px); } 18% { clip-path: inset(0); transform: none; } 84% { clip-path: inset(0); transform: none; } 100% { clip-path: inset(0 0 0 100%); transform: translateX(40px); } }
+        .leyenda { position: absolute; z-index: 4; left: 10px; right: 10px; top: 86px; margin: 0; text-align: center; color: #fff; text-shadow: 0 2px 0 #0b0d11; }
+        .triunfo { position: absolute; z-index: 4; left: 0; right: 0; top: 8px; text-align: center; animation: aparecer 0.5s cubic-bezier(.2,1.4,.4,1) both; }
+        .triunfo h2 { font-family: var(--font-display); font-size: 2.2rem; line-height: 1.1; margin: 0; text-shadow: 0 3px 0 #0b0d11; }
+        .triunfo .ganador { width: 96px; height: 96px; margin: 0 auto 6px; }
+        .triunfo p { margin: 4px 0 0; text-shadow: 0 2px 0 #0b0d11; }
+
+        /* Las 6 stats: qué se ha enfrentado y quién se la lleva */
+        .cartas { grid-area: cartas; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+        .carta { padding: 5px 8px 6px; border: 2px solid transparent; border-radius: 8px; background: rgba(0, 0, 0, 0.24); transition: border-color 0.2s, background 0.2s; }
+        .carta .st { display: flex; align-items: center; justify-content: center; gap: 5px; margin-bottom: 2px; font-weight: 800; font-size: 0.82rem; text-transform: uppercase; color: var(--c); white-space: nowrap; }
+        .carta .st .ic { color: inherit; }
+        .carta .lado { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px; line-height: 1.1; color: var(--muted); }
+        .carta .lado img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+        .carta .lado .n { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .carta .lado .nada { font-size: 0.85rem; font-style: italic; }
+        .carta .lado .num { font-family: var(--font-cifras); font-size: 1.25rem; font-weight: 400; }
+        .carta.activa { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, #12151b); }
+        .carta .lado.gana { color: var(--text); } .carta .lado.gana .num { color: var(--c); }
+        .carta .lado.pierde { opacity: 0.45; } .carta .lado.pierde img { filter: grayscale(1); }
+        .carta.empate .lado { color: var(--yellow); }
+
+        .cierre { grid-area: cierre; text-align: center; }
+        .saltar { display: block; margin: 0 auto; }
+
+        /* ---------- En partida: todo cabe en la ventana, sin bajar ---------- */
+        body.jugando main { display: flex; flex-direction: column; }
+        body.jugando .cabecera { display: none; }
+        body.jugando:has(#pantalla-juego:not(.hidden)) main { max-width: min(1500px, 190dvh); }
+        body.jugando .mesa { flex: 1; min-height: 0; width: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+        body.jugando .equipo { display: flex; flex-direction: column; min-height: 0; padding: 10px; }
+        body.jugando .subasta { min-height: 0; }
+        body.jugando .huecos { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+        body.jugando .hueco { min-height: 0; overflow: hidden; }
+        body.jugando .hueco img { height: 100%; max-height: 40px; object-fit: contain; }
+        body.jugando .hueco.vacio > :nth-child(2) { display: none; }   /* sin Pokémon no hay foto */
+
+        /* Escritorio: nombre de la stat arriba y Pokémon debajo */
+        @media (min-width: 901px) {
+            body.jugando .hueco { grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0 8px; font-size: 1rem; }
+            body.jugando .hueco.vacio { grid-template-columns: minmax(0, 1fr) auto; }
+            body.jugando .hueco img { width: 56px; max-height: 56px; }
+            body.jugando .hueco > :nth-child(2) { grid-column: 1; grid-row: 1 / 3; }
+            body.jugando .hueco .s { grid-column: 2; grid-row: 1; } body.jugando .hueco.vacio .s { grid-column: 1; }
+            body.jugando .hueco .pk { grid-column: 2; grid-row: 2; } body.jugando .hueco.vacio .pk { grid-column: 1; }
+            body.jugando .hueco .v { grid-column: 3; grid-row: 1 / 3; font-size: 0.95rem; } body.jugando .hueco.vacio .v { grid-column: 2; font-size: 1.3rem; }
+        }
+
+        /* Móvil: una columna, con los dos equipos en rejillas de 3×2 */
+        @media (max-width: 900px) {
+            body.jugando main { padding: 8px; }
+            body.jugando .mesa { display: flex; flex-direction: column; gap: 8px; }
+            body.jugando .mesa .subasta { flex: 1 1 0; order: -1; }
+            body.jugando .equipo { flex: none; padding: 6px; }
+            body.jugando .equipo .quien { margin-bottom: 4px; gap: 6px; }
+            body.jugando .equipo .quien .retrato { width: 32px; height: 32px; border-radius: 6px; }
+            body.jugando .equipo .quien > div:not(.dinero) { display: flex; gap: 8px; align-items: baseline; min-width: 0; white-space: nowrap; overflow: hidden; }
+            body.jugando .dinero { font-size: 1.15rem; }
+            body.jugando .huecos { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 46px; gap: 4px; }
+            body.jugando .hueco { grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: repeat(3, 13px); align-content: center; gap: 0 4px; padding: 0 3px; font-size: 0.72rem; line-height: 13px; }
+            body.jugando .hueco > :nth-child(2) { grid-column: 1; grid-row: 1 / 4; width: 30px; }
+            .hueco:not(.vacio) .s .ic { display: none; }
+            body.jugando .hueco .s { grid-column: 2; grid-row: 1; font-size: 0.62rem; white-space: nowrap; }
+            body.jugando .hueco .pk { grid-column: 2; grid-row: 2; }
+            body.jugando .hueco .v { grid-column: 2; grid-row: 3; font-size: 0.62rem; white-space: nowrap; }
+            body.jugando .hueco.vacio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; text-align: center; }
+            body.jugando .hueco.vacio > * { grid-column: 1; justify-self: center; } body.jugando .hueco.vacio .v { display: none; }
+            body.jugando .botones-puja { gap: 5px; }
+            body.jugando .botones-puja .btn { min-width: 44px; padding: 7px 8px; gap: 3px; font-size: 0.82rem; }
+            .mando { padding: 6px 8px; gap: 5px; } .acciones { height: 66px; font-size: 0.88rem; gap: 4px; } .barra { height: 8px; } .reloj { font-size: 1.1rem; }
+            .log { height: 1.4em; font-size: 0.74rem; }
+            .lote { font-size: 0.68rem; padding: 1px 8px; top: 3px; } .nombre-actual { font-size: 1.1rem; padding: 0 10px; }
+            .globo { left: 6px; translate: 0 -100%; max-width: 38%; padding: 4px 7px; font-size: 0.74rem; border-width: 2px; } .globo::after { left: 28px; width: 8px; height: 8px; bottom: -6px; border-width: 0 2px 2px 0; }
+            .precio { left: auto; right: 6px; translate: 0 -100%; max-width: 36%; padding: 3px 8px; border-width: 2px; } .precio b { font-size: 1.5rem; } .precio span { display: block; font-size: 0.7rem; }
+            .sello-venta { font-size: 1.15rem; padding: 4px 10px; border-width: 3px; }
+        }
+
+        /* Combate final: marcador, estadio, las 6 stats y los botones */
+        body.jugando .combate { flex: 1; min-height: 0; width: 100%; overflow: hidden auto; display: grid; grid-template: "bandos" auto "ring" minmax(150px, 1fr) "cartas" auto "cierre" auto / minmax(0, 1fr); gap: 10px; }
+        body.jugando .ring { height: auto; }
+        body.jugando .cierre .acciones-fin { margin: 0; }
+        @media (max-width: 900px) {
+            body.jugando .combate { padding: 8px; gap: 8px; }
+            .bandos { gap: 8px; } .bando { gap: 6px; font-size: 0.95rem; } .bando .marco-retrato { width: 42px; height: 42px; }
+            .marcador { font-size: 2rem; } .tanteo small { display: none; }
+            .bando .n { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; max-height: 2.2em; }
+            .ficha { top: 6px; width: calc(50% - 10px); padding: 4px 7px 6px; } .ficha.izq { left: 6px; } .ficha.der { right: 6px; }
+            .ficha .n { font-size: 0.9rem; } .ficha .num { font-size: 1.5rem; } .ficha .barra-stat { height: 11px; }
+            .pancarta { font-size: 1.7rem; } .pancarta small { font-size: 0.95rem; }
+            .triunfo h2 { font-size: 1.6rem; } .triunfo .ganador { width: 84px; height: 84px; margin-bottom: 4px; } .triunfo p, .leyenda { font-size: 0.9rem; } .leyenda { top: 66px; }
+            .cartas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+            .carta { padding: 3px 5px 4px; } .carta .st { font-size: 0.7rem; }
+            .carta .lado { grid-template-columns: 24px minmax(0, 1fr) auto; } .carta .lado img { width: 24px; height: 24px; }
+            .carta .lado :is(.n, .nada) { font-size: 0.72rem; } .carta .lado .num { font-size: 1rem; }
+            body.jugando .cierre .btn { padding: 6px 10px; font-size: 0.8rem; }
+        }
+
+        /* Pantallas bajas: primero los botones y el reloj; el historial y las notas sobran */
+        @media (max-width: 900px) and (max-height: 660px), (max-height: 500px) {
+            body.jugando .log, body.jugando .lote { display: none; }
+        }
+        @media (max-width: 599px) and (max-height: 600px) {
+            body.jugando #equipo-rival .huecos { display: none; }   /* queda su línea con el oro y cuántos lleva */
+        }
+        @media (max-width: 599px) and (max-height: 500px) {
+            body.jugando #equipo-yo .huecos:not(:has(button)) { display: none; }   /* salen al ir a colocar */
+            .teatro { min-height: 90px; }
+        }
+        /* Móvil en horizontal: los equipos a los lados, como en pantalla grande */
+        @media (min-width: 600px) and (max-height: 500px) {
+            body.jugando main { padding: 8px; }
+            body.jugando .mesa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 1.2fr) minmax(0, 1fr); gap: 8px; }
+            body.jugando .mesa .subasta { grid-column: auto; order: 0; }
+            body.jugando .equipo { padding: 6px; }
+            body.jugando .equipo .quien { margin-bottom: 4px; }
+            body.jugando .equipo .quien > div:not(.dinero) { display: block; line-height: 1.15; }
+            body.jugando .equipo .quien .n { overflow: hidden; text-overflow: ellipsis; }
+            .teatro { min-height: 90px; } .globo { display: none; }
+            body.jugando .huecos { flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+            body.jugando .hueco { grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0 4px; padding: 0 4px; font-size: 0.72rem; line-height: 13px; }
+            body.jugando .hueco > :nth-child(2) { grid-column: 1; grid-row: 1 / 3; width: 30px; }
+            body.jugando .hueco .s { grid-column: 2; grid-row: 1; font-size: 0.62rem; }
+            body.jugando .hueco .pk { grid-column: 2; grid-row: 2; }
+            body.jugando .hueco .v { grid-column: 3; grid-row: 1 / 3; font-size: 0.62rem; }
+            body.jugando .hueco.vacio { grid-template-columns: minmax(0, 1fr); } body.jugando .hueco.vacio > * { grid-column: 1; } body.jugando .hueco.vacio .v { display: none; }
+            body.jugando .combate { grid-template: "ring bandos" auto "ring cartas" 1fr "ring cierre" auto / minmax(0, 1.25fr) minmax(0, 1fr); padding: 6px; gap: 5px 8px; }
+            .bando .marco-retrato { width: 34px; height: 34px; }
+            .carta .lado :is(.n, .nada) { visibility: hidden; } .carta .lado { gap: 0; }
+            .triunfo .ganador { display: none; }
+            body.jugando .cierre .btn { padding: 4px 7px; font-size: 0.72rem; } .cierre .acciones-fin { gap: 5px; }
+        }
     </style>
 </head>
 <body>
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./templates/Logo_web.png" alt="">
+            <img src="./assets/logo.svg" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub">Subasta</div>
             </div>
         </a>
         <div class="topbar-actions">
-            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
             <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+            <button class="btn ghost hidden" id="btn-salir-sala" onclick="salirSala()">Salir de la sala</button>
+            <div class="auth-section" id="auth-section"></div>
         </div>
     </header>
 
     <main>
         <section class="cabecera">
-            <h1 class="titulo-juego"><span class="emoji">🔨</span> Subasta</h1>
-            <p class="sub">20 🪙 de oro para montar el mejor equipo. Puja, coloca y que hablen las stats.</p>
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-martillo"></i></span> Subasta</h1>
+            <p class="subtitulo">20 <i class="ic ic-moneda"></i> de oro para montar el mejor equipo. Puja, coloca y que hablen las stats.</p>
         </section>
 
         <!-- Inicio -->
-        <section class="panel centro" id="pantalla-inicio">
-            <label class="muted" for="nombre">Tu nombre</label>
-            <input class="input" id="nombre" maxlength="16" placeholder="Entrenador" style="width:100%;margin-top:6px">
-            <div class="fila">
-                <button class="btn primary big" onclick="crearSala(false)">👥 Crear sala</button>
-                <button class="btn big" onclick="crearSala(true)">🤖 Contra la CPU</button>
-            </div>
-            <div class="fila">
-                <input class="input" id="codigo-unirse" maxlength="4" placeholder="CÓDIGO" style="width:130px;text-transform:uppercase">
-                <button class="btn" onclick="unirse()">Unirme</button>
+        <section class="inicio-grid" id="pantalla-inicio">
+            <div class="panel perfil" id="perfil"></div>
+            <div>
+                <div class="panel modo">
+                    <span class="emoji"><i class="ic ic-martillo"></i></span>
+                    <h3>La Subasta</h3>
+                    <p>Cada entrenador empieza con <b>20 monedas de oro</b>. Van saliendo Pokémon al azar y se subastan uno a uno.</p>
+                    <p>Quien lo compra lo coloca en una de sus <b>6 estadísticas</b>. Al final, los dos equipos se enfrentan <b>stat contra stat</b>.</p>
+                    <p><i class="ic ic-grupo"></i> 2 jugadores, o tú contra la CPU</p>
+                </div>
+                <div class="acciones-inicio">
+                    <button class="btn primary big" onclick="crearSala(false)"><i class="ic ic-grupo"></i> Crear sala</button>
+                    <button class="btn big" onclick="crearSala(true)"><i class="ic ic-engranes"></i> Contra la CPU</button>
+                    <form class="unirse" onsubmit="event.preventDefault(); unirse($('codigo-input').value)">
+                        <input class="input" id="codigo-input" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de sala">
+                        <button class="btn" type="submit">Unirse</button>
+                    </form>
+                </div>
             </div>
         </section>
 
-        <!-- Lobby -->
-        <section class="panel centro hidden" id="pantalla-lobby">
-            <div class="muted">Código de la sala</div>
-            <div class="codigo" id="lobby-codigo">----</div>
-            <button class="btn ghost" onclick="copiarEnlace()">🔗 Copiar enlace para tu rival</button>
-            <div class="asientos" id="asientos"></div>
-            <div class="fila" id="lobby-acciones"></div>
-            <p class="muted" id="lobby-msg" style="margin:10px 0 0"></p>
-        </section>
+        <!-- Sala de espera (la pinta assets/sala.js) -->
+        <section class="hidden" id="pantalla-lobby"><div id="sala"></div></section>
 
         <!-- Partida -->
         <section class="mesa hidden" id="pantalla-juego">
             <div class="panel equipo" id="equipo-yo"></div>
-            <div class="panel subasta" id="subasta"></div>
+            <div class="panel subasta" id="subasta">
+                <div class="teatro" id="teatro">
+                    <canvas class="fondo"></canvas>
+                    <img class="actor subastador" alt="" crossorigin="anonymous">
+                    <img class="actor vendido-ahora hidden" alt="" crossorigin="anonymous">
+                    <canvas class="frente"></canvas>
+                    <div class="monton"></div>
+                    <div class="placa lote" id="lote"></div>
+                    <div class="globo" id="globo"></div>
+                    <div class="precio hidden" id="precio"></div>
+                    <h2 class="placa nombre-actual" id="nombre-actual" data-notr></h2>
+                </div>
+                <div class="mando">
+                    <div class="tiempo" id="tiempo"><div class="barra"><span id="barra"></span></div><div class="reloj" id="reloj"></div></div>
+                    <div class="acciones" id="acciones"></div>
+                    <div class="log" id="log"></div>
+                </div>
+            </div>
             <div class="panel equipo" id="equipo-rival"></div>
         </section>
 
@@ -196,15 +370,15 @@
 
     <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
         <div class="modal-card wide">
-            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
             <h2 id="ayuda-titulo">Cómo se juega</h2>
             <ul class="steps">
-                <li><span class="ico">🪙</span><span>Cada entrenador empieza con <b>20 monedas de oro</b>. Van saliendo Pokémon al azar y se subastan uno a uno.</span></li>
-                <li><span class="ico">⬆️</span><span>Para pujar hay que <b>subir al menos 1 de oro</b>: no se puede igualar. Hay un <b>temporizador de 6 segundos</b> que vuelve a empezar con cada puja; cuando llega a cero, el que va ganando se lo lleva.</span></li>
-                <li><span class="ico">🔄</span><span><b>Por turnos</b>, a uno le toca <b>abrir la puja</b> de cada Pokémon (mínimo 1 de oro). No se puede saltar ninguno: si en 6 segundos no abres, se abre solo por 1. Antes de cada puja se levanta un <b>telón</b> para que veas bien quién sale.</span></li>
-                <li><span class="ico">📊</span><span>El que lo compra lo <b>coloca en una de sus 6 estadísticas</b>: PS, Ataque, Defensa, At. Esp., Def. Esp. o Velocidad. Los números <b>no se ven hasta el final</b>: tienes que saberte tus Pokémon.</span></li>
-                <li><span class="ico">💸</span><span>Puedes apostarlo todo, pero <b>si te quedas sin oro, te quedas sin Pokémon</b> en las estadísticas que te falten: cuentan como <b>0</b> en el combate. También tienes 20 segundos para colocar cada Pokémon.</span></li>
-                <li><span class="ico">⚔️</span><span>Con los dos equipos completos, se enfrentan <b>stat contra stat</b>. Gana quien gane más de las 6. Si una stat empata, nadie se lleva ese punto. Si el marcador acaba empatado, gana quien tenga más <b>suma total</b> de sus 6 stats colocadas (el PS de su Pokémon de PS + el Ataque de su Pokémon de Ataque + …).</span></li>
+                <li><span class="ico"><i class="ic ic-moneda"></i></span><span>Cada entrenador empieza con <b>20 monedas de oro</b>. Van saliendo Pokémon al azar y se subastan uno a uno.</span></li>
+                <li><span class="ico"><i class="ic ic-arriba"></i></span><span>Para pujar hay que <b>subir al menos 1 de oro</b>: no se puede igualar. Hay un <b>temporizador de 8 segundos</b> que vuelve a empezar con cada puja; cuando llega a cero, el que va ganando se lo lleva.</span></li>
+                <li><span class="ico"><i class="ic ic-repetir"></i></span><span><b>Por turnos</b>, a uno le toca <b>abrir la puja</b> de cada Pokémon (mínimo 1 de oro). No se puede saltar ninguno: si en 6 segundos no abres, se abre solo por 1. Antes de cada puja se levanta un <b>telón</b> para que veas bien quién sale.</span></li>
+                <li><span class="ico"><i class="ic ic-barras"></i></span><span>El que lo compra lo <b>coloca en una de sus 6 estadísticas</b>: PS, Ataque, Defensa, At. Esp., Def. Esp. o Velocidad. Los números <b>no se ven hasta el final</b>: tienes que saberte tus Pokémon.</span></li>
+                <li><span class="ico"><i class="ic ic-moneda"></i></span><span>Puedes apostarlo todo, pero <b>si te quedas sin oro, te quedas sin Pokémon</b> en las estadísticas que te falten: cuentan como <b>0</b> en el combate. También tienes 20 segundos para colocar cada Pokémon.</span></li>
+                <li><span class="ico"><i class="ic ic-espadas"></i></span><span>Con los dos equipos completos, se enfrentan <b>stat contra stat</b>. Gana quien gane más de las 6. Si una stat empata, nadie se lleva ese punto. Si el marcador acaba empatado, gana quien tenga más <b>suma total</b> de sus 6 stats colocadas (el PS de su Pokémon de PS + el Ataque de su Pokémon de Ataque + …).</span></li>
             </ul>
             <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A pujar!</button>
         </div>
@@ -216,69 +390,29 @@
     </footer>
 
     <script>
-        let pid = localStorage.getItem('pb_pid');
-        if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
-        let ws = null, sala = null, desfase = 0, espectador = false, autoCPU = false;
-        let ultimoActual = null, combatePintado = false, reconectar = true;
-        $('nombre').value = localStorage.getItem('pb_nombre') || Auth.user || '';
+        // Tu perfil, la conexión y la sala de espera están en assets/sala.js.
+        let desfase = 0, espectador = false, autoCPU = false;
+        let ultimoActual = null, combatePintado = false;
 
-        function nombreJugador() {
-            const n = $('nombre').value.trim() || Auth.user || 'Entrenador';
-            localStorage.setItem('pb_nombre', n);
-            return n;
-        }
         function mostrar(id) {
             ['pantalla-inicio', 'pantalla-lobby', 'pantalla-juego', 'pantalla-fin'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+            // En partida (y en el combate) la página ocupa justo la ventana.
+            const jugando = id === 'pantalla-juego' || id === 'pantalla-fin';
+            if (jugando && !document.body.classList.contains('jugando')) scrollTo(0, 0);
+            document.body.classList.toggle('jugando', jugando);
         }
 
-        async function crearSala(cpu) {
-            try {
-                const r = await api('/subasta/salas', { method: 'POST' });
-                autoCPU = cpu;
-                conectar(r.codigo);
-            } catch (e) { toast(e.message, 'error'); }
-        }
-        function unirse() {
-            const c = $('codigo-unirse').value.trim().toUpperCase();
-            if (c.length !== 4) return toast('El código tiene 4 letras', 'error');
-            conectar(c);
-        }
-        function copiarEnlace() {
-            navigator.clipboard.writeText(`${location.origin}${location.pathname}?sala=${sala.codigo}`).then(() => toast('📋 Enlace copiado'));
+        function crearSala(cpu) {
+            autoCPU = cpu;
+            abrirSala();
         }
 
-        function conectar(codigo) {
-            reconectar = true;
-            const url = `${WS_URL}/ws/subasta/${codigo}?pid=${encodeURIComponent(pid)}&nombre=${encodeURIComponent(nombreJugador())}&avatar=${Avatar.id}`;
-            ws = new WebSocket(url);
-            ws.onopen = () => history.replaceState(null, '', `?sala=${codigo}`);
-            ws.onmessage = e => recibir(JSON.parse(e.data));
-            ws.onclose = () => { if (reconectar && sala) setTimeout(() => conectar(sala.codigo), 1500); };
-        }
-        const enviar = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
-
-        function recibir(m) {
-            if (m.t === 'estado') {
-                sala = m.sala;
-                desfase = sala.ahora - Date.now() / 1000;
-                if (autoCPU && sala.anfitrion === pid && sala.estado === 'lobby') {
-                    autoCPU = false;
-                    enviar({ t: 'cpu', activar: true });
-                    setTimeout(() => enviar({ t: 'empezar' }), 300);
-                }
-                pintar();
-            } else if (m.t === 'ir') {   // el anfitrión ha cambiado de juego: todos a la sala nueva
-                reconectar = false;
-                ws?.close();
-                location.href = m.url;
-            } else if (m.t === 'hola') {
+        function alMensaje(m) {
+            if (m.t === 'hola') {
+                if (m.espectador && !espectador) toast('La sala ya está llena: entras como espectador');
                 espectador = m.espectador;
-                if (espectador) toast('La sala ya está llena: entras como espectador');
-            } else if (m.t === 'error') {
-                toast(m.msg, 'error');
-                if (m.fatal) { reconectar = false; sala = null; history.replaceState(null, '', location.pathname); mostrar('pantalla-inicio'); }
             } else if (m.t === 'vendido') {
-                sello(m.jugador === pid ? `¡Tuyo por ${m.precio} 🪙!` : `Vendido por ${m.precio} 🪙`, false);
+                sello(m.jugador === pid ? `¡Tuyo por ${m.precio} de oro!` : `Vendido por ${m.precio} de oro`, false);
                 if (m.jugador === pid) navigator.vibrate?.(80);
             } else if (m.t === 'descartado') {
                 sello('Descartado', true);
@@ -287,13 +421,23 @@
             }
         }
 
-        const yo = () => sala?.jugadores.find(j => j.id === pid);
         const rival = () => sala?.jugadores.find(j => j.id !== pid) || (espectador ? sala?.jugadores[1] : null);
         const izquierda = () => yo() || sala?.jugadores[0];
 
-        function pintar() {
-            if (!sala) return;
-            if (sala.estado === 'lobby') { combatePintado = false; return pintarLobby(); }
+        function alEstado() {
+            desfase = sala.ahora - Date.now() / 1000;
+            if (autoCPU && soyAnfitrion() && sala.estado === 'lobby') {
+                autoCPU = false;
+                enviar({ t: 'cpu', activar: true });
+                enviar({ t: 'empezar' });
+            }
+            if (sala.estado === 'lobby') {
+                combatePintado = false; ultimoActual = null;
+                // Un sitio libre y tú mirando: al volver a entrar te sientas.
+                if (espectador && sala.jugadores.length < 2) { espectador = false; ws.close(); }
+                mostrar('pantalla-lobby');
+                return pintarSala();
+            }
             if (sala.estado === 'fin') return pintarFin();
             combatePintado = false;
             mostrar('pantalla-juego');
@@ -302,116 +446,112 @@
             pintarSubasta();
         }
 
-        // ---------- Lobby ----------
-        function pintarLobby() {
-            mostrar('pantalla-lobby');
-            $('lobby-codigo').textContent = sala.codigo;
-            const asientos = [0, 1].map(i => {
-                const j = sala.jugadores[i];
-                if (!j) return `<div class="asiento"><span class="muted">Esperando rival…<br><small>pásale el código o el enlace</small></span></div>`;
-                return `<div class="asiento lleno"><div>${retratoHTML(j.avatar)}<div style="font-weight:700;margin-top:6px">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</div>
-                    <div class="muted" style="font-size:0.8rem">${j.id === sala.anfitrion ? '👑 Anfitrión' : j.cpu ? '🤖 CPU' : ''}</div></div></div>`;
-            }).join('');
-            $('asientos').innerHTML = asientos;
-            const soyAnfitrion = sala.anfitrion === pid;
-            const hayCPU = sala.jugadores.some(j => j.cpu);
-            $('lobby-acciones').innerHTML = soyAnfitrion ? `
-                ${sala.jugadores.length < 2 ? `<button class="btn" onclick="enviar({t:'cpu',activar:true})">🤖 Jugar contra la CPU</button>` : ''}
-                ${hayCPU ? `<button class="btn ghost" onclick="enviar({t:'cpu',activar:false})">Quitar CPU</button>` : ''}
-                <button class="btn primary big" ${sala.jugadores.length < 2 ? 'disabled' : ''} onclick="enviar({t:'empezar'})">🔨 Empezar subasta</button>
-                ${botonesCambiarJuego()}` : '';
-            $('lobby-msg').textContent = soyAnfitrion ? '' : 'Esperando a que el anfitrión empiece…';
-        }
-
-        // El anfitrión puede llevarse a todos a una sala de PokeBomb o de Rareza.
-        function botonesCambiarJuego() {
-            return `<div class="cambiar-juego"><span class="muted">Cambiar de juego:</span>
-                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'bomb'})">💣 Bomba</button>
-                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'rareza'})">🔍 Rareza</button>
-                <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'mentiroso'})">🤥 Mentiroso</button></div>`;
-        }
-
         // ---------- Partida ----------
+        const ladoDe = id => id === izquierda()?.id ? 'izq' : 'der';
+        const COLOR = { izq: '#5aa9e6', der: '#ef6a5b' };          // los mismos que .equipo
+        const nombreDe = j => `${j?.nombre || '…'}${j?.id === pid ? ' (tú)' : ''}`;
+        const equipoAntes = {};                                    // para resaltar al recién colocado
+
         function pintarEquipo(el, j) {
             if (!j) { el.innerHTML = ''; return; }
             const colocandoYo = sala.estado === 'colocar' && sala.colocando === pid && j.id === pid;
             const turno = (sala.estado === 'subasta' && sala.lider === j.id) || (sala.estado === 'colocar' && sala.colocando === j.id);
+            const antes = equipoAntes[j.id] || {}, llenos = Object.keys(j.equipo).length;
+            equipoAntes[j.id] = j.equipo;
             el.classList.toggle('activo', turno);
             el.innerHTML = `
-                <div class="quien">${retratoHTML(j.avatar)}<div><div class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</div>
-                    <div class="muted" style="font-size:0.78rem">${j.cpu ? '🤖 CPU · ' : ''}${Object.keys(j.equipo).length}/6 ${j.dinero === 0 && Object.keys(j.equipo).length < 6 ? ' · 💸 sin oro' : ''}${j.conectado ? '' : ' · 🔌 desconectado'}</div></div>
-                    <div class="dinero">${j.dinero} 🪙</div></div>
+                <div class="quien">${retratoHTML(j.avatar)}<div><div class="n">${escapeHTML(nombreDe(j))}</div>
+                    <div class="muted" style="font-size:0.78rem">${j.cpu ? '<i class="ic ic-engranes"></i> CPU · ' : ''}${llenos}/6 ${j.dinero === 0 && llenos < 6 ? ' · <i class="ic ic-moneda"></i> sin oro' : ''}${j.conectado ? '' : ' · <i class="ic ic-enchufe"></i> desconectado'}</div></div>
+                    <div class="dinero">${j.dinero} <i class="ic ic-moneda"></i></div></div>
                 <div class="huecos">${sala.stats.map(s => {
-                    const p = j.equipo[s.id];
-                    if (p) return `<div class="hueco"><span class="s">${s.nombre}</span><img src="${spriteURL(p.id)}" alt=""><span class="pk">${escapeHTML(p.name)}</span><span class="v">${p.pagado} 🪙 · ???</span></div>`;
-                    if (colocandoYo) return `<button class="hueco vacio elegible" onclick="colocar('${s.id}')"><span class="s">${s.nombre}</span><span></span><span class="pk">Colocar aquí</span><span class="v">👆</span></button>`;
-                    return `<div class="hueco vacio"><span class="s">${s.nombre}</span><span></span><span class="pk">${j.dinero === 0 ? 'vacío · contará 0' : 'vacío'}</span><span></span></div>`;
+                    const p = j.equipo[s.id], { color, icono: dibujo } = Combate.STATS[s.id], stat = `<span class="s">${icono(dibujo)} <span>${s.nombre}</span></span>`;
+                    if (p) return `<div class="hueco ${antes[s.id] ? '' : 'nuevo'}" style="--s:${color}">${stat}<img src="${spriteURL(p.id)}" alt=""><span class="pk">${escapeHTML(p.name)}</span><span class="v">${p.pagado} <i class="ic ic-moneda"></i></span></div>`;
+                    if (colocandoYo) return `<button class="hueco vacio elegible" style="--s:${color}" onclick="colocar('${s.id}')">${stat}<span></span><span class="pk">Colocar aquí</span><span class="v"><i class="ic ic-diana"></i></span></button>`;
+                    return `<div class="hueco vacio" style="--s:${color}">${stat}<span></span><span class="pk">${j.dinero === 0 ? 'vacío · contará 0' : 'vacío'}</span></div>`;
                 }).join('')}</div>`;
         }
 
+        let pujaAntes = 0;
         function pintarSubasta() {
-            const a = sala.actual, mio = yo();
-            const el = $('subasta');
+            const a = sala.actual, abre = sala.jugadores.find(j => j.id === sala.abridor), lider = sala.jugadores.find(j => j.id === sala.lider);
+            Teatro.montar($('teatro'));
+            $('log').innerHTML = sala.log.slice(-2).reverse().map(l => `<div>${escapeHTML(l)}</div>`).join('');
+            $('tiempo').style.visibility = a && ['subasta', 'colocar'].includes(sala.estado) ? '' : 'hidden';
+            $('acciones').innerHTML = a ? accionesHTML(a, abre, lider) : '';
+            $('nombre-actual').classList.toggle('hidden', !a);
+            $('lote').textContent = a ? `Pokémon ${sala.vendidos + (['vendido', 'colocar'].includes(sala.estado) ? 0 : 1)} · quedan ${sala.quedan} en la caja` : `Quedan ${sala.quedan} Pokémon en la caja`;
             if (!a) {
-                el.innerHTML = `<div class="lote">Quedan ${sala.quedan} Pokémon en la caja</div><p class="muted" style="margin:40px 0">Siguiente Pokémon…</p>${logHTML()}`;
+                Teatro.cerrarTelon();
+                $('precio').classList.add('hidden');
                 ultimoActual = null;
-                return;
+                return hablar();
             }
-            const lider = sala.jugadores.find(j => j.id === sala.lider);
-            let acciones = '';
-            if (sala.estado === 'subasta' && mio && !espectador) {
-                const min = sala.puja + 1, max = mio.puja_maxima;
-                const lleno = Object.keys(mio.equipo).length >= 6;
-                if (lleno) acciones = `<p class="muted">Tu equipo está completo. Mira cómo puja tu rival.</p>`;
-                else if (sala.lider === pid) acciones = `<p style="color:#2ecc71;font-weight:700">Vas ganando la puja 🙌</p>`;
-                else if (!sala.lider && sala.abridor !== pid) acciones = `<p class="muted">Esperando a que ${escapeHTML(sala.jugadores.find(j => j.id === sala.abridor)?.nombre || 'tu rival')} abra la puja…</p>`;
-                else if (!sala.lider) acciones = `<p style="color:var(--yellow);font-weight:700">🔄 Te toca abrir la puja (no se puede saltar)</p><div class="botones-puja">
-                        ${[1, 2, 5].map(c => c <= max ? `<button class="btn primary" onclick="pujar(${c})">${c} 🪙</button>` : '').join('')}
-                        ${max > 5 ? `<button class="btn" onclick="pujar(${max})" title="Todo tu oro">Todo (${max} 🪙)</button>` : ''}</div>`;
-                else if (sala.pasados.includes(pid)) acciones = `<p class="muted">Has pasado de este Pokémon.</p>`;
-                else if (min > max) acciones = `<p class="muted">No te llega para subir (te quedan ${max} 🪙).</p><div class="botones-puja"><button class="btn" onclick="enviar({t:'pasar'})">Pasar</button></div>`;
-                else acciones = `<div class="botones-puja">
-                        ${[1, 2, 5].map(d => sala.puja + d <= max ? `<button class="btn primary" onclick="pujar(${sala.puja + d})">${sala.puja + d} 🪙</button>` : '').join('')}
-                        ${max > sala.puja + 5 ? `<button class="btn" onclick="pujar(${max})" title="Todo tu oro">Todo (${max} 🪙)</button>` : ''}
-                        <button class="btn ghost" onclick="enviar({t:'pasar'})">Pasar</button></div>`;
-            } else if (sala.estado === 'telon') {
-                const ab = sala.jugadores.find(j => j.id === sala.abridor);
-                acciones = `<p class="anuncio">🎭 Se levanta el telón…</p><p class="muted">Después abre la puja ${ab?.id === pid ? '<b>tú</b>' : escapeHTML(ab?.nombre || '')}.</p>`;
-            } else if (sala.estado === 'vendido') {
-                acciones = `<p class="anuncio">🔨 ¡Adjudicado!</p>`;
-            } else if (sala.estado === 'colocar') {
-                const quien = sala.jugadores.find(j => j.id === sala.colocando);
-                acciones = sala.colocando === pid
-                    ? `<p style="color:var(--yellow);font-weight:700">👈 Elige en qué estadística lo colocas</p>`
-                    : `<p class="muted">${escapeHTML(quien?.nombre || '')} está colocando a ${escapeHTML(a.name)}…</p>`;
+            if (ultimoActual !== a.id) {
+                const telon = sala.estado === 'telon';
+                ultimoActual = a.id; pujaAntes = 0;
+                Teatro.sacar(a.id, telon); Teatro.monedas(0);
+                $('nombre-actual').textContent = a.name;
+                $('nombre-actual').classList.remove('revelar-nombre'); void $('nombre-actual').offsetWidth;
+                $('nombre-actual').classList.toggle('revelar-nombre', telon);
             }
-            const nuevo = ultimoActual !== a.id;
-            ultimoActual = a.id;
-            el.innerHTML = `
-                <div class="lote">Pokémon ${sala.vendidos + 1} · quedan ${sala.quedan} en la caja</div>
-                <div class="escenario">
-                    <img class="pokemon-actual" src="${artURL(a.id)}" alt="" style="animation:none">
-                    ${sala.estado === 'telon' && nuevo ? '<div class="telon"><div class="cenefa"></div><div class="cortina izq"></div><div class="cortina der"></div></div>' : ''}
-                </div>
-                <h2 class="nombre-actual ${sala.estado === 'telon' && nuevo ? 'revelar-nombre' : ''}">${escapeHTML(a.name)}</h2>
-                <div class="puja-actual">${lider ? `<b>${sala.puja} 🪙</b><br>${escapeHTML(lider.nombre)}${lider.id === pid ? ' (tú)' : ''} va ganando` : `<span class="muted">Le toca abrir a ${escapeHTML(sala.jugadores.find(j => j.id === sala.abridor)?.nombre || '…')}${sala.abridor === pid ? ' (tú)' : ''} · desde 1 🪙</span>`}</div>
-                ${['subasta', 'colocar'].includes(sala.estado) ? '<div class="reloj" id="reloj">⏱ --</div><div class="barra"><span id="barra"></span></div>' : ''}
-                ${acciones}
-                <div class="aviso">Solo se puede subir: mínimo +1 🪙</div>
-                ${logHTML()}`;
+            $('precio').classList.toggle('hidden', !lider || sala.estado !== 'subasta');
+            if (lider && sala.puja !== pujaAntes) {
+                $('precio').style.setProperty('--c', COLOR[ladoDe(lider.id)]);
+                $('precio').innerHTML = `<b>${sala.puja} <i class="ic ic-moneda"></i></b><span>${escapeHTML(nombreDe(lider))} va ganando</span>`;
+                $('precio').classList.remove('sube'); void $('precio').offsetWidth; $('precio').classList.add('sube');
+                if (sala.estado === 'subasta') { Teatro.monedas(sala.puja, ladoDe(lider.id)); Teatro.paleta(COLOR[ladoDe(lider.id)]); }
+                pujaAntes = sala.puja;
+            }
             tic();
         }
-        const logHTML = () => `<div class="log">${sala.log.slice().reverse().map(l => `<div>${escapeHTML(l)}</div>`).join('')}</div>`;
+
+        function accionesHTML(a, abre, lider) {
+            const mio = yo(), boton = (c, texto = c, clase = 'puja') => `<button class="btn ${clase}" onclick="pujar(${c})">${texto} <i class="ic ic-moneda"></i></button>`;
+            if (sala.estado === 'telon') return abre?.id === pid ? '<p class="te-toca">Prepárate: abres tú la puja</p>' : `<p class="muted">Después abre la puja ${escapeHTML(nombreDe(abre))}</p>`;
+            if (sala.estado === 'colocar') return sala.colocando === pid ? '<p class="te-toca">Elige en qué estadística lo colocas</p>'
+                : `<p class="muted">${escapeHTML(sala.jugadores.find(j => j.id === sala.colocando)?.nombre || '')} está colocando a ${escapeHTML(a.name)}…</p>`;
+            if (sala.estado !== 'subasta' || !mio || espectador) return '';
+            const max = mio.puja_maxima, desde = lider ? sala.puja : 0;
+            const pujas = [1, 2, 5].map(d => desde + d <= max ? boton(desde + d) : '').join('')
+                + (max > desde + 5 ? boton(max, `<span>Todo</span> ${max}`, '') : '');
+            if (Object.keys(mio.equipo).length >= 6) return '<p class="muted">Tu equipo está completo. Mira cómo puja tu rival.</p>';
+            if (sala.lider === pid) return '<p class="ganando">Vas ganando la puja</p>';
+            if (!lider) return sala.abridor === pid ? `<p class="te-toca">Te toca abrir la puja (no se puede saltar)</p><div class="botones-puja">${pujas}</div>`
+                : `<p class="muted">Esperando a que ${escapeHTML(abre?.nombre || 'tu rival')} abra la puja…</p>`;
+            if (sala.pasados.includes(pid)) return '<p class="muted">Has pasado de este Pokémon.</p>';
+            const pasar = `<button class="btn" onclick="enviar({t:'pasar'})">Pasar</button>`;
+            return sala.puja + 1 > max ? `<p class="muted">No te llega para subir (te quedan ${max} <i class="ic ic-moneda"></i>).</p><div class="botones-puja">${pasar}</div>`
+                : `<div class="botones-puja">${pujas}${pasar}</div>`;
+        }
+
+        // Lo que dice Meowth, el subastador
+        function hablar(quedan = 99) {
+            const lider = sala.jugadores.find(j => j.id === sala.lider), abre = sala.jugadores.find(j => j.id === sala.abridor);
+            const frase = !sala.actual ? 'Siguiente Pokémon…'
+                : sala.estado === 'telon' ? '¡Atención, se levanta el telón!'
+                : sala.estado === 'vendido' ? '¡Adjudicado!'
+                : sala.estado === 'colocar' ? (sala.colocando === pid ? '¿Dónde lo vas a poner?' : 'A ver dónde lo pone…')
+                : !lider ? (abre?.id === pid ? '¿Con cuánto abres?' : `¿Con cuánto abre ${abre?.nombre || '…'}?`)
+                : quedan <= 1 ? '¡…y a las tres!' : quedan <= 2 ? '¡A las dos…!' : quedan <= 3 ? '¡A la una…!'
+                : `¡${sala.puja} de oro! ¿Alguien da más?`;
+            const g = $('globo');
+            if (g.dataset.frase === frase) return;
+            g.dataset.frase = g.textContent = frase;
+            g.classList.remove('grita'); void g.offsetWidth;
+            g.classList.toggle('grita', sala.estado === 'vendido' || (sala.estado === 'subasta' && !!lider && quedan <= 3));
+        }
 
         // Cuenta atrás con la hora del servidor.
         function tic() {
-            const b = $('barra');
-            if (!b || !sala || !['subasta', 'colocar'].includes(sala.estado)) return;
-            const total = sala.estado === 'colocar' ? 20 : 6;
-            const quedan = Math.max(0, sala.fin_en - (Date.now() / 1000 + desfase));
-            b.style.transform = `scaleX(${Math.min(1, quedan / total)})`;
-            const r = $('reloj');
-            if (r) { r.textContent = `⏱ ${Math.ceil(quedan)} s`; r.classList.toggle('urgente', quedan <= 3); }
+            if (!sala?.actual || $('pantalla-juego').classList.contains('hidden')) return;
+            const cuenta = ['subasta', 'colocar'].includes(sala.estado);
+            const quedan = cuenta ? Math.max(0, sala.fin_en - (Date.now() / 1000 + desfase)) : 99;
+            hablar(Math.ceil(quedan));
+            if (!cuenta) return;
+            const total = sala.estado === 'colocar' ? 20 : sala.lider ? 8 : 6;       // los de juegos/subasta.py
+            $('barra').style.transform = `scaleX(${Math.min(1, quedan / total)})`;
+            $('reloj').textContent = `${Math.ceil(quedan)} s`;
+            $('tiempo').classList.toggle('urgente', quedan <= 3);
         }
         setInterval(tic, 100);
 
@@ -419,9 +559,11 @@
         function colocar(stat) { enviar({ t: 'colocar', stat }); }
 
         function sello(texto, descartado) {
-            const el = $('subasta');
-            if (!el) return;
-            el.insertAdjacentHTML('beforeend', `<div class="sello-venta ${descartado ? 'descartado' : ''}">${escapeHTML(texto)}</div>`);
+            $('teatro').querySelectorAll('.sello-venta').forEach(e => e.remove());
+            $('teatro').insertAdjacentHTML('beforeend', `<div class="sello-venta ${descartado ? 'descartado' : ''}">${escapeHTML(texto)}</div>`);
+            const e = $('teatro').lastElementChild;
+            setTimeout(() => e.remove(), 2700);
+            if (!descartado) Teatro.adjudicar();
         }
 
         // ---------- Combate final (con calma y drama) ----------
@@ -454,90 +596,141 @@
             combatePintado = true; rapido = false; despertar = [];
             const id = ++combateId, vivo = () => id === combateId && sala?.estado === 'fin';
             const A = izquierda(), B = sala.jugadores.find(j => j !== A), r = sala.resultado;
-            const vacio = { id: 0, name: 'Hueco vacío' };
-            const img = p => p.id ? `<img src="${spriteURL(p.id)}" alt="">` : '<img alt="" style="visibility:hidden">';
+            const rotuloDe = j => `<span class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</span>`;
+            const bando = (j, lado) => `<div class="bando ${lado}" id="bando-${lado}"><div class="marco-retrato">${retratoHTML(j.avatar)}</div>${rotuloDe(j)}</div>`;
+            const fila = (j, stat) => { const p = j.equipo[stat]; return `<div class="lado">${p ? `<img src="${spriteURL(p.id)}" alt=""><span class="n">${escapeHTML(p.name)}</span>` : '<span></span><span class="nada">vacío</span>'}<b class="num">?</b></div>`; };
             $('pantalla-fin').innerHTML = `
-                <h2 style="font-family:var(--font-display);text-align:center;margin:0 0 6px">⚔️ ¡Combate de stats!</h2>
-                <div class="marcador" id="marcador">0 – 0</div>
-                <div class="cabeza-combate"><span>${escapeHTML(A.nombre)}${A.id === pid ? ' (tú)' : ''}</span><span></span><span class="der">${escapeHTML(B.nombre)}${B.id === pid ? ' (tú)' : ''}</span></div>
-                ${r.duelos.map((d, i) => {
-                    const pa = A.equipo[d.stat] || vacio, pb = B.equipo[d.stat] || vacio;
-                    return `<div class="duelo" id="duelo-${i}">
-                        <div class="lado" id="la-${i}">${img(pa)}<span>${escapeHTML(pa.name)}<br><span class="bst" id="bsta-${i}"></span></span><span class="num" id="na-${i}">?</span></div>
-                        <div class="st" id="st-${i}">${d.nombre}</div>
-                        <div class="lado der" id="lb-${i}">${img(pb)}<span>${escapeHTML(pb.name)}<br><span class="bst" id="bstb-${i}"></span></span><span class="num" id="nb-${i}">?</span></div>
-                    </div>`;
-                }).join('')}
-                <div id="final-combate"></div>
-                <div class="veredicto" id="veredicto"></div>
-                <button class="btn ghost saltar" id="btn-saltar" onclick="saltarAnimacion()">⏩ Saltar animación</button>`;
+                <div class="bandos">${bando(A, 'izq')}<div class="tanteo"><small>¡Combate de stats!</small><div class="marcador" id="marcador">0 – 0</div></div>${bando(B, 'der')}</div>
+                <div class="ring" id="ring"></div>
+                <div class="cartas">${r.duelos.map((d, i) => `<div class="carta" id="carta-${i}" style="--c:${Combate.STATS[d.stat].color}">
+                    <div class="st">${icono(Combate.STATS[d.stat].icono)} <span>${d.nombre}</span></div>${fila(A, d.stat)}${fila(B, d.stat)}</div>`).join('')}</div>
+                <div class="cierre" id="cierre"><button class="btn ghost saltar" id="btn-saltar" onclick="saltarAnimacion()"><i class="ic ic-avanzar"></i> Saltar animación</button></div>`;
+            const ring = $('ring');
+            Combate.montar(ring);
+            Combate.precargar([A, B].flatMap(j => [j.avatar, ...Object.values(j.equipo).map(p => p.id)]));
+            ring.insertAdjacentHTML('beforeend', ['izq', 'der'].map(l => `<div class="ficha ${l} fuera" id="ficha-${l}"><span class="n"></span><b class="num">0</b><div class="barra-stat"><div class="relleno"></div></div></div>`).join(''));
 
+            const fichas = [$('ficha-izq'), $('ficha-der')];
+            const rotulo = (html, ms = 1000, c = Combate.ORO) => {
+                if (rapido) return;
+                ring.insertAdjacentHTML('beforeend', `<div class="pancarta" style="--c:${c};--ms:${ms}ms">${html}</div>`);
+                const e = ring.lastElementChild; setTimeout(() => e.remove(), ms);
+            };
+            /** Enseña las dos fichas y sube a la vez los números y las barras. `lados` = [[nombre, valor], [nombre, valor]] */
+            const medirse = async (lados, tope, ms, c) => {
+                fichas.forEach((f, k) => {
+                    f.className = `ficha ${k ? 'der' : 'izq'}`;
+                    f.style.setProperty('--c', c);
+                    f.querySelector('.n').textContent = lados[k][0];
+                    f.querySelector('.num').textContent = 0;
+                    const barra = f.querySelector('.relleno');
+                    barra.style.transition = 'none'; barra.style.width = 0;
+                });
+                await pausa(350);
+                fichas.forEach((f, k) => Object.assign(f.querySelector('.relleno').style, { transition: rapido ? 'none' : `width ${ms}ms cubic-bezier(.2,.8,.3,1)`, width: `${100 * lados[k][1] / tope}%` }));
+                await Promise.all(fichas.map((f, k) => contar(f.querySelector('.num'), lados[k][1], ms)));
+            };
             const puntos = { [A.id]: 0, [B.id]: 0 };
-            const marcar = () => { const m = $('marcador'); if (!m) return; m.textContent = `${puntos[A.id]} – ${puntos[B.id]}`; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); };
-            await pausa(900);
+            const caras = (a, b) => [[A, 'izq', a], [B, 'der', b]].forEach(([, l, emo]) => emocionRetrato($(`bando-${l}`)?.querySelector('img'), emo));
+            /** Apunta el resultado de una stat en su carta, en el marcador y en las caras. */
+            const apuntar = (i, d) => {
+                const carta = $(`carta-${i}`), lados = carta.querySelectorAll('.lado'), izq = d.gana === A.id;
+                [A, B].forEach((j, k) => { lados[k].querySelector('.num').textContent = d.valores[j.id]; });
+                carta.classList.remove('activa');
+                if (!d.gana) return carta.classList.add('empate');
+                lados[izq ? 0 : 1].classList.add('gana'); lados[izq ? 1 : 0].classList.add('pierde');
+                puntos[d.gana]++;
+                const m = $('marcador'), b = $(izq ? 'bando-izq' : 'bando-der');
+                m.textContent = `${puntos[A.id]} – ${puntos[B.id]}`;
+                for (const [e, clase] of [[m, 'pop'], [b, 'punto']]) { e.classList.remove(clase); void e.offsetWidth; e.classList.add(clase); }
+                caras(izq ? 'Happy' : 'Worried', izq ? 'Worried' : 'Happy');
+            };
+
+            await pausa(700);
             for (const [i, d] of r.duelos.entries()) {
                 if (!vivo()) return;
-                const fila = $(`duelo-${i}`);
-                fila.classList.add('visible');
-                await pausa(800);
-                await Promise.all([contar($(`na-${i}`), d.valores[A.id], 1100), contar($(`nb-${i}`), d.valores[B.id], 1100)]);
-                await pausa(350);
-                if (d.valores[A.id] === d.valores[B.id]) {
-                    // ¡Empate en la stat! Nadie se lleva el punto.
-                    fila.classList.add('empate');
-                    $(`st-${i}`).innerHTML = `${d.nombre}<span class="flash">¡EMPATE!</span>`;
-                    navigator.vibrate?.([60, 40, 60]);
-                    await pausa(1500);
-                    $(`st-${i}`).innerHTML = `${d.nombre}<br><small>nadie puntúa</small>`;
-                }
+                if (rapido) { apuntar(i, d); continue; }
+                const { color, icono: dibujo } = Combate.STATS[d.stat], pa = A.equipo[d.stat], pb = B.equipo[d.stat];
+                const va = d.valores[A.id], vb = d.valores[B.id];
+                $(`carta-${i}`).classList.add('activa');
+                Combate.ambiente(color);
+                rotulo(`${icono(dibujo)} <span>${d.nombre}</span>`, 850, color);
+                await pausa(700);
+                if (!vivo()) return;
+                const a = Combate.crear('izq', pa?.id), b = Combate.crear('der', pb?.id);
+                [a, b].forEach(l => l.id && Combate.entrar(l));
+                navigator.vibrate?.(30);
+                await medirse([[pa?.name || 'Hueco vacío', va], [pb?.name || 'Hueco vacío', vb]], Math.max(va, vb, 140), 850, color);
+                await pausa(250);
+                if (!vivo()) return;
                 if (d.gana) {
-                    $(d.gana === A.id ? `la-${i}` : `lb-${i}`).classList.add('gana');
-                    $(d.gana === A.id ? `lb-${i}` : `la-${i}`).classList.add('pierde');
-                    puntos[d.gana]++;
-                    marcar();
+                    const izq = d.gana === A.id, [g, p] = izq ? [a, b] : [b, a];
+                    fichas[izq ? 0 : 1].classList.add('gana'); fichas[izq ? 1 : 0].classList.add('pierde');
+                    if (!rapido && p.id) { await Combate.atacar(d.stat, g, p, pausa); if (!rapido) Combate.caer(p); }
+                    else rotulo('¡Sin rival!', 1000, color);
+                    if (!rapido) Combate.celebrar(g);
+                } else {
+                    if (!rapido && a.id && b.id) await Combate.choque(a, b, pausa);
+                    rotulo('¡EMPATE! <small>nadie puntúa</small>', 1300);
+                    navigator.vibrate?.([60, 40, 60]);
+                    await pausa(500);
+                }
+                if (!vivo()) return;
+                apuntar(i, d);
+                await pausa(850);
+                fichas.forEach(f => f.classList.add('fuera'));
+                Combate.quitar(a); Combate.quitar(b);
+            }
+            if (!vivo()) return;
+
+            if (r.por !== 'stats' && !rapido) {
+                // Empate en el marcador: los dos entrenadores se la juegan a la suma de las 6 stats.
+                caras('Determined', 'Determined');
+                Combate.ambiente(Combate.ORO);
+                rotulo(`¡EMPATE A ${puntos[A.id]}!`, 1500);
+                navigator.vibrate?.([80, 50, 80, 50, 120]);
+                await pausa(1350);
+                if (!vivo()) return;
+                ring.insertAdjacentHTML('beforeend', '<p class="leyenda" id="leyenda">Lo decide la <b>suma de las 6 stats</b> con las que ha competido cada uno…</p>');
+                const a = Combate.crear('izq', A.avatar), b = Combate.crear('der', B.avatar), ta = r.totales[A.id], tb = r.totales[B.id];
+                Combate.entrar(a); Combate.entrar(b);
+                const gana = !r.ganador ? null : r.ganador === A.id ? 'izq' : 'der';
+                await pausa(700);
+                await Promise.all([medirse([[A.nombre, ta], [B.nombre, tb]], Math.max(ta, tb, 1), 2600, Combate.ORO), rapido ? null : Combate.pulso(a, b, gana, 2700, pausa)]);
+                if (!vivo()) return;
+                if (gana) {
+                    fichas[gana === 'izq' ? 0 : 1].classList.add('gana'); fichas[gana === 'izq' ? 1 : 0].classList.add('pierde');
+                    if (!rapido) { Combate.caer(gana === 'izq' ? b : a); Combate.celebrar(gana === 'izq' ? a : b); }
                 }
                 await pausa(1100);
             }
             if (!vivo()) return;
 
-            if (r.por !== 'stats') {
-                // Empate en el marcador: gran final por la suma de las 6 stats.
-                const max = Math.max(r.totales[A.id], r.totales[B.id], 1);
-                $('final-combate').innerHTML = `<div class="desempate-final">
-                    <div class="titular">¡EMPATE A ${puntos[A.id]}!</div>
-                    <p class="muted" style="margin:6px 0 0">Lo decide la <b>suma de las 6 stats</b> con las que ha competido cada uno…</p>
-                    <div class="barras-bst">
-                        <div class="fila-bst"><span>${escapeHTML(A.nombre)}</span><div class="pista"><div class="relleno" id="rel-a"></div></div><span id="tot-a">0</span></div>
-                        <div class="fila-bst"><span>${escapeHTML(B.nombre)}</span><div class="pista"><div class="relleno" id="rel-b"></div></div><span id="tot-b">0</span></div>
-                    </div></div>`;
-                navigator.vibrate?.([80, 50, 80, 50, 120]);
-                await pausa(2200);
-                if (!vivo()) return;
-                $('rel-a').style.width = `${100 * r.totales[A.id] / max}%`;
-                $('rel-b').style.width = `${100 * r.totales[B.id] / max}%`;
-                await Promise.all([contar($('tot-a'), r.totales[A.id], 2400), contar($('tot-b'), r.totales[B.id], 2400)]);
-                if (r.ganador) $(r.ganador === A.id ? 'rel-a' : 'rel-b').classList.add('gana');
-                await pausa(900);
-            }
-            if (!vivo()) return;
+            // El equipo ganador, en el centro del estadio
+            const g = sala.jugadores.find(j => j.id === r.ganador);
+            $('leyenda')?.remove();
+            fichas.forEach(f => f.remove());
+            Combate.vaciar();
+            Combate.ambiente(Combate.ORO);
+            Combate.formar(g ? Object.values(g.equipo).map(p => p.id) : [A.avatar, B.avatar]);
+            caras(g && g !== A ? 'Sad' : 'Joyous', g && g !== B ? 'Sad' : 'Joyous');
+            ring.insertAdjacentHTML('beforeend', `<div class="triunfo">${g ? ganadorHTML(g) : '<h2><i class="ic ic-igual"></i> ¡Empate total!</h2>'}
+                ${r.por === 'stats' ? '' : `<p>Suma de las 6 stats: <b class="num">${r.totales[A.id]} – ${r.totales[B.id]}</b></p>`}</div>`);
             $('btn-saltar')?.remove();
             if (r.ganador === pid) lanzarConfeti();
             pintarAccionesFin();
         }
         function pintarAccionesFin() {
-            const v = $('veredicto'); if (!v || $('btn-saltar')) return;   // aún se está revelando
-            const r = sala.resultado, g = sala.jugadores.find(j => j.id === r.ganador);
-            const titulo = !r.ganador ? '🤝 ¡Empate total!' : r.ganador === pid ? '🏆 ¡Has ganado!' : `🏆 Gana ${escapeHTML(g?.nombre || 'tu rival')}`;
-            v.innerHTML = `<h2>${titulo}</h2>
-                <div class="centro" style="padding:12px 0 0"><div class="fila">
-                    ${sala.anfitrion === pid && sala.jugadores.length === 2 ? `<button class="btn primary big" onclick="enviar({t:'empezar'})">🔁 Revancha</button>` : '<span class="muted">El anfitrión puede pedir la revancha</span>'}
-                    <a class="btn" href="./">🎮 Otros juegos</a>
-                </div>${sala.anfitrion === pid ? botonesCambiarJuego() : ''}</div>`;
+            if (!$('btn-saltar')) $('cierre').innerHTML = accionesFin('Revancha');   // con el botón de saltar aún se está revelando
         }
 
-        // Entrar directamente con ?sala=XXXX
-        const codigoURL = new URLSearchParams(location.search).get('sala');
-        if (codigoURL) conectar(codigoURL.toUpperCase());
+        montarSala({
+            ruta: 'subasta',
+            juego: () => 'subasta',
+            alEstado, alMensaje,
+            alSalir() { espectador = combatePintado = false; mostrar('pantalla-inicio'); },
+        });
+        entrarPorEnlace();
         if (!localStorage.getItem('subasta_visto')) { localStorage.setItem('subasta_visto', '1'); openModal('ayudaModal'); }
     </script>
 </body>

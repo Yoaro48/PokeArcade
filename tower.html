@@ -5,17 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>La Pirámide · PokeArcade</title>
     <meta name="description" content="Cada día, 10 Pokémon y una categoría. Ordénalos en la pirámide con solo 3 vidas y compite en el ranking diario.">
-    <meta name="theme-color" content="#1e1e51">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
     <meta property="og:title" content="La Pirámide · PokeArcade">
-    <meta property="og:description" content="Ordena 10 Pokémon en la pirámide. 3 vidas. Un reto nuevo cada día.">
-    <meta property="og:image" content="./templates/Logo.png">
-    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <meta property="og:description" content="Cada día, 10 Pokémon y una categoría. Ordénalos en la pirámide con solo 3 vidas y compite en el ranking diario.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=15">
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         :root {
             /* El ancho depende también del alto para que la pirámide quepa en portátiles sin scroll */
@@ -63,7 +71,7 @@
         .challenge { text-align: center; margin-bottom: 18px; }
         .challenge-eyebrow { font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
         .challenge-title {
-            font-family: var(--font-display);
+            font-family: var(--font-cifras);
             font-size: clamp(1.6rem, 4.5vw, 2.4rem);
             font-weight: 700;
             margin: 4px 0 2px;
@@ -74,11 +82,11 @@
         .hud { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
         .hud-item {
             display: flex; flex-direction: column; align-items: center;
-            min-width: 110px; padding: 8px 16px; border-radius: 14px;
+            min-width: 110px; padding: 8px 16px; border-radius: 10px;
             background: var(--surface); border: 1px solid var(--border);
         }
         .hud-label { font-size: 0.66rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-        .hud-value { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .hud-value { font-family: var(--font-cifras); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
         #timer { color: var(--yellow); }
         #corazones { display: flex; gap: 2px; font-size: 1.3rem; line-height: 1.6; }
         .heart { display: inline-block; transition: transform 0.3s ease, opacity 0.3s ease; }
@@ -96,17 +104,17 @@
         .pokemon-card {
             width: var(--card-w); height: var(--card-h);
             background: var(--card); color: var(--card-text);
-            border-radius: 14px;
+            border-radius: 10px;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             position: relative; cursor: grab; user-select: none;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 -4px 0 rgba(0, 0, 0, 0.06);
+            box-shadow: 0 4px 0 var(--sombra), inset 0 -4px 0 rgba(0, 0, 0, 0.06);
             border: 3px solid transparent;
             transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.2s ease;
             touch-action: none;
         }
         .pokemon-card:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
         .pokemon-card:hover { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(168, 218, 220, 0.25); }
-        .pokemon-card.selected { border-color: var(--yellow); transform: translateY(-4px) scale(1.04); box-shadow: 0 0 0 4px rgba(255, 203, 5, 0.25), 0 10px 22px rgba(0, 0, 0, 0.4); }
+        .pokemon-card.selected { border-color: var(--yellow); transform: translateY(-4px) scale(1.04); box-shadow: 0 0 0 4px rgba(255, 203, 5, 0.25), 0 4px 0 var(--sombra); }
         .pokemon-card::after {
             counter-increment: rank; content: counter(rank);
             position: absolute; top: -9px; right: -9px;
@@ -117,19 +125,19 @@
         }
         .pokemon-card img { width: 76%; aspect-ratio: 1; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.2)); }
         .pokemon-card .poke-name {
-            font-size: clamp(0.62rem, 1.9vw, 0.8rem); font-weight: 700; text-transform: capitalize;
+            font-size: clamp(0.56rem, calc(var(--card-w) * 0.13), 0.8rem); font-weight: 700; text-transform: capitalize;
             text-align: center; padding: 0 4px; line-height: 1.1;
             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
         }
         .pokemon-card .info-extra {
-            margin-top: 3px; padding: 1px 7px; border-radius: 999px;
+            margin-top: 3px; padding: 1px 7px; border-radius: 6px;
             background: var(--bg-2); color: var(--yellow);
             font-size: clamp(0.6rem, 1.8vw, 0.72rem); font-weight: 700; font-variant-numeric: tabular-nums;
             animation: pop 0.35s ease both;
         }
 
         .card-correct { border-color: var(--green) !important; box-shadow: 0 0 16px rgba(46, 204, 113, 0.55) !important; }
-        .card-correct::after { background: var(--green) !important; content: '✓' !important; }
+        .card-correct::after { background: var(--green) !important; content: 'OK' !important; }
         .card-fixed { cursor: default; }
         .card-fixed:hover { transform: none; }
         .card-error { border-color: var(--accent) !important; animation: shake 0.4s; }
@@ -158,12 +166,12 @@
         .result .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
         .result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
         .result-stats div { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 10px 4px; }
-        .result-stats b { display: block; font-family: var(--font-display); font-size: 1.3rem; }
+        .result-stats b { display: block; font-family: var(--font-cifras); font-size: 1.3rem; }
         .result-stats span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
         .result-grid { font-size: 1.05rem; line-height: 1.35; letter-spacing: 1px; margin-bottom: 14px; }
         .result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
         .countdown { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
-        .countdown b { font-family: var(--font-display); color: var(--text); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+        .countdown b { font-family: var(--font-body); color: var(--text); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
         .offline { text-align: center; padding: 30px 20px; max-width: 420px; }
         .offline .big { font-size: 2.5rem; }
 
@@ -181,25 +189,85 @@
         @media (max-width: 480px) {
             .hud-item { min-width: 94px; padding: 6px 10px; }
         }
+
+        /* En partida: todo cabe en la ventana y la pirámide se ajusta al hueco libre */
+        body.jugando main.layout { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+        body.jugando .side { position: static; min-height: 0; overflow-y: auto; padding-bottom: 6px; }
+        body.jugando .side, body.jugando main.layout { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+        body.jugando .side > * { flex-shrink: 0; }
+        body.jugando .game {
+            display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+            row-gap: 8px; justify-items: center; align-items: center; min-height: 0;
+        }
+        body.jugando .challenge { margin: 0; }
+        body.jugando .challenge-eyebrow { font-size: 0.65rem; }
+        body.jugando .challenge-title { font-size: 1.5rem; margin: 0; }
+        body.jugando .challenge-hint { font-size: 0.8rem; }
+        body.jugando .hud { margin: 0; }
+        body.jugando .hud-item { min-width: 90px; padding: 3px 12px; }
+        body.jugando .hud-value { font-size: 1.2rem; }
+        body.jugando #corazones { font-size: 1.1rem; }
+        body.jugando .pyramid-wrap { width: 100%; height: 100%; min-height: 0; container-type: size; display: grid; place-items: center; }
+        body.jugando .pyramid {
+            --gap: clamp(6px, 1.3vh, 14px);
+            --card-w: min(124px, calc((100cqh - 3 * var(--gap) - 12px) / 5.2), calc((100cqw - 3 * var(--gap) - 18px) / 4));
+            --card-h: calc(var(--card-w) * 1.3);
+            padding-top: 8px;
+        }
+        body.jugando .actions { margin: 0; gap: 4px; }
+        body.jugando .actions .btn.big { padding: 9px 24px; font-size: 1rem; }
+        body.jugando #mensaje { min-height: 20px; font-size: 0.88rem; }
+        body.jugando .tip { font-size: 0.72rem; }
+        body.jugando #result-slot:empty { display: none; }
+        @media (min-width: 700px) and (max-height: 850px) {
+            body.jugando .game {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+                grid-template-areas: "reto hud" "torre torre" "acciones acciones"; column-gap: 28px;
+            }
+            body.jugando .challenge { grid-area: reto; justify-self: end; }
+            body.jugando .hud { grid-area: hud; justify-self: start; }
+            body.jugando .pyramid-wrap { grid-area: torre; }
+            body.jugando .actions { grid-area: acciones; flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 14px; }
+            body.jugando #mensaje:empty { display: none; }
+        }
+        /* Partida acabada en pantalla ancha: el resultado va al lado de la pirámide, también sin bajar */
+        body.jugando.acabada main.layout { grid-template-columns: 240px minmax(0, 1fr); }
+        body.jugando.acabada .side-left { order: 0; }
+        body.jugando.acabada .side-right, body.jugando.acabada .hud { display: none; }
+        body.jugando.acabada .game {
+            grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 24px;
+            grid-template-areas: "reto res" "torre res" "acciones res";
+        }
+        body.jugando.acabada .challenge { grid-area: reto; justify-self: center; }
+        body.jugando.acabada .pyramid-wrap { grid-area: torre; }
+        body.jugando.acabada .actions { grid-area: acciones; }
+        body.jugando.acabada #result-slot { grid-area: res; width: 100%; max-height: 100%; overflow-y: auto; }
+        body.jugando.acabada .result { margin: 0; max-width: none; }
+        /* En estrecho el juego llena la pantalla y la clasificación queda debajo, con scroll propio */
+        @media (max-width: 820px) {
+            body.jugando main.layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: 100% auto; align-items: start; overflow-y: auto; }
+            body.jugando .game { height: 100%; }
+            body.jugando .side { overflow: visible; }
+        }
     </style>
 </head>
-<body>
+<body class="jugando">
 
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./templates/Logo_web.png" alt="">
+            <img src="./assets/logo.svg" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="puzzle-num">La Pirámide · reto diario</div>
             </div>
         </a>
         <div class="topbar-actions">
-            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
             <span class="chip streak hidden" id="streak-ui" title="Tu racha de días completados">
-                <span class="flame">🔥</span><span id="streak-val">0</span>
+                <span class="flame"><i class="ic ic-llama"></i></span><span id="streak-val">0</span>
             </span>
             <a href="https://buymeacoffee.com/poketower" target="_blank" rel="noopener" class="btn pizza" title="¡Invítame a una pizza!">
-                <span class="pz">🍕</span> <span class="pizza-text">Invítame a una pizza</span>
+                <span class="pz"><i class="ic ic-pizza"></i></span> <span class="pizza-text">Invítame a una pizza</span>
             </a>
             <button class="btn icon" onclick="openModal('helpModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
             <div class="auth-section" id="auth-section"></div>
@@ -209,10 +277,10 @@
     <main class="layout">
         <aside class="side side-left">
             <section class="panel" aria-labelledby="lb-title">
-                <h2 id="lb-title">🏆 Clasificación</h2>
+                <h2 id="lb-title"><i class="ic ic-trofeo"></i> Clasificación</h2>
                 <div class="tabs" role="tablist">
-                    <button class="tab active" role="tab" id="tab-hoy" aria-selected="true" onclick="cambiarLeaderboard('hoy')">⏱️ Hoy</button>
-                    <button class="tab" role="tab" id="tab-racha" aria-selected="false" onclick="cambiarLeaderboard('racha')">🔥 Rachas</button>
+                    <button class="tab active" role="tab" id="tab-hoy" aria-selected="true" onclick="cambiarLeaderboard('hoy')"><i class="ic ic-reloj"></i> Hoy</button>
+                    <button class="tab" role="tab" id="tab-racha" aria-selected="false" onclick="cambiarLeaderboard('racha')"><i class="ic ic-llama"></i> Rachas</button>
                 </div>
                 <ol class="board" id="daily-list"><li class="empty">Cargando…</li></ol>
             </section>
@@ -257,7 +325,7 @@
 
         <aside class="side side-right">
             <section class="panel">
-                <h2>📖 Cómo se juega</h2>
+                <h2><i class="ic ic-libro"></i> Cómo se juega</h2>
                 <ol class="howto">
                     <li>Cada día hay <b>10 Pokémon</b> y una <b>categoría</b>.</li>
                     <li>El <b>mayor</b> va arriba del todo (#1).</li>
@@ -279,14 +347,14 @@
     <!-- Modal: cómo se juega -->
     <div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
         <div class="modal-card wide">
-            <button class="btn icon ghost modal-close" onclick="closeModal('helpModal')" aria-label="Cerrar">✕</button>
+            <button class="btn icon ghost modal-close" onclick="closeModal('helpModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
             <h2 id="help-title">Cómo se juega</h2>
             <ul class="steps">
-                <li><span class="ico">📅</span><span><b>Un reto al día.</b> Todos juegan los mismos 10 Pokémon con la misma categoría: peso, altura, ataque o defensa.</span></li>
-                <li><span class="ico">🔺</span><span><b>Ordena la pirámide.</b> El Pokémon con el valor más alto va en la cima (#1) y el más bajo abajo a la derecha (#10).</span></li>
-                <li><span class="ico">🔄</span><span><b>Intercambia cartas.</b> Arrastra una sobre otra, o toca dos cartas seguidas.</span></li>
-                <li><span class="ico">❤️</span><span><b>3 vidas.</b> Cada comprobación fallida resta una. Las cartas bien colocadas se quedan fijas en verde.</span></li>
-                <li><span class="ico">🏆</span><span><b>Ranking.</b> Inicia sesión para que tu tiempo cuente y para mantener tu racha.</span></li>
+                <li><span class="ico"><i class="ic ic-calendario"></i></span><span><b>Un reto al día.</b> Todos juegan los mismos 10 Pokémon con la misma categoría: peso, altura, ataque o defensa.</span></li>
+                <li><span class="ico"><i class="ic ic-piramide"></i></span><span><b>Ordena la pirámide.</b> El Pokémon con el valor más alto va en la cima (#1) y el más bajo abajo a la derecha (#10).</span></li>
+                <li><span class="ico"><i class="ic ic-repetir"></i></span><span><b>Intercambia cartas.</b> Arrastra una sobre otra, o toca dos cartas seguidas.</span></li>
+                <li><span class="ico"><i class="ic ic-corazon"></i></span><span><b>3 vidas.</b> Cada comprobación fallida resta una. Las cartas bien colocadas se quedan fijas en verde.</span></li>
+                <li><span class="ico"><i class="ic ic-trofeo"></i></span><span><b>Ranking.</b> Inicia sesión para que tu tiempo cuente y para mantener tu racha.</span></li>
             </ul>
             <button class="btn primary" style="width:100%; padding:12px;" onclick="closeModal('helpModal')">¡A jugar!</button>
         </div>
@@ -301,10 +369,10 @@
         // PokeAPI guarda el peso en hectogramos y la altura en decímetros;
         // el backend devuelve el valor crudo, así que lo convertimos aquí para mostrarlo.
         const CATEGORIAS = {
-            weight:       { label: 'Peso',    emoji: '⚖️', hint: 'El más pesado arriba',            fmt: v => `${(v / 10).toLocaleString('es-ES')} kg` },
-            height:       { label: 'Altura',  emoji: '📏', hint: 'El más alto arriba',              fmt: v => `${(v / 10).toLocaleString('es-ES')} m` },
-            base_attack:  { label: 'Ataque',  emoji: '⚔️', hint: 'El de mayor ataque base arriba',  fmt: v => `${v} ATK` },
-            base_defense: { label: 'Defensa', emoji: '🛡️', hint: 'El de mayor defensa base arriba', fmt: v => `${v} DEF` },
+            weight:       { label: 'Peso',    emoji: 'peso', hint: 'El más pesado arriba',            fmt: v => `${(v / 10).toLocaleString(IDIOMA === 'en' ? 'en-US' : 'es-ES')} kg` },
+            height:       { label: 'Altura',  emoji: 'regla', hint: 'El más alto arriba',              fmt: v => `${(v / 10).toLocaleString(IDIOMA === 'en' ? 'en-US' : 'es-ES')} m` },
+            base_attack:  { label: 'Ataque',  emoji: 'espadas', hint: 'El de mayor ataque base arriba',  fmt: v => `${v} ATK` },
+            base_defense: { label: 'Defensa', emoji: 'escudo', hint: 'El de mayor defensa base arriba', fmt: v => `${v} DEF` },
         };
 
         let gameId = null;
@@ -389,8 +457,8 @@
 
         function mostrarCategoria(categoria) {
             categoriaActual = categoria;
-            const c = CATEGORIAS[categoria] || { label: categoria, emoji: '🔺', hint: 'El mayor arriba' };
-            $('categoria-texto').textContent = `${c.emoji} ${c.label}`;
+            const c = CATEGORIAS[categoria] || { label: categoria, emoji: 'piramide', hint: 'El mayor arriba' };
+            $('categoria-texto').innerHTML = `${icono(c.emoji)} ${escapeHTML(c.label)}`;
             $('categoria-hint').textContent = c.hint;
         }
 
@@ -432,13 +500,14 @@
                 startTimer(data.transcurrido || 0);
             } catch (e) {
                 console.error(e);
+                document.body.classList.remove('jugando');
                 $('categoria-texto').textContent = 'Servidor no disponible';
                 $('categoria-hint').textContent = '';
                 $('pyramid-wrap').classList.add('hidden');
                 $('actions').classList.add('hidden');
                 $('result-slot').innerHTML = `
                     <div class="panel offline">
-                        <div class="big">😴</div>
+                        <div class="big"><i class="ic ic-luna"></i></div>
                         <p>No hemos podido cargar el reto de hoy. Puede que el servidor esté despertando.</p>
                         <button class="btn primary" onclick="location.reload()">Reintentar</button>
                     </div>`;
@@ -526,7 +595,7 @@
                 const clases = ['heart'];
                 if (perdido) clases.push('lost');
                 if (rompiendo && i === intentos) clases.push('breaking');
-                html += `<span class="${clases.join(' ')}">${perdido ? '🤍' : '❤️'}</span>`;
+                html += `<span class="${clases.join(' ')}">${'<i class="ic ic-corazon"></i>'}</span>`;
             }
             $('corazones').innerHTML = html;
             $('corazones').setAttribute('aria-label', `${intentos} de ${VIDAS_MAX} vidas`);
@@ -571,7 +640,7 @@
                     return;
                 }
                 const ok = (data.aciertos || []).filter(Boolean).length;
-                setMensaje(`❌ ${ok}/10 en su sitio. Te ${intentos === 1 ? 'queda 1 vida' : `quedan ${intentos} vidas`}.`, 'bad');
+                setMensaje(`${ok}/10 en su sitio. Te ${intentos === 1 ? 'queda 1 vida' : `quedan ${intentos} vidas`}.`, 'bad');
                 setTimeout(() => cards.forEach(c => c.classList.remove('card-error')), 600);
             } catch (e) {
                 console.error(e);
@@ -628,8 +697,17 @@
             });
         }
 
+        // Con sitio a los lados, el resultado sale junto a la pirámide; si no, debajo y con el scroll normal.
+        const ancha = matchMedia('(min-width: 1000px) and (min-height: 560px)');
+        function acabada() {
+            document.body.classList.add('acabada');
+            document.body.classList.toggle('jugando', ancha.matches);
+        }
+        ancha.addEventListener('change', () => { if (document.body.classList.contains('acabada')) acabada(); });
+
         function finalizarJuego(victoria, data) {
             juegoTerminado = true;
+            acabada();
             clearInterval(timerInterval);
             const tiempo = data.tiempo;
             $('timer').textContent = formatearTiempo(tiempo);
@@ -673,6 +751,10 @@
                 setMensaje('Esta era la solución correcta. Las rojas estaban mal colocadas.', 'bad');
             }
             pintarResultado(resultado);
+            // Si el resultado queda debajo se baja solo hasta él, tras dejar ver un momento cómo ha quedado la pirámide.
+            setTimeout(() => {
+                if (!ancha.matches) $('result-slot').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 1200);
         }
 
         // ---------- Resultado y compartir ----------
@@ -686,16 +768,15 @@
         const gridEmoji = h => h.map(fila => fila.map(ok => ok ? '🟩' : '🟥').join('')).join('\n');
 
         function textoCompartir(r) {
-            const c = CATEGORIAS[r.categoria] || { emoji: '🔺', label: r.categoria };
-            const vidas = '❤️'.repeat(r.vidas) + '🤍'.repeat(VIDAS_MAX - r.vidas);
+            const c = CATEGORIAS[r.categoria] || { emoji: 'piramide', label: r.categoria };
             const historial = r.historial || [];
             const aciertos = historial.length ? historial[historial.length - 1].filter(Boolean).length : 0;
             const url = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}` : '';
             const cabecera = r.victoria
-                ? `🔺 ¡He completado La Pirámide #${r.reto} en PokeArcade!\n${c.emoji} Categoría: ${c.label}\n⏱️ En ${formatearTiempo(r.tiempo)} · ${vidas}${historial.length === 1 ? ' · ¡a la primera! 🤯' : ''}`
-                : `🔺 La Pirámide #${r.reto} de PokeArcade me ha ganado hoy 💀\n${c.emoji} Categoría: ${c.label}\n🎯 Me quedé en ${aciertos}/10 aciertos`;
+                ? `¡He completado La Pirámide #${r.reto} en PokeArcade!\nCategoría: ${c.label}\nEn ${formatearTiempo(r.tiempo)} · ${r.vidas}/${VIDAS_MAX} vidas${historial.length === 1 ? ' · ¡a la primera!' : ''}`
+                : `La Pirámide #${r.reto} de PokeArcade me ha ganado hoy\nCategoría: ${c.label}\nMe quedé en ${aciertos}/10 aciertos`;
             const reto = r.victoria ? '¿Me superas?' : '¿Lo haces mejor?';
-            return `${cabecera}\n\n${gridEmoji(historial)}\n\n${reto}${url ? ` 👉 ${url}` : ''}`;
+            return `${cabecera}\n\n${gridEmoji(historial)}\n\n${reto}${url ? ` ${url}` : ''}`;
         }
 
         async function compartir() {
@@ -704,10 +785,10 @@
             const texto = textoCompartir(r);
             try {
                 if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-                    await navigator.share({ text: texto });
+                    await navigator.share({ text: tr(texto) });
                 } else {
-                    await navigator.clipboard.writeText(texto);
-                    toast('📋 Resultado copiado. ¡Pégalo donde quieras!');
+                    await navigator.clipboard.writeText(tr(texto));
+                    toast('Resultado copiado. ¡Pégalo donde quieras!');
                 }
             } catch (e) {
                 if (e.name !== 'AbortError') toast('No se pudo copiar el resultado.', 'error');
@@ -726,7 +807,7 @@
 
         function pintarResultado(r) {
             const aciertosFinales = r.historial?.length ? r.historial[r.historial.length - 1].filter(Boolean).length : (r.victoria ? 10 : 0);
-            const titulo = r.victoria ? '🎉 ¡Pirámide completada!' : '💀 Sin vidas';
+            const titulo = r.victoria ? '¡Pirámide completada!' : '<i class="ic ic-calavera"></i> Sin vidas';
             const sub = r.victoria
                 ? (Auth.user ? 'Tu tiempo ya está en el ranking de hoy.' : 'Inicia sesión mañana para entrar en el ranking.')
                 : '¡Mañana tienes otra oportunidad!';
@@ -740,10 +821,11 @@
                         <div><b>${r.historial?.length || 0}/${VIDAS_MAX}</b><span>Intentos</span></div>
                         <div><b>${aciertosFinales}/10</b><span>Aciertos</span></div>
                     </div>
-                    <div class="result-grid">${escapeHTML(gridEmoji(r.historial || [])).replace(/\n/g, '<br>')}</div>
+                    <div class="result-grid">${cuadros(gridEmoji(r.historial || []))}</div>
                     <div class="result-actions">
-                        <button class="btn primary" onclick="compartir()">📤 Compartir resultado</button>
-                        <a class="btn primary" href="./rastreo.html">🕵️ Jugar a Rastreo</a>
+                        <button class="btn primary" onclick="compartir()"><i class="ic ic-compartir"></i> Compartir resultado</button>
+                        <a class="btn primary" href="./rastreo.html"><i class="ic ic-huella"></i> Jugar a Rastreo</a>
+                        <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
                     </div>
                     <div class="countdown">Siguiente pirámide en <b id="countdown">--:--:--</b></div>
                     <div id="debug-container"></div>
@@ -773,6 +855,7 @@
         // Si ya jugó hoy, enseñamos su pirámide final y el resultado en lugar de borrar la página.
         function mostrarPartidaGuardada(r) {
             juegoTerminado = true;
+            acabada();
             mostrarCategoria(r.categoria);
             intentos = r.vidas;
             historial = r.historial || [];
@@ -809,13 +892,14 @@
         // La cuenta ya jugó hoy (por ejemplo, desde otro dispositivo) y aquí no hay datos guardados.
         function mostrarYaJugadoSinDatos() {
             juegoTerminado = true;
+            document.body.classList.remove('jugando');
             $('categoria-texto').textContent = '¡Vuelve mañana!';
             $('categoria-hint').textContent = 'Tu cuenta ya ha jugado la pirámide de hoy.';
             $('pyramid-wrap').classList.add('hidden');
             $('actions').classList.add('hidden');
             $('result-slot').innerHTML = `
                 <div class="panel result">
-                    <div class="result-actions"><a class="btn primary" href="./rastreo.html">🕵️ Mientras, juega a Rastreo</a></div>
+                    <div class="result-actions"><a class="btn primary" href="./rastreo.html"><i class="ic ic-huella"></i> Mientras, juega a Rastreo</a> <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a></div>
                     <div class="countdown">Siguiente pirámide en <b id="countdown">--:--:--</b></div>
                 </div>`;
             iniciarCountdown();
@@ -834,7 +918,6 @@
         async function cargarLeaderboard() {
             const lista = $('daily-list');
             const yo = Auth.user;
-            const medallas = ['🥇', '🥈', '🥉'];
             try {
                 const esHoy = leaderboardModo === 'hoy';
                 const data = await api(esHoy ? '/leaderboard_tiempo' : '/leaderboard_racha');
@@ -843,11 +926,11 @@
                     return;
                 }
                 lista.innerHTML = data.map((i, n) => {
-                    const val = esHoy ? formatearTiempo(i.tiempo_hoy) : `🔥 ${i.mejor_racha}`;
+                    const val = esHoy ? escapeHTML(formatearTiempo(i.tiempo_hoy)) : `<i class="ic ic-llama"></i> ${Number(i.mejor_racha)}`;
                     return `<li class="${i.username === yo ? 'me' : ''}">
-                        <span class="pos">${medallas[n] || n + 1}</span>
+                        <span class="pos">${puesto(n)}</span>
                         <span class="who">${escapeHTML(i.username)}</span>
-                        <span class="val">${escapeHTML(val)}</span>
+                        <span class="val">${val}</span>
                     </li>`;
                 }).join('');
             } catch (e) {

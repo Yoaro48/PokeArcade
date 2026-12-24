@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <title>Rareza con el chat · PokeArcade</title>
+    <meta name="description" content="Rareza con tu chat de Twitch: sale una pregunta y puntúan los tres que piensen en el Pokémon más raro.">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Rareza con el chat · PokeArcade">
+    <meta property="og:description" content="Rareza con tu chat de Twitch: sale una pregunta y puntúan los tres que piensen en el Pokémon más raro.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=18">
+    <link rel="stylesheet" href="./assets/common.css?v=18">
+    <link rel="stylesheet" href="./assets/directo.css?v=18">
+    <script src="./assets/i18n.js?v=18"></script>
+    <script src="./assets/common.js?v=18"></script>
+    <script src="./assets/directo.js?v=18"></script>
+    <style>
+        :root { --gema: #8f86e6; }
+        .titulo-juego .emoji { color: var(--gema); }
+        .escena { flex: 1 1 0; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; text-align: center; overflow: hidden;
+            background: radial-gradient(120% 90% at 50% 0%, #33305a 0%, var(--bg-2) 62%); }
+        .escena .lema { margin: 0; color: #b9b3f5; font-weight: 700; font-size: 0.95rem; flex: none; }
+        .escena .pregunta { margin: 0; font-family: var(--font-cifras); font-size: 2.1rem; font-weight: 600; line-height: 1.08; text-wrap: balance; flex: none; }
+        .escena .medio { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; }
+        #zona-reloj { display: flex; align-items: center; gap: 12px; flex: none; }
+        #zona-reloj .reloj { flex: 1; } #zona-reloj .segundos { min-width: 2ch; text-align: right; }
+        #zona-reloj.cerrado .reloj span { background: var(--yellow); }
+
+        /* Mientras se responde: cae una gema por cada respuesta, sin decir cuál es */
+        .cuantas { font-family: var(--font-cifras); font-size: 1.3rem; display: flex; align-items: baseline; gap: 10px; justify-content: center; }
+        .cuantas b { font-size: 3.4rem; line-height: 1; color: var(--yellow); }
+        .gemas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: center; max-width: 620px; font-size: 1.7rem; overflow: hidden; }
+        .gemas i { animation: gema 0.35s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+        .gemas i:nth-child(5n) { color: #6fd0e8; } .gemas i:nth-child(5n+1) { color: #a99fff; } .gemas i:nth-child(5n+2) { color: #f28fc6; } .gemas i:nth-child(5n+3) { color: #7ddc9a; } .gemas i:nth-child(5n+4) { color: #f5c542; }
+        @keyframes gema { from { transform: translateY(-26px) scale(0.3); opacity: 0; } }
+        .consejo { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 56ch; }
+        .guardada { color: var(--green); font-weight: 700; }
+
+        /* Al cerrar: el podio del chat */
+        .podio-chat { flex: 1 1 0; min-height: 0; width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 12px; align-items: end; justify-content: center; }
+        .escalon { --c: #f5c542; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; animation: escalon 0.45s ease-out backwards; }
+        .escalon.e2 { --c: #c9d1da; order: -1; } .escalon.e3 { --c: #d99255; animation-delay: 0s; } .escalon.e2 { animation-delay: 0.25s; } .escalon.e1 { animation-delay: 0.5s; }
+        .escalon .arte { flex: 1 1 0; min-height: 0; container-type: size; display: grid; place-items: end center; }
+        .escalon img { width: min(100cqw, 100cqh, 210px); height: min(100cqw, 100cqh, 210px); object-fit: contain; filter: drop-shadow(0 4px 0 var(--sombra)); }
+        .escalon .poke { font-family: var(--font-cifras); font-size: 1.35rem; font-weight: 600; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .escalon .base { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 8px; border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--c) 24%, #12151b); border: 2px solid var(--c); border-bottom: 0; }
+        .escalon.e1 .base { min-height: 118px; } .escalon.e2 .base { min-height: 98px; } .escalon.e3 .base { min-height: 82px; }
+        .escalon .quien { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .escalon .valor { font-family: var(--font-cifras); font-size: 1.9rem; line-height: 1; color: var(--c); }
+        .escalon small { color: var(--muted); font-size: 0.8rem; min-height: 1.1em; }
+        @keyframes escalon { from { transform: translateY(40px); opacity: 0; } }
+
+        /* Debajo: tu respuesta contra la media, y las que más y menos valían */
+        .cierre { flex: none; width: 100%; display: grid; gap: 8px; }
+        .cara-a-cara { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .cara-a-cara > span { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 8px; background: #12151b; border: 2px solid var(--border); font-weight: 600; }
+        .cara-a-cara .gana { border-color: var(--yellow); }
+        .cara-a-cara b { font-family: var(--font-cifras); font-size: 1.4rem; line-height: 1; color: var(--yellow); }
+        .cara-a-cara img, .extremo img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+        .extremos { display: flex; flex-wrap: wrap; gap: 4px 20px; justify-content: center; font-size: 0.88rem; color: var(--muted); }
+        .extremos > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+        .extremo { display: inline-flex; align-items: center; gap: 2px; color: var(--text); font-weight: 600; } .extremo i { font-style: normal; color: var(--yellow); margin-left: 4px; }
+
+        .mi-respuesta .input.tapada { -webkit-text-security: disc; }
+        .ranking .val { font-family: var(--font-cifras); font-weight: 600; font-size: 1.1rem; color: #b9b3f5; }
+        .ranking li.yo { outline: 2px solid var(--yellow); outline-offset: -2px; }
+        .bloque h2 .n-lista { color: var(--muted); font-weight: 500; }
+        @media (max-width: 900px) {
+            .escena { padding: 8px 10px; gap: 6px; } .escena .lema { font-size: 0.8rem; } .escena .pregunta { font-size: 1.3rem; } .escena .medio { gap: 6px; }
+            .cuantas { font-size: 1rem; } .cuantas b { font-size: 2.2rem; } .gemas { font-size: 1.15rem; gap: 4px; } .consejo { font-size: 0.8rem; }
+            .podio-chat { gap: 6px; } .escalon .poke { font-size: 0.95rem; } .escalon .quien { font-size: 0.8rem; } .escalon .valor { font-size: 1.4rem; } .escalon small { font-size: 0.7rem; }
+            .escalon .base { padding: 4px; } .escalon.e1 .base { min-height: 84px; } .escalon.e2 .base { min-height: 72px; } .escalon.e3 .base { min-height: 62px; }
+            .cara-a-cara > span { padding: 2px 8px; font-size: 0.8rem; } .cara-a-cara b { font-size: 1.1rem; } .extremos { font-size: 0.74rem; } .cara-a-cara img, .extremo img { width: 24px; height: 24px; }
+        }
+        /* Ventana muy baja (móvil en horizontal o con el teclado abierto): solo lo necesario */
+        @media (max-width: 960px) {
+            body.jugando.bajo .extremos, body.jugando.bajo .gemas, body.jugando.bajo .consejo, body.jugando.bajo:not(.limpia) .versus { display: none; }
+            body.jugando.bajo .escena { gap: 3px; padding: 5px 10px; } body.jugando.bajo .escena .pregunta { font-size: 1.1rem; }
+            body.jugando.bajo .escalon .base { min-height: 0; } body.jugando.bajo .escalon small { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .gemas i, .escalon { animation: none; } }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./assets/logo.svg" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub">Rareza con el chat</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji"><i class="ic ic-lupa"></i></span> Rareza con el chat</h1>
+            <p>Sale una pregunta y todo el chat piensa a la vez. Puntúan los tres que digan el Pokémon más raro.</p>
+        </section>
+
+        <section class="preparar" id="preparar">
+            <form class="panel" onsubmit="event.preventDefault(); empezar()">
+                <div class="grupo">
+                    <span class="rotulo">Quién juega</span>
+                    <div class="opciones" id="op-modo"></div>
+                </div>
+                <div class="grupo" id="grupo-canal">
+                    <label class="rotulo" for="canal">Tu canal de Twitch</label>
+                    <div class="canal"><span>twitch.tv/</span><input class="input" id="canal" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Preguntas</span>
+                    <div class="opciones" id="op-dificultad"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Tiempo por ronda</span>
+                    <div class="opciones" id="op-segundos"></div>
+                </div>
+                <div class="grupo">
+                    <span class="rotulo">Rondas</span>
+                    <div class="opciones" id="op-rondas"></div>
+                </div>
+                <div class="form-error" id="error" role="alert"></div>
+                <button class="btn primary big" id="btn-empezar" type="submit" style="width:100%">Empezar</button>
+            </form>
+            <aside class="panel">
+                <h2>Cómo funciona</h2>
+                <ol>
+                    <li>Sale una pregunta, por ejemplo <b>Pokémon de tipo Fuego</b>, y cada uno escribe en el chat uno que valga. Se puede cambiar: cuenta el último.</li>
+                    <li>Cuanto <b>más raro</b>, más vale, de 1 a 100. Si lo decís varios, <b>os repartís los puntos</b>: copiar sale mal.</li>
+                    <li>Solo puntúan <b>los 3 mejores del chat</b>: 3, 2 y 1. Los demás salen a la derecha, sin puntos.</li>
+                    <li>Tú también respondes, y lo que escribes no se ve en pantalla. Ganas la ronda si el tuyo es más raro que <b>la media del chat</b>.</li>
+                    <li>La rareza <b>se corrige con lo que responde la gente</b>: si todos dicen el mismo, deja de ser raro.</li>
+                </ol>
+            </aside>
+        </section>
+
+        <section class="hidden" id="directo">
+            <div class="estado-barra">
+                <span class="chip" id="conexion"><span class="punto"></span> <span id="conexion-texto"></span></span>
+                <span class="chip" id="ronda-num"></span>
+                <span class="hueco"></span>
+                <button class="btn" type="button" id="btn-limpia" onclick="pantallaLimpia()">Pantalla limpia</button>
+                <button class="btn ghost" type="button" onclick="terminar()">Terminar</button>
+            </div>
+            <div class="directo">
+                <div>
+                    <div class="versus">
+                        <div class="panel"><span class="nombre">Streamer</span><span class="num" id="pts-streamer">0</span></div>
+                        <span class="vs">vs</span>
+                        <div class="panel chat"><span class="nombre">Chat</span><span class="num" id="pts-chat">0</span></div>
+                    </div>
+                    <div class="panel escena">
+                        <p class="lema" id="lema"></p>
+                        <h2 class="pregunta" id="pregunta"></h2>
+                        <div class="medio" id="medio"></div>
+                        <div id="zona-reloj"><div class="reloj" id="reloj"><span></span></div><div class="segundos" id="segundos"></div></div>
+                    </div>
+                    <form class="mi-respuesta" id="mi-respuesta" onsubmit="event.preventDefault(); responder()">
+                        <input class="input tapada" id="respuesta" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tu respuesta" aria-label="Tu respuesta">
+                        <button class="btn" type="button" id="btn-ver" onclick="destapar()" aria-pressed="false" title="Enseñar lo que escribo" aria-label="Enseñar lo que escribo"><i class="ic ic-ojo"></i></button>
+                        <button class="btn primary" type="submit">Responder</button>
+                    </form>
+                    <div class="controles">
+                        <button class="btn" type="button" id="btn-cerrar" onclick="accion('cerrar')">Cerrar ronda</button>
+                        <button class="btn primary big hidden" type="button" id="btn-siguiente" onclick="siguiente()">Siguiente ronda</button>
+                        <button class="btn hidden" type="button" id="btn-pausa" onclick="alternarPausa()">Pausar</button>
+                    </div>
+                </div>
+                <aside class="panel">
+                    <div class="bloque">
+                        <h2><span id="titulo-ronda">Han respondido</span> <span class="n-lista" id="n-ronda"></span></h2>
+                        <ol class="ranking" id="lista-ronda"></ol>
+                    </div>
+                    <div class="bloque">
+                        <h2>Los mejores del chat</h2>
+                        <ol class="ranking" id="ranking"></ol>
+                        <p class="muted" id="participantes"></p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="panel final hidden" id="final"></section>
+    </main>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak, The Pokémon Company ni Twitch.
+    </footer>
+
+    <script>
+        // ---------- Ajustes ----------
+        const OPCIONES = {
+            modo: [['twitch', 'Con mi chat de Twitch', 'directo'], ['prueba', 'Con un chat de prueba', 'engranes']],
+            dificultad: [['facil', 'Fáciles'], ['dificil', 'Difíciles']],
+            segundos: [[20, '20 s'], [30, '30 s'], [45, '45 s'], [60, '60 s']],
+            rondas: [[5, '5'], [10, '10'], [20, '20'], [0, 'Sin límite']],
+        };
+        const ESPERA = 12;       // segundos que se ve el podio antes de la siguiente ronda
+        let aj = { modo: 'twitch', dificultad: 'facil', segundos: 30, rondas: 10 };
+        try { aj = { ...aj, ...JSON.parse(localStorage.getItem('rareza_chat_ajustes') || '{}') }; } catch (e) { /* los de siempre */ }
+        const pintarPreparar = () => $('grupo-canal').classList.toggle('hidden', aj.modo !== 'twitch');
+
+        // ---------- Mensajes del chat (los lee Chat, en assets/directo.js) ----------
+        function recibirMensaje(usuario, nombre, texto) {
+            // La conversación normal no se manda: las respuestas son cortas.
+            if (st?.estado !== 'jugando' || texto.length > 40 || texto.startsWith('!')) return;
+            Chat.cola.push({ usuario: usuario.slice(0, 40), nombre: nombre.slice(0, 40), texto });
+        }
+        function mensajeDePrueba() {
+            const e = st?.ejemplos, r = Math.random();
+            return !e?.length ? '' : r < 0.12 ? 'jajaja qué difícil' : r < 0.2 ? 'Pikachu' : e[Math.floor(Math.random() * e.length)];
+        }
+
+        // ---------- Partida ----------
+        let st = null, finLocal = 0, latidoT = null, esperaT = null, sigueEn = 0, pausado = false;
+
+        async function empezar() {
+            $('error').textContent = '';
+            const canal = nombreCanal($('canal').value);
+            if (aj.modo === 'twitch' && !canal) { $('error').textContent = 'Escribe el nombre de tu canal, tal y como sale en la dirección de Twitch.'; $('canal').focus(); return; }
+            localStorage.setItem('rareza_chat_ajustes', JSON.stringify(aj));
+            const b = $('btn-empezar'); b.disabled = true; b.textContent = aj.modo === 'twitch' ? 'Conectando…' : 'Empezando…';
+            try {
+                if (aj.modo === 'twitch') { guardarCanal(canal); await Chat.conectar(canal); }
+                else Chat.simular(25, 450);
+                await nuevaPartida();
+            } catch (e) { Chat.cerrar(); $('error').textContent = e.message; }
+            finally { b.disabled = false; b.textContent = 'Empezar'; }
+        }
+        async function nuevaPartida() {
+            pausado = false; $('btn-pausa').textContent = 'Pausar';
+            const { dificultad, segundos, rondas } = aj;
+            const s = await api('/rareza-chat/partida', { method: 'POST', body: JSON.stringify({ dificultad, segundos, rondas, prueba: aj.modo === 'prueba' }) });
+            $('preparar').classList.add('hidden'); $('final').classList.add('hidden'); $('directo').classList.remove('hidden');
+            document.body.classList.add('jugando'); scrollTo(0, 0);
+            st = null; recibir(s);
+            clearInterval(latidoT); latidoT = setInterval(latido, 500);
+        }
+        let latiendo = false;
+        async function latido() {
+            if (st?.estado !== 'jugando' || latiendo) return;
+            latiendo = true;
+            const mensajes = Chat.cola.splice(0, 300);
+            try { recibir(await api(`/rareza-chat/${st.id}/latido`, { method: 'POST', body: JSON.stringify({ ronda: st.numero, mensajes }) })); }
+            catch (e) {
+                if (e.status === 404) { toast(e.message, 'error'); volver(); }
+                else Chat.cola.unshift(...mensajes);        // se reintenta en el siguiente latido
+            } finally { latiendo = false; }
+        }
+        async function accion(ruta, cuerpo) {
+            try { recibir(await api(`/rareza-chat/${st.id}/${ruta}`, { method: 'POST', body: JSON.stringify(cuerpo || {}) })); return true; }
+            catch (e) { toast(e.message, 'error'); return false; }
+        }
+        async function responder() {
+            const t = $('respuesta').value.trim();
+            if (!t || st?.estado !== 'jugando') return;
+            if (await accion('respuesta', { nombre: t })) { $('respuesta').value = ''; Sonidos.bien(); toast('Tu respuesta está guardada'); }
+        }
+        // Lo que escribe quien hace el directo sale tapado: si se viera, el chat lo copiaría.
+        function destapar() {
+            const tapada = $('respuesta').classList.toggle('tapada');
+            $('btn-ver').setAttribute('aria-pressed', !tapada);
+            $('respuesta').focus();
+        }
+        async function siguiente() {
+            clearTimeout(esperaT); sigueEn = 0;
+            if (!st || st.estado === 'jugando') return;
+            if (st.ultima) return mostrarFinal();
+            Chat.cola = [];
+            await accion('siguiente');
+        }
+
+        function recibir(s) {
+            if (st && st.id === s.id && (s.numero < st.numero || (s.numero === st.numero && st.estado !== 'jugando' && s.estado === 'jugando'))) return;   // respuesta atrasada
+            const antes = st, nueva = !antes || antes.id !== s.id || antes.numero !== s.numero;
+            st = s; finLocal = performance.now() + s.queda * 1000;
+            if (nueva) pintarRonda();
+            pintar();
+            if (!nueva && antes.estado === 'jugando' && s.estado !== 'jugando') resultado();
+        }
+        function resultado() {
+            if (st.resultado.n_chat || st.resultado.yo) { Sonidos.bien(); lanzarConfeti(); } else Sonidos.mal();
+            if (pausado) sigueEn = 0; else programar();
+        }
+        function programar() {
+            clearTimeout(esperaT); sigueEn = performance.now() + ESPERA * 1000; esperaT = setTimeout(siguiente, ESPERA * 1000);
+        }
+        function alternarPausa() {
+            pausado = !pausado;
+            $('btn-pausa').textContent = pausado ? 'Seguir solo' : 'Pausar';
+            if (pausado) { clearTimeout(esperaT); sigueEn = 0; } else programar();
+        }
+
+        // ---------- Pintar ----------
+        const GEMAS = 60;        // como mucho
+        function pintarRonda() {
+            $('pregunta').textContent = st.categoria;
+            $('medio').innerHTML = `<div class="cuantas"><b id="cuantas">0</b> <span id="cuantas-texto"></span></div>
+                <div class="gemas" id="gemas"></div>
+                <p class="consejo" id="consejo"></p>`;
+            $('respuesta').value = '';
+            setTimeout(() => $('respuesta').focus({ preventScroll: true }), 50);
+        }
+        function pintar() {
+            const jugando = st.estado === 'jugando', r = st.resultado;
+            $('ronda-num').textContent = st.rondas ? `Ronda ${st.numero} de ${st.rondas}` : `Ronda ${st.numero}`;
+            $('pts-streamer').textContent = st.marcador.streamer; $('pts-chat').textContent = st.marcador.chat;
+            for (const [id, ver] of [['mi-respuesta', jugando], ['btn-cerrar', jugando], ['zona-reloj', jugando], ['btn-siguiente', !jugando], ['btn-pausa', !jugando]]) $(id).classList.toggle('hidden', !ver);
+            pintarRanking(st);
+            if (jugando) {
+                const n = st.n_dentro + st.yo;
+                $('lema').textContent = 'Escribe en el chat el más raro que se te ocurra';
+                $('cuantas').textContent = n; $('cuantas-texto').textContent = n === 1 ? 'respuesta' : 'respuestas';
+                for (let i = $('gemas').childElementCount; i < Math.min(n, GEMAS); i++) $('gemas').insertAdjacentHTML('beforeend', icono('gema'));
+                $('consejo').innerHTML = st.yo ? '<span class="guardada">Tu respuesta está guardada. Puedes cambiarla.</span>' : 'Si lo decís varios, os repartís los puntos.';
+                $('titulo-ronda').textContent = 'Han respondido'; $('n-ronda').textContent = st.n_dentro || '';
+                const mas = st.n_dentro - st.dentro.length;
+                $('lista-ronda').innerHTML = st.dentro.map(x => `<li class="sin"><span class="n">${escapeHTML(x)}</span>${icono('check')}</li>`).join('') + (mas > 0 ? `<li class="sin"><span>y ${mas} más</span></li>` : '')
+                    || filasVacias('Puntúan los 3 más raros: 3, 2 y 1.');
+            } else if ($('medio').dataset.ronda !== `${st.id}:${st.numero}`) pintarPodio(r);
+            $('medio').dataset.ronda = jugando ? '' : `${st.id}:${st.numero}`;
+        }
+        const extremo = p => `<span class="extremo"><img src="${spriteURL(p.id)}" alt=""><span data-notr>${escapeHTML(p.name)}</span><i>${p.rareza}</i></span>`;
+        function pintarPodio(r) {
+            $('lema').textContent = !r.n_chat && !r.yo ? 'Nadie ha respondido' : r.gana === 'chat' ? '¡Punto para el chat!' : r.gana === 'streamer' ? '¡Punto para el streamer!' : '¡Empate!';
+            const mejores = r.chat.filter(x => x.puntos);
+            const escalones = mejores.map((x, i) => `<div class="escalon e${i + 1}">
+                <span class="arte"><img src="${artURL(x.pokemon.id)}" alt=""></span>
+                <span class="poke" data-notr>${escapeHTML(x.pokemon.name)}</span>
+                <div class="base"><span class="quien" data-notr>${escapeHTML(x.nombre)}</span><span class="valor">${x.valor}</span>
+                    <small>${x.repetido > 1 ? `${x.rareza} entre ${x.repetido}` : ''}</small></div></div>`).join('');
+            const cara = r.yo || r.n_chat ? `<div class="cara-a-cara">
+                ${r.yo ? `<span class="${r.gana === 'streamer' ? 'gana' : ''}"><span>Streamer</span><img src="${spriteURL(r.yo.pokemon.id)}" alt=""><span data-notr>${escapeHTML(r.yo.pokemon.name)}</span><b>${r.yo.rareza}</b></span>` : ''}
+                ${r.n_chat ? `<span class="${r.gana === 'chat' ? 'gana' : ''}"><span>Media del chat</span><b>${r.media}</b></span>` : ''}</div>` : '';
+            $('medio').innerHTML = `${mejores.length ? `<div class="podio-chat" style="--n:${mejores.length}">${escalones}</div>` : ''}
+                <div class="cierre">${cara}<div class="extremos">
+                    <div><span>Lo más típico:</span>${r.tipicos.map(extremo).join('')}</div>
+                    <div><span>Lo más raro:</span>${r.raros.map(extremo).join('')}</div></div></div>`;
+            $('titulo-ronda').textContent = 'Respuestas del chat'; $('n-ronda').textContent = r.n_chat || '';
+            $('lista-ronda').innerHTML = filasRonda(r.chat, x => `<small data-notr>${escapeHTML(x.pokemon.name)}</small><span class="val">${x.valor}</span>`, r.n_chat)
+                || filasVacias('El chat no ha dicho ninguno que valga.');
+        }
+        setInterval(() => {
+            if (!st) return;
+            if (st.estado === 'jugando') {
+                const queda = Math.max(0, (finLocal - performance.now()) / 1000);
+                $('zona-reloj').classList.toggle('cerrado', queda <= 0);
+                $('segundos').textContent = queda <= 0 ? '…' : Math.ceil(queda);
+                $('reloj').classList.toggle('poco', queda <= 5 && queda > 0);
+                $('reloj').firstElementChild.style.width = queda <= 0 ? '100%' : `${Math.min(100, 100 * queda / st.segundos)}%`;
+            } else {
+                const s = Math.ceil((sigueEn - performance.now()) / 1000), base = st.ultima ? 'Ver resultado' : 'Siguiente ronda';
+                const t = sigueEn && s > 0 ? `${base} (${s})` : base;
+                if ($('btn-siguiente').textContent !== t) $('btn-siguiente').textContent = t;
+            }
+        }, 100);
+
+        // ---------- Final ----------
+        function terminar() { if (!st || (!st.ranking.length && !st.marcador.streamer)) return volver(); mostrarFinal(); }
+        function mostrarFinal() {
+            clearInterval(latidoT); clearTimeout(esperaT); sigueEn = 0;
+            const { chat, streamer } = st.marcador;
+            $('directo').classList.add('hidden');
+            document.body.classList.remove('jugando');
+            $('final').innerHTML = `
+                <h2>${chat > streamer ? '¡Gana el chat!' : streamer > chat ? '¡Gana el streamer!' : '¡Empate!'}</h2>
+                <p class="muted" style="font-size:1.2rem; margin:0"><span>Streamer</span> <b style="color:var(--text)">${streamer} – ${chat}</b> <span>Chat</span></p>
+                ${st.ranking.length ? `<ol class="ranking">${filasRanking(st.ranking)}</ol>` : ''}
+                <div class="controles">
+                    <button class="btn primary big" type="button" onclick="revancha()">Otra partida</button>
+                    <button class="btn" type="button" onclick="volver()">Cambiar ajustes</button>
+                    <a class="btn" href="./"><i class="ic ic-mando"></i> Volver al menú</a>
+                </div>`;
+            $('final').classList.remove('hidden');
+            lanzarConfeti();
+        }
+        async function revancha() { try { Chat.cola = []; await nuevaPartida(); } catch (e) { toast(e.message, 'error'); } }
+        function volver() {
+            clearInterval(latidoT); clearTimeout(esperaT); sigueEn = 0;
+            Chat.cerrar(); st = null;
+            document.body.classList.remove('limpia', 'jugando'); $('btn-limpia').textContent = 'Pantalla limpia';
+            $('final').classList.add('hidden'); $('directo').classList.add('hidden'); $('preparar').classList.remove('hidden');
+        }
+
+        pintarAuth($('auth-section'));
+        $('canal').value = canalGuardado();
+        pintarElecciones(OPCIONES, aj, pintarPreparar);
+        pintarPreparar();
+    </script>
+</body>
+</html>

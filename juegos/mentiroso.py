@@ -47,6 +47,8 @@ class Jugador(JugadorBase):
     vidas: int = VIDAS
     espectador: bool = False
     eliminado_en: int = 0
+    superados: int = 0      # retos que ha demostrado
+    pillados: int = 0       # mentirosos que ha cazado
 
     @property
     def vivo(self) -> bool:
@@ -54,7 +56,7 @@ class Jugador(JugadorBase):
 
     def publico(self) -> dict:
         return {**super().publico(), "vidas": self.vidas, "vivo": self.vivo, "espectador": self.espectador,
-                "eliminado_en": self.eliminado_en}
+                "eliminado_en": self.eliminado_en, "superados": self.superados, "pillados": self.pillados}
 
 
 @dataclass
@@ -112,7 +114,7 @@ async def empezar(sala: Sala) -> None:
     for j in sala.jugadores.values():
         j.espectador = False
         j.vidas = sala.vidas_iniciales
-        j.eliminado_en = 0
+        j.eliminado_en = j.superados = j.pillados = 0
     sala.ronda, sala.tipos_usados, sala.ganador, sala.contador_elim = 0, [], None, 0
     sala.abre = random.choice(sala.vivos()).id
     for j in sala.jugadores.values():
@@ -169,11 +171,15 @@ async def bucle(sala: Sala) -> None:
         cumplido = hecho and len(sala.nombrados) >= sala.puja
         perdedor = sala.jugadores[sala.acusador if cumplido else sala.pujador]
         perdedor.vidas = max(0, perdedor.vidas - 1)
+        if cumplido:
+            sala.jugadores[sala.pujador].superados += 1
+        else:
+            sala.jugadores[sala.acusador].pillados += 1
         if perdedor.vidas == 0:
             sala.contador_elim += 1
             perdedor.eliminado_en = sala.contador_elim
         validos = POR_TIPO[sala.tipo]
-        faltaron = [p["name"] for p in validos if p["id"] not in sala.nombrados]
+        faltaron = [pd.resumen(p) for p in validos if p["id"] not in sala.nombrados]
         sala.resultado = {
             "cumplido": cumplido, "perdedor": perdedor.id, "pujador": sala.pujador, "acusador": sala.acusador,
             "objetivo": sala.puja, "nombrados": len(sala.nombrados), "existen": len(validos),
@@ -259,11 +265,6 @@ def crear_sala():
     return {"codigo": crear_sala_para()}
 
 
-@router.get("/mentiroso/salas/{codigo}")
-def info_sala(codigo: str):
-    return salas.info_sala(SALAS, codigo)
-
-
 @router.websocket("/ws/mentiroso/{codigo}")
 async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar: int = 25):
     sala = await salas.abrir(ws, SALAS, codigo)
@@ -274,15 +275,14 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
     if j:   # reconexión
         await salas.reconectar(j, ws)
     else:
-        if len(sala.jugadores) >= MAX_JUGADORES:
+        if sala.llena(MAX_JUGADORES):
             await salas.rechazar(ws, "La sala está llena")
             return
-        en_curso = not sala.en_pausa()   # si la partida ya ha empezado, entra a mirar
+        en_curso = sala.estado != "lobby"   # si ya ha empezado (o acaba de terminar), entra a mirar
         j = Jugador(id=pid, nombre=salas.limpiar_nombre(nombre), avatar=salas.avatar_valido(avatar), ws=ws,
                     espectador=en_curso, vidas=0 if en_curso else sala.vidas_iniciales)
         sala.jugadores[pid] = j
-    if sala.necesita_anfitrion():
-        sala.anfitrion = pid
+    sala.reclamar_anfitrion(j)
     sala.vacia_desde = None
     await sala.difundir_estado()
 
@@ -305,14 +305,12 @@ async def ws_sala(ws: WebSocket, codigo: str, pid: str, nombre: str = "", avatar
                 if len(sala.conectados()) < MIN_JUGADORES:
                     error = "Hacen falta al menos 2 jugadores: pásale el código a alguien"
                 else:
+                    sala.quitar_ausentes()
                     await empezar(sala)
             elif t == "ajustes" and es_anfitrion and sala.en_pausa():
                 if isinstance(msg.get("vidas"), int) and 1 <= msg["vidas"] <= 5:
                     sala.vidas_iniciales = msg["vidas"]
-                    for x in sala.jugadores.values():
-                        x.vidas = sala.vidas_iniciales
-                sala.estado = "lobby"
-                await sala.difundir_estado()
+                await sala.volver_a_la_sala()
             if error:
                 await sala.enviar(j, {"t": "error", "msg": error})
     except (WebSocketDisconnect, RuntimeError, ValueError):

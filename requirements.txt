@@ -1,7 +1,7 @@
-fastapi
-uvicorn
-websockets
-python-multipart
-passlib[bcrypt]
-pandas
-pillow
+# Lo que necesita el servidor. Versiones fijas: las mismas con las que está probado.
+fastapi==0.135.1
+uvicorn==0.42.0
+websockets==17.4
+passlib[bcrypt]==1.7.4
+bcrypt==3.2.2
+pillow==13.0.0
