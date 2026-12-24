@@ -185,8 +185,16 @@ const Auth = {
 // Las sesiones de la versión anterior no tenían token: hay que volver a entrar.
 if (Auth.user && !Auth.token) localStorage.removeItem('username');
 
+// Id anónimo de este navegador: es el mismo `pid` con el que entras en las salas, y el servidor lo usa
+// para contar cuánta gente juega a cada juego (estadísticas del menú). No dice quién eres.
+const ID_JUGADOR = (() => {
+    let id = localStorage.getItem('pb_pid');
+    if (!id) { id = crypto.randomUUID?.() || String(Math.random()).slice(2); localStorage.setItem('pb_pid', id); }
+    return id;
+})();
+
 async function api(path, options = {}) {
-    const headers = { ...(options.headers || {}) };
+    const headers = { 'X-Jugador': ID_JUGADOR, ...(options.headers || {}) };
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     if (Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
     const res = await fetch(`${API_URL}${path}`, { ...options, headers });
@@ -347,4 +355,15 @@ function lanzarConfeti() {
         if (t - inicio < 3500) requestAnimationFrame(frame);
         else ctx.clearRect(0, 0, canvas.width, canvas.height);
     })(inicio);
+}
+
+// ---------- Tipos: color oficial de cada uno (para chapas de tipo) ----------
+const TIPO_COLORES = {
+    'Normal': '#9fa19f', 'Fuego': '#e62829', 'Agua': '#2980ef', 'Planta': '#3fa129', 'Eléctrico': '#fac000',
+    'Hielo': '#3dcef3', 'Lucha': '#ff8000', 'Veneno': '#9141cb', 'Tierra': '#915121', 'Volador': '#81b9ef',
+    'Psíquico': '#ef4179', 'Bicho': '#91a119', 'Roca': '#afa981', 'Fantasma': '#704170', 'Dragón': '#5060e1',
+    'Siniestro': '#624d4e', 'Acero': '#60a1b8', 'Hada': '#ef70ef',
+};
+function chapaTipo(t, extra = '') {
+    return `<span class="chapa-tipo ${extra}" style="--tc:${TIPO_COLORES[t] || '#888'}">${escapeHTML(t)}</span>`;
 }

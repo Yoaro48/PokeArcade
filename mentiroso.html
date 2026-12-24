@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¡Mentiroso! · PokeArcade</title>
+    <meta name="description" content="«Te nombro 5 Pokémon de tipo Lucha». «Yo 10». «¡Mentiroso!». Apuesta, acusa y demuéstralo contra el reloj.">
+    <meta name="theme-color" content="#0d0b2b">
+    <link rel="icon" type="image/png" href="./templates/Logo_web.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/common.css?v=15">
+    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        main { max-width: 980px; margin: 0 auto; padding: 22px clamp(10px, 3vw, 28px) 60px; }
+        .cabecera { text-align: center; margin-bottom: 14px; }
+        .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
+        .centro { max-width: 560px; margin: 0 auto; padding: 22px; text-align: center; }
+        .fila { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+        .centro .input { text-align: center; }
+        .codigo { font-family: var(--font-display); font-size: 2.6rem; letter-spacing: 8px; color: var(--yellow); }
+        .muted { color: var(--muted); }
+
+        /* Jugadores */
+        .jugadores { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; }
+        .jug { position: relative; width: 112px; padding: 10px 6px 8px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); text-align: center; transition: all 0.25s; }
+        .jug .retrato { width: 58px; height: 58px; border-radius: 14px; }
+        .jug .n { font-weight: 700; font-size: 0.85rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .jug .vidas { font-size: 0.85rem; letter-spacing: 1px; margin-top: 2px; }
+        .jug .tag { font-size: 0.7rem; color: var(--muted); }
+        .jug.turno { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(255,203,5,0.2), 0 10px 24px rgba(0,0,0,0.35); transform: translateY(-4px); }
+        .jug.fuera { opacity: 0.4; filter: grayscale(1); }
+        .jug.off { opacity: 0.55; }
+        .jug .bocadillo {
+            position: absolute; top: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 2;
+            background: #fff; color: #1a1a2e; font-weight: 800; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35); animation: pop 0.35s cubic-bezier(.2,1.6,.4,1) both;
+        }
+        .jug .bocadillo.acusa { background: #e63946; color: #fff; }
+        @keyframes pop { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
+
+        /* Mesa */
+        .categoria { text-align: center; padding: 18px; margin-bottom: 14px; }
+        .categoria .lema { font-family: var(--font-display); font-size: 1.15rem; color: #d4d6f0; }
+        .categoria .chapa-tipo { font-size: 1.6rem; padding: 8px 26px; margin: 10px 0 4px; animation: entrar-tipo 0.6s cubic-bezier(.2,1.6,.4,1) both; }
+        @keyframes entrar-tipo { from { transform: scale(0) rotate(-12deg); } to { transform: none; } }
+        .apuesta-actual { font-family: var(--font-display); font-size: 1.25rem; margin-top: 6px; }
+        .apuesta-actual b { color: var(--yellow); font-size: 2rem; }
+        .reloj { height: 8px; border-radius: 6px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 12px auto 0; max-width: 420px; }
+        .reloj div { height: 100%; background: var(--grad-oro); transition: width 0.25s linear; }
+        .reloj.rojo div { background: #e63946; }
+        .segundos { font-variant-numeric: tabular-nums; font-weight: 800; }
+
+        .controles { text-align: center; padding: 18px; }
+        .controles h2 { margin: 0 0 6px; font-family: var(--font-display); }
+        .selector-n { display: inline-flex; align-items: center; gap: 10px; margin: 8px 0; }
+        .selector-n .valor { font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; min-width: 70px; color: var(--yellow); }
+        .btn.mentira { background: linear-gradient(135deg, #ff4d6d, #b5179e); border: none; color: #fff; font-family: var(--font-display); font-size: 1.15rem; padding: 14px 30px; box-shadow: 0 8px 22px rgba(230,57,70,0.4); }
+        .btn.mentira:hover { filter: brightness(1.1); }
+        .historial { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+        .historial span { padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.07); font-size: 0.8rem; }
+
+        /* Reto */
+        .reto { text-align: center; padding: 20px; }
+        .reto h2 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; }
+        .contador-reto { font-family: var(--font-display); font-size: 3rem; font-weight: 700; margin: 8px 0; }
+        .contador-reto small { font-size: 1.2rem; color: var(--muted); }
+        .nombrados { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; min-height: 40px; }
+        .nombrados span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(46,204,113,0.18); border: 1px solid rgba(46,204,113,0.4); font-weight: 700; font-size: 0.85rem; animation: pop2 0.3s cubic-bezier(.2,1.6,.4,1) both; }
+        .nombrados img { width: 30px; height: 30px; image-rendering: pixelated; }
+        @keyframes pop2 { from { transform: scale(0); } to { transform: none; } }
+        .entrada-reto { display: flex; gap: 8px; max-width: 440px; margin: 0 auto; }
+        .entrada-reto .input { flex: 1; font-size: 1.1rem; }
+        .aviso { min-height: 1.4em; margin-top: 8px; color: #ff9aa5; font-weight: 600; }
+
+        .resultado { text-align: center; padding: 22px; }
+        .resultado .sello { display: inline-block; font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; padding: 6px 18px; border: 4px solid currentColor; border-radius: 12px; transform: rotate(-4deg); animation: sello 0.4s cubic-bezier(.2,1.6,.4,1) both; }
+        .resultado .sello.ok { color: #2ecc71; } .resultado .sello.mal { color: #ff4d6d; }
+        @keyframes sello { from { transform: rotate(-4deg) scale(2.6); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+        .resultado p { color: #d4d6f0; line-height: 1.5; }
+        .sacudir { animation: sacudir 0.45s ease; }
+        @keyframes sacudir { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./templates/Logo_web.png" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub">¡Mentiroso!</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos">🎮 <span class="pizza-text">Juegos</span></a>
+            <button class="btn icon" onclick="openModal('ayudaModal')" aria-label="Cómo se juega" title="Cómo se juega">?</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="cabecera">
+            <h1 class="titulo-juego"><span class="emoji">🤥</span> ¡Mentiroso!</h1>
+            <p class="sub">«Te nombro 5 de tipo Lucha». «Yo 10». «¡Mentiroso!». Demuéstralo contra el reloj.</p>
+        </section>
+
+        <!-- Inicio -->
+        <section class="panel centro" id="pantalla-inicio">
+            <label class="muted" for="nombre">Tu nombre</label>
+            <input class="input" id="nombre" maxlength="16" placeholder="Entrenador" style="width:100%;margin-top:6px">
+            <div class="fila">
+                <button class="btn primary big" onclick="crearSala()">👥 Crear sala</button>
+            </div>
+            <div class="fila">
+                <input class="input" id="codigo-unirse" maxlength="4" placeholder="CÓDIGO" style="width:130px;text-transform:uppercase">
+                <button class="btn" onclick="unirse()">Unirme</button>
+            </div>
+            <p class="muted" style="font-size:0.85rem;margin:14px 0 0">De 2 a 8 jugadores. Crea la sala y pásales el código.</p>
+        </section>
+
+        <!-- Sala de espera -->
+        <section class="panel centro hidden" id="pantalla-lobby">
+            <div class="muted">Código de la sala</div>
+            <div class="codigo" id="lobby-codigo">----</div>
+            <button class="btn ghost" onclick="copiarEnlace()">🔗 Copiar enlace de invitación</button>
+            <div class="jugadores" id="lobby-jugadores"></div>
+            <div id="lobby-ajustes"></div>
+            <div class="fila" id="lobby-acciones"></div>
+            <p class="muted" id="lobby-msg" style="margin:10px 0 0"></p>
+        </section>
+
+        <!-- Partida -->
+        <section class="hidden" id="pantalla-juego">
+            <div class="jugadores" id="mesa-jugadores"></div>
+            <div class="panel categoria" id="categoria"></div>
+            <div id="zona"></div>
+        </section>
+    </main>
+
+    <div class="modal" id="ayudaModal" role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
+        <div class="modal-card wide">
+            <button class="btn icon ghost modal-close" onclick="closeModal('ayudaModal')" aria-label="Cerrar">✕</button>
+            <h2 id="ayuda-titulo">Cómo se juega</h2>
+            <ul class="steps">
+                <li><span class="ico">🧬</span><span>Cada ronda sale un <b>tipo</b> (por ejemplo, Lucha).</span></li>
+                <li><span class="ico">🗣️</span><span>Por turnos, cada uno dice <b>cuántos Pokémon de ese tipo es capaz de nombrar</b>, siempre más que el anterior: «yo 5», «yo 8»…</span></li>
+                <li><span class="ico">🤥</span><span>Si crees que el anterior se ha flipado, pulsa <b>¡Mentiroso!</b>. Entonces él tiene que nombrarlos <b>contra el reloj</b> (8 s + 3 s por Pokémon). Se perdona una letra mal escrita.</span></li>
+                <li><span class="ico">❤️</span><span>Si lo consigue, <b>pierde una vida quien acusó</b>. Si no, la pierde él. Quien pierde empieza la siguiente ronda. <b>El último en pie gana.</b></span></li>
+                <li><span class="ico">⏱️</span><span>Tienes 15 segundos por turno: si te quedas callado, acusas al anterior (o apuestas 1 si eres el primero).</span></li>
+            </ul>
+            <button class="btn primary" style="width:100%" onclick="closeModal('ayudaModal')">¡A mentir!</button>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        let pid = localStorage.getItem('pb_pid');
+        if (!pid) { pid = (crypto.randomUUID?.() || String(Math.random()).slice(2)); localStorage.setItem('pb_pid', pid); }
+        let ws = null, sala = null, desfase = 0, reconectar = true;
+        let miApuesta = 1, ultimaFase = '', ultimoReto = '';
+        $('nombre').value = localStorage.getItem('pb_nombre') || Auth.user || '';
+
+        function nombreJugador() {
+            const n = $('nombre').value.trim() || Auth.user || 'Entrenador';
+            localStorage.setItem('pb_nombre', n);
+            return n;
+        }
+        function mostrar(id) {
+            ['pantalla-inicio', 'pantalla-lobby', 'pantalla-juego'].forEach(p => $(p).classList.toggle('hidden', p !== id));
+        }
+
+        // ---------- Conexión ----------
+        async function crearSala() {
+            try { const r = await api('/mentiroso/salas', { method: 'POST' }); conectar(r.codigo); }
+            catch (e) { toast(e.message, 'error'); }
+        }
+        function unirse() {
+            const c = $('codigo-unirse').value.trim().toUpperCase();
+            if (!/^[A-Z]{4}$/.test(c)) return toast('El código tiene 4 letras', 'error');
+            conectar(c);
+        }
+        function copiarEnlace() {
+            navigator.clipboard.writeText(`${location.origin}${location.pathname}?sala=${sala.codigo}`).then(() => toast('📋 Enlace copiado'));
+        }
+        function conectar(codigo) {
+            reconectar = true;
+            ws = new WebSocket(`${WS_URL}/ws/mentiroso/${codigo}?pid=${encodeURIComponent(pid)}&nombre=${encodeURIComponent(nombreJugador())}&avatar=${Avatar.id}`);
+            ws.onopen = () => history.replaceState(null, '', `?sala=${codigo}`);
+            ws.onmessage = e => recibir(JSON.parse(e.data));
+            ws.onclose = () => { if (reconectar && sala) setTimeout(() => conectar(sala.codigo), 1500); };
+        }
+        const enviar = m => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+
+        function recibir(m) {
+            if (m.t === 'estado') {
+                sala = m.sala;
+                desfase = sala.ahora - Date.now() / 1000;
+                pintar();
+            } else if (m.t === 'error') {
+                toast(m.msg, 'error');
+                if (m.fatal) { reconectar = false; sala = null; history.replaceState(null, '', location.pathname); mostrar('pantalla-inicio'); }
+            } else if (m.t === 'ir') {
+                reconectar = false; ws?.close(); location.href = m.url;
+            } else if (m.t === 'nombrado') {
+                if (m.jugador === pid && $('aviso')) { $('aviso').style.color = '#7ee2a8'; $('aviso').textContent = m.corregido ? `✔️ Entendido: ${m.pokemon.name}` : ''; navigator.vibrate?.(30); }
+                if (sala) { sala.nombrados.push(m.pokemon); pintarReto(); }
+            } else if (m.t === 'fallo') {
+                if (m.jugador === pid && $('aviso')) { $('aviso').style.color = ''; $('aviso').textContent = `❌ ${m.motivo}`; $('entrada-reto')?.classList.add('sacudir'); setTimeout(() => $('entrada-reto')?.classList.remove('sacudir'), 450); }
+            }
+        }
+
+        const yo = () => sala?.jugadores.find(j => j.id === pid);
+        const jug = id => sala?.jugadores.find(j => j.id === id);
+        const nombre = id => escapeHTML(jug(id)?.nombre || '¿?');
+        const corazones = (n, max) => '❤️'.repeat(n) + '🖤'.repeat(Math.max(0, max - n));
+
+        function pintar() {
+            if (!sala) return;
+            if (sala.estado === 'lobby') return pintarLobby();
+            mostrar('pantalla-juego');
+            pintarMesa();
+        }
+
+        // ---------- Sala de espera ----------
+        function tarjetaJugador(j, extra = '') {
+            const clases = ['jug', sala.turno === j.id ? 'turno' : '', !j.vivo && sala.estado !== 'lobby' ? 'fuera' : '', j.conectado ? '' : 'off'].join(' ');
+            return `<div class="${clases}" data-id="${j.id}">${extra}
+                <div class="marco-retrato">${retratoHTML(j.avatar, j.vivo ? 'Normal' : 'Sad')}</div>
+                <div class="n">${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</div>
+                <div class="vidas">${j.espectador ? '👀' : corazones(j.vidas, sala.vidas_iniciales)}</div>
+                <div class="tag">${j.id === sala.anfitrion ? '👑 Anfitrión' : ''}${j.conectado ? '' : ' 🔌'}</div></div>`;
+        }
+        function pintarLobby() {
+            mostrar('pantalla-lobby');
+            $('lobby-codigo').textContent = sala.codigo;
+            $('lobby-jugadores').innerHTML = sala.jugadores.map(j => tarjetaJugador(j)).join('');
+            const host = sala.anfitrion === pid, n = sala.jugadores.filter(j => j.conectado).length;
+            $('lobby-ajustes').innerHTML = host ? `
+                <div class="muted" style="font-size:0.75rem;font-weight:700;margin:6px 0">VIDAS POR JUGADOR</div>
+                <div class="fila" style="margin-top:0">
+                    <button class="btn icon" onclick="enviar({t:'ajustes',vidas:${Math.max(1, sala.vidas_iniciales - 1)}})">−</button>
+                    <span style="font-size:1.1rem">${corazones(sala.vidas_iniciales, sala.vidas_iniciales)}</span>
+                    <button class="btn icon" onclick="enviar({t:'ajustes',vidas:${Math.min(5, sala.vidas_iniciales + 1)}})">+</button>
+                </div>
+                <div class="muted" style="font-size:0.75rem;font-weight:700;margin:14px 0 6px">CAMBIAR DE JUEGO (TODOS A UNA SALA NUEVA)</div>
+                <div class="fila" style="margin-top:0">
+                    <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'bomb'})">💣 Bomba</button>
+                    <button class="btn ghost" onclick="enviar({t:'cambiar_juego',juego:'rareza'})">🔍 Rareza</button>
+                    <button class="btn ghost" ${n > 2 ? 'disabled title="Solo para 2 jugadores"' : ''} onclick="enviar({t:'cambiar_juego',juego:'subasta'})">🔨 Subasta</button>
+                </div>` : '';
+            $('lobby-acciones').innerHTML = host
+                ? `<button class="btn primary big" ${n < 2 ? 'disabled' : ''} onclick="enviar({t:'empezar'})">🤥 ¡Empezar!</button>` : '';
+            $('lobby-msg').textContent = host ? (n < 2 ? 'Hace falta al menos otro jugador: pásale el código.' : `${n} entrenadores listos.`) : 'Esperando a que el anfitrión empiece…';
+        }
+
+        // ---------- Mesa ----------
+        function pintarMesa() {
+            const ultimaPuja = {};
+            sala.historial.forEach(h => { ultimaPuja[h.jugador] = h.n; });
+            $('mesa-jugadores').innerHTML = sala.jugadores.filter(j => !j.espectador || sala.estado === 'fin').map(j => {
+                let b = '';
+                if (sala.acusador === j.id && ['reto', 'resultado'].includes(sala.estado)) b = '<span class="bocadillo acusa">¡Mentiroso!</span>';
+                else if (ultimaPuja[j.id] && sala.estado !== 'fin') b = `<span class="bocadillo">Yo ${ultimaPuja[j.id]}</span>`;
+                return tarjetaJugador(j, b);
+            }).join('');
+
+            const fase = `${sala.estado}:${sala.ronda}`;
+            if (sala.estado === 'fin') return pintarFin();
+            $('categoria').innerHTML = `
+                <div class="muted" style="font-size:0.8rem">Ronda ${sala.ronda}</div>
+                <div class="lema">¿Cuántos Pokémon de tipo…</div>
+                ${chapaTipo(sala.tipo)}
+                <div class="lema">…eres capaz de nombrar?</div>
+                ${sala.puja ? `<div class="apuesta-actual">Apuesta: <b>${sala.puja}</b> · de ${nombre(sala.pujador)}</div>` : ''}
+                <div class="reloj" id="reloj"><div></div></div>`;
+            if (sala.estado === 'categoria') $('zona').innerHTML = '<div class="panel controles"><h2>🎲 Nuevo tipo…</h2></div>';
+            else if (sala.estado === 'pujas') pintarPujas(fase !== ultimaFase);
+            else if (sala.estado === 'reto') pintarReto(fase !== ultimaFase);
+            else if (sala.estado === 'resultado') pintarResultado();
+            ultimaFase = fase;
+        }
+
+        function pintarPujas(nueva) {
+            const miTurno = sala.turno === pid;
+            if (nueva || miApuesta <= sala.puja) miApuesta = sala.puja + 1;
+            const hist = sala.historial.map(h => `<span>${nombre(h.jugador)}: ${h.n}</span>`).join('');
+            $('zona').innerHTML = miTurno ? `
+                <div class="panel controles">
+                    <h2>🫵 Te toca · <span class="segundos" id="segundos"></span></h2>
+                    <div class="muted">¿Cuántos de tipo <b>${escapeHTML(sala.tipo)}</b> te atreves a nombrar?</div>
+                    <div class="selector-n">
+                        <button class="btn icon" onclick="cambiarApuesta(-1)" aria-label="Menos">−</button>
+                        <span class="valor" id="mi-apuesta">${miApuesta}</span>
+                        <button class="btn icon" onclick="cambiarApuesta(1)" aria-label="Más">+</button>
+                        <button class="btn ghost" onclick="cambiarApuesta(5)">+5</button>
+                    </div>
+                    <div class="fila" style="margin-top:4px">
+                        <button class="btn primary big" onclick="enviar({t:'pujar', n: miApuesta})">🗣️ Yo te nombro <span id="mi-apuesta-2">${miApuesta}</span></button>
+                        ${sala.pujador ? `<button class="btn mentira" onclick="enviar({t:'mentiroso'})">🤥 ¡Mentiroso!</button>` : ''}
+                    </div>
+                    ${hist ? `<div class="historial">${hist}</div>` : ''}
+                </div>`
+                : `<div class="panel controles">
+                    <h2>🤔 Le toca a ${nombre(sala.turno)} · <span class="segundos" id="segundos"></span></h2>
+                    <div class="muted">${sala.pujador ? `¿Subirá la apuesta o llamará mentiroso a ${nombre(sala.pujador)}?` : 'Tiene que abrir la ronda con un número.'}</div>
+                    ${hist ? `<div class="historial">${hist}</div>` : ''}
+                </div>`;
+        }
+        function cambiarApuesta(d) {
+            miApuesta = Math.max(sala.puja + 1, Math.min(200, miApuesta + d));
+            $('mi-apuesta').textContent = $('mi-apuesta-2').textContent = miApuesta;
+        }
+
+        function pintarReto(nueva = false) {
+            if (sala.estado !== 'reto') return;
+            const soy = sala.pujador === pid, n = sala.nombrados.length, obj = sala.objetivo;
+            const lista = sala.nombrados.map(p => `<span><img src="${spriteURL(p.id)}" alt="">${escapeHTML(p.name)}</span>`).join('');
+            if (nueva || !$('reto-panel')) {
+                $('zona').innerHTML = `<div class="panel reto" id="reto-panel">
+                    <h2>${soy ? `🔥 ¡Te han llamado mentiroso! Nombra ${obj}` : `🤥 ${nombre(sala.acusador)} llama mentiroso a ${nombre(sala.pujador)}`}</h2>
+                    <div class="muted">${soy ? 'Escribe un Pokémon y pulsa Intro. Se perdona una letra.' : `Tiene que nombrar ${obj} de tipo ${escapeHTML(sala.tipo)}`}</div>
+                    <div class="contador-reto"><span id="cuenta-nombrados">${n}</span><small> / ${obj}</small> · <span class="segundos" id="segundos"></span></div>
+                    <div class="nombrados" id="nombrados">${lista}</div>
+                    ${soy ? `<form class="entrada-reto" id="entrada-reto" onsubmit="event.preventDefault(); nombrar()">
+                        <input class="input" id="nombre-reto" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="Un Pokémon de tipo ${escapeHTML(sala.tipo)}">
+                        <button class="btn primary" type="submit">➜</button></form><div class="aviso" id="aviso"></div>` : ''}
+                </div>`;
+                if (soy) setTimeout(() => $('nombre-reto')?.focus(), 50);
+            } else {
+                $('cuenta-nombrados').textContent = n;
+                $('nombrados').innerHTML = lista;
+            }
+        }
+        function nombrar() {
+            const t = $('nombre-reto').value.trim();
+            if (!t) return;
+            enviar({ t: 'nombrar', texto: t });
+            $('nombre-reto').value = '';
+        }
+
+        function pintarResultado() {
+            const r = sala.resultado; if (!r) return;
+            const perdedor = jug(r.perdedor);
+            const yoPierdo = r.perdedor === pid;
+            $('zona').innerHTML = `<div class="panel resultado">
+                <div class="sello ${r.cumplido ? 'ok' : 'mal'}">${r.cumplido ? '¡LO HA DEMOSTRADO!' : '¡MENTIROSO PILLADO!'}</div>
+                <p>${nombre(r.pujador)} ha nombrado <b>${r.nombrados}</b> de <b>${r.objetivo}</b>.
+                   ${yoPierdo ? '<b>Pierdes una vida</b> 💔' : `<b>${escapeHTML(perdedor?.nombre || '')}</b> pierde una vida 💔`}${perdedor && !perdedor.vivo ? ' y queda eliminado ☠️' : ''}</p>
+                <p class="muted">De tipo ${escapeHTML(sala.tipo)} hay <b>${r.existen}</b> Pokémon. ${r.ejemplos.length ? `Por ejemplo, sin decir: ${r.ejemplos.map(escapeHTML).join(', ')}.` : ''}</p>
+                <div class="reloj" id="reloj"><div></div></div>
+            </div>`;
+            if (yoPierdo) navigator.vibrate?.([80, 60, 80]);
+            if (r.cumplido && r.pujador === pid) lanzarConfeti();
+        }
+
+        function pintarFin() {
+            const g = jug(sala.ganador);
+            const orden = [...sala.jugadores].filter(j => !j.espectador).sort((a, b) => (b.vivo - a.vivo) || (b.eliminado_en - a.eliminado_en));
+            $('categoria').innerHTML = `<h2 style="font-family:var(--font-display);font-size:1.8rem;margin:0">${sala.ganador === pid ? '🏆 ¡Has ganado!' : `🏆 Gana ${escapeHTML(g?.nombre || 'nadie')}`}</h2>
+                <p class="muted">El más sincero (o el mejor mentiroso) de la mesa.</p>
+                <ol style="text-align:left;display:inline-block;margin:6px 0 0">${orden.map(j => `<li>${escapeHTML(j.nombre)}${j.id === pid ? ' (tú)' : ''}</li>`).join('')}</ol>`;
+            const host = sala.anfitrion === pid;
+            $('zona').innerHTML = `<div class="panel controles"><div class="fila" style="margin:0">
+                ${host ? `<button class="btn primary big" onclick="enviar({t:'empezar'})">🔁 Otra partida</button>
+                          <button class="btn" onclick="enviar({t:'ajustes'})">⚙️ Volver a la sala</button>` : '<span class="muted">El anfitrión puede empezar otra partida.</span>'}
+                <a class="btn" href="./">🎮 Otros juegos</a></div></div>`;
+            if (sala.ganador === pid && ultimaFase !== 'fin') lanzarConfeti();
+            ultimaFase = 'fin';
+        }
+
+        // Cuenta atrás compartida (la pone el servidor).
+        function tic() {
+            if (sala && ['pujas', 'reto', 'resultado', 'categoria'].includes(sala.estado)) {
+                const total = sala.estado === 'pujas' ? 15 : sala.estado === 'resultado' ? 6 : sala.estado === 'categoria' ? 2.5 : 8 + 3 * (sala.objetivo || 0);
+                const resto = Math.max(0, sala.fin_en - (Date.now() / 1000 + desfase));
+                const r = $('reloj');
+                if (r) { r.firstElementChild.style.width = `${Math.min(100, 100 * resto / Math.min(total, 120))}%`; r.classList.toggle('rojo', resto <= 4 && sala.estado !== 'resultado'); }
+                const s = $('segundos'); if (s) s.textContent = `⏱ ${Math.ceil(resto)} s`;
+            }
+            setTimeout(tic, 200);
+        }
+        tic();
+
+        const codigoURL = new URLSearchParams(location.search).get('sala');
+        if (codigoURL) conectar(codigoURL.toUpperCase());
+        if (!localStorage.getItem('mentiroso_visto')) { localStorage.setItem('mentiroso_visto', '1'); openModal('ayudaModal'); }
+    </script>
+</body>
+</html>

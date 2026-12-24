@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=14">
-    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=15">
+    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1100px; margin: 0 auto; padding: 24px clamp(12px, 3vw, 28px) 60px; }
         .pantalla { display: none; }
@@ -140,29 +140,31 @@
             border-left: 22px solid var(--yellow); border-top: 10px solid transparent; border-bottom: 10px solid transparent;
             filter: drop-shadow(0 0 6px rgba(255, 203, 5, 0.6));
         }
-        /* La bomba es un Voltorb (dibujado con CSS): mitad roja, mitad blanca y ojos de malas pulgas */
+        /* La bomba es un Voltorb (SVG): mitad roja brillante, banda negra, mitad blanca y ojos de malas pulgas que miran a quien la tiene */
         .bomba {
-            width: clamp(120px, 28vw, 150px); height: clamp(120px, 28vw, 150px); border-radius: 50%;
-            background:
-                radial-gradient(circle at 32% 22%, rgba(255,255,255,0.75) 0 6%, rgba(255,255,255,0) 14%),
-                linear-gradient(#e8383d 0 48.5%, #2a1a1a 48.5% 51.5%, #f3f1ee 51.5%);
-            box-shadow: inset -10px -12px 0 rgba(0,0,0,0.18), inset 6px 6px 14px rgba(255,255,255,0.25),
-                        0 0 0 3px #2a1a1a, 0 12px 30px rgba(0,0,0,0.5), 0 0 26px 4px rgba(255, 220, 60, 0.35);
-            position: relative;
+            width: clamp(140px, 30vw, 172px); height: clamp(140px, 30vw, 172px); position: relative;
             animation: latido 0.9s ease-in-out infinite, chispazo 1.4s steps(2) infinite;
+            filter: drop-shadow(0 14px 22px rgba(0,0,0,0.55));
         }
-        .bomba::before, .bomba::after {   /* ojos */
-            content: ''; position: absolute; top: 25%; width: 24%; height: 17%;
-            background: radial-gradient(circle at 50% 62%, #1a1a1a 0 34%, #fff 36%);
-            border: 3px solid #2a1a1a; border-top-width: 7px; border-radius: 0 0 50% 50%;
-        }
-        .bomba::before { left: 19%; transform: rotate(14deg); }
-        .bomba::after { right: 19%; transform: rotate(-14deg); }
+        .bomba svg.voltorb { width: 100%; height: 100%; display: block; overflow: visible; }
+        .bomba .pupila { transition: transform 0.35s cubic-bezier(.3,1.6,.5,1); transform: translate(var(--px, 0px), var(--py, 0px)); }
+        .bomba .parpado { transform-origin: center; animation: parpadeo 4.5s infinite; }
+        @keyframes parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
         .bomba .silaba {
-            position: absolute; left: 0; right: 0; top: 54%; text-align: center;
-            font-family: var(--font-display); font-size: clamp(1.6rem, 5.5vw, 2.1rem); font-weight: 700; line-height: 1;
-            color: #2a1a1a; text-transform: uppercase; letter-spacing: 2px;
+            position: absolute; left: 6%; right: 6%; top: 57%; text-align: center; pointer-events: none;
+            font-family: var(--font-display); font-size: clamp(1.7rem, 5.6vw, 2.2rem); font-weight: 700; line-height: 1;
+            color: #2a1a1a; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 1px 0 rgba(255,255,255,0.8);
         }
+        .bomba .silaba.tipos { top: 55%; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; letter-spacing: 0; }
+        .bomba .silaba .chapa-tipo { font-size: clamp(0.62rem, 2vw, 0.78rem); padding: 3px 9px; }
+        .bomba .chispa {
+            position: absolute; font-size: 1.3rem; pointer-events: none; opacity: 0;
+            animation: chispa 1.8s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,230,80,0.9));
+        }
+        .bomba .chispa:nth-of-type(1) { left: -10%; top: 8%; }
+        .bomba .chispa:nth-of-type(2) { right: -12%; top: 30%; animation-delay: 0.6s; }
+        .bomba .chispa:nth-of-type(3) { left: 4%; bottom: -6%; animation-delay: 1.2s; }
+        @keyframes chispa { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(-20deg); } 20% { opacity: 1; transform: scale(1.1) rotate(10deg); } 40% { opacity: 0; transform: scale(0.6); } }
         @keyframes chispazo {
             0% { filter: none; }
             50% { filter: drop-shadow(0 0 10px rgba(255, 230, 80, 0.9)) brightness(1.08); }
@@ -340,9 +342,13 @@
                 <div>
                     <div class="modos">
                         <div class="panel modo sel" data-modo="bomb">
-                            <span class="emoji">💣</span>
-                            <h3>Bomba de sílabas</h3>
-                            <p>Escribe un Pokémon que contenga la sílaba antes de que explote la bomba y pásala. Empiezas con <b>2 vidas</b>; si usas todas las letras ganas <b>+1 vida</b>.</p>
+                            <span class="emoji" id="var-emoji">💣</span>
+                            <h3 id="var-titulo">Bomba de sílabas</h3>
+                            <div class="tabs" role="tablist" style="margin:2px 0 4px">
+                                <button class="tab" data-var="silabas" onclick="elegirVariante('silabas')">🔤 Sílabas</button>
+                                <button class="tab" data-var="tipos" onclick="elegirVariante('tipos')">🧬 Tipos</button>
+                            </div>
+                            <p id="var-desc"></p>
                         </div>
                         <div class="panel modo sel hidden" data-modo="rareza">
                             <span class="emoji">🔍</span>
@@ -367,9 +373,8 @@
                         </div>
                     </div>
                     <div class="dif-solo" id="dif-solo">
-                        <span class="muted" style="font-size:0.85rem;">Sílabas (solitario y récords):</span>
+                        <span class="muted" style="font-size:0.85rem;" id="dif-solo-label">Sílabas (solitario y récords):</span>
                         <div class="tabs" role="tablist">
-                            <button class="tab" data-dif="facil" onclick="elegirDificultad('facil')">Fáciles</button>
                             <button class="tab" data-dif="normal" onclick="elegirDificultad('normal')">Normales</button>
                             <button class="tab" data-dif="dificil" onclick="elegirDificultad('dificil')">Difíciles</button>
                         </div>
@@ -413,13 +418,18 @@
                                 <button class="tab" id="aj-bomb" onclick="enviarAjustes({modo:'bomb'})">💣 Bomba</button>
                                 <button class="tab" id="aj-rareza" onclick="enviarAjustes({modo:'rareza'})">🔍 Rareza</button>
                                 <button class="tab" id="aj-subasta" onclick="pasarASubasta()" title="Solo para 2 jugadores">🔨 Subasta</button>
+                                <button class="tab" id="aj-mentiroso" onclick="enviar({t:'cambiar_juego', juego:'mentiroso'})" title="De 2 a 8 jugadores">🤥 Mentiroso</button>
                             </div>
                             <div class="muted" id="aj-juego-nota" style="font-size:0.75rem; margin-top:6px;"></div>
                         </div>
                         <div id="aj-dificultad-wrap">
-                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">SÍLABAS</div>
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin-bottom:6px;">BOMBA DE…</div>
                             <div class="tabs">
-                                <button class="tab" id="aj-facil" onclick="enviarAjustes({dificultad:'facil'})">Fáciles</button>
+                                <button class="tab" id="aj-silabas" onclick="enviarAjustes({variante:'silabas'})">🔤 Sílabas</button>
+                                <button class="tab" id="aj-tipos" onclick="enviarAjustes({variante:'tipos'})">🧬 Tipos</button>
+                            </div>
+                            <div class="muted" style="font-size:0.75rem; font-weight:700; margin:12px 0 6px;" id="aj-dif-label">SÍLABAS</div>
+                            <div class="tabs">
                                 <button class="tab" id="aj-normal" onclick="enviarAjustes({dificultad:'normal'})">Normales</button>
                                 <button class="tab" id="aj-dificil" onclick="enviarAjustes({dificultad:'dificil'})">Difíciles</button>
                             </div>
@@ -460,7 +470,32 @@
                 <div>
                     <div class="arena" id="arena">
                         <div class="flecha" id="flecha"></div>
-                        <div class="centro"><div class="bomba" id="bomba"><span class="silaba" id="silaba">--</span></div></div>
+                        <div class="centro"><div class="bomba" id="bomba">
+                            <svg class="voltorb" viewBox="0 0 200 200" aria-hidden="true">
+                                <defs>
+                                    <radialGradient id="vt-rojo" cx="34%" cy="22%" r="80%"><stop offset="0" stop-color="#ff8a80"/><stop offset=".42" stop-color="#e8262f"/><stop offset="1" stop-color="#8e0c16"/></radialGradient>
+                                    <radialGradient id="vt-blanco" cx="40%" cy="20%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eeece9"/><stop offset="1" stop-color="#b4b0ab"/></radialGradient>
+                                    <clipPath id="vt-bola"><circle cx="100" cy="100" r="92"/></clipPath>
+                                </defs>
+                                <g clip-path="url(#vt-bola)">
+                                    <rect width="200" height="101" fill="url(#vt-rojo)"/>
+                                    <rect y="99" width="200" height="101" fill="url(#vt-blanco)"/>
+                                    <rect y="95" width="200" height="10" fill="#241515"/>
+                                    <ellipse cx="100" cy="186" rx="80" ry="22" fill="rgba(0,0,0,0.12)"/>
+                                </g>
+                                <circle cx="100" cy="100" r="92" fill="none" stroke="#241515" stroke-width="6"/>
+                                <g class="parpado">
+                                    <path d="M36 54 L88 76 Q87 96 64 96 Q40 94 36 54 Z" fill="#fff" stroke="#241515" stroke-width="5" stroke-linejoin="round"/>
+                                    <path d="M164 54 L112 76 Q113 96 136 96 Q160 94 164 54 Z" fill="#fff" stroke="#241515" stroke-width="5" stroke-linejoin="round"/>
+                                    <g class="pupila"><circle cx="66" cy="83" r="8.5" fill="#1a1010"/><circle cx="134" cy="83" r="8.5" fill="#1a1010"/>
+                                        <circle cx="63" cy="80" r="2.4" fill="#fff"/><circle cx="131" cy="80" r="2.4" fill="#fff"/></g>
+                                </g>
+                                <ellipse cx="60" cy="34" rx="25" ry="10" fill="#fff" opacity=".55" transform="rotate(-28 60 34)"/>
+                                <ellipse cx="44" cy="150" rx="9" ry="5" fill="#fff" opacity=".6" transform="rotate(-40 44 150)"/>
+                            </svg>
+                            <span class="silaba" id="silaba">--</span>
+                            <span class="chispa">⚡</span><span class="chispa">⚡</span><span class="chispa">⚡</span>
+                        </div></div>
                     </div>
                     <form class="entrada" onsubmit="event.preventDefault(); enviarPalabra()">
                         <input class="input" id="palabra" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -611,15 +646,33 @@
         function ponerEmocion(id, emocion, ms = 1500) {
             emocionTemporal[id] = { emocion, hasta: Date.now() + ms };
             emocionRetrato($('arena').querySelector(`.asiento[data-id="${CSS.escape(id)}"] img.retrato`), emocion);
-            setTimeout(() => { if (sala && sala.modo === 'bomb' && sala.estado !== 'lobby') renderBomba(); }, ms + 50);
+            // Solo mientras se juega: si la partida ya acabó, no hay que tapar la pantalla de resultados.
+            setTimeout(() => { if (sala && sala.modo === 'bomb' && sala.estado === 'jugando') renderBomba(); }, ms + 50);
         }
         // ---------- Récords mundiales del modo solitario ----------
-        let difSolo = localStorage.getItem('pb_dif_solo') || 'normal';
+        let difSolo = localStorage.getItem('pb_dif_solo') === 'dificil' ? 'dificil' : 'normal';   // la bomba ya no tiene «fácil»
+        let varSolo = localStorage.getItem('pb_variante') === 'tipos' ? 'tipos' : 'silabas';
+        const modoRecord = () => varSolo === 'tipos' ? 'tipos' : 'bomb';
+        const VARIANTES = {
+            silabas: { emoji: '💣', titulo: 'Bomba de sílabas', label: 'Sílabas (solitario y récords):',
+                       desc: 'Escribe un Pokémon que contenga la sílaba antes de que explote la bomba y pásala. Empiezas con <b>2 vidas</b>; si usas todas las letras ganas <b>+1 vida</b>.' },
+            tipos: { emoji: '🧬', titulo: 'Bomba de tipos', label: 'Tipos (solitario y récords):',
+                     desc: 'La bomba pide un tipo (<b>Fuego</b>) o una pareja (<b>Bicho / Roca</b>): escribe un Pokémon que los tenga antes de que explote. En Normal vale cualquiera que los tenga; en Difícil siempre son dos y tienen que ser <b>exactamente</b> esos (da igual el orden).' },
+        };
+        function elegirVariante(v) {
+            varSolo = v;
+            localStorage.setItem('pb_variante', v);
+            const x = VARIANTES[v];
+            $('var-emoji').textContent = x.emoji; $('var-titulo').textContent = x.titulo; $('var-desc').innerHTML = x.desc;
+            $('dif-solo-label').textContent = x.label;
+            document.querySelectorAll('[data-var]').forEach(b => b.classList.toggle('active', b.dataset.var === v));
+            if (modoElegido === 'bomb') cargarRecords(`${modoRecord()}:${difSolo}`);
+        }
         function elegirDificultad(d) {
             difSolo = d;
             localStorage.setItem('pb_dif_solo', d);
             document.querySelectorAll('#dif-solo .tab').forEach(b => b.classList.toggle('active', b.dataset.dif === d));
-            if (modoElegido === 'bomb') cargarRecords(`bomb:${d}`);
+            if (modoElegido === 'bomb') cargarRecords(`${modoRecord()}:${d}`);
         }
         let difSoloRz = localStorage.getItem('pb_dif_rz') || 'facil';
         function elegirDificultadRz(d) {
@@ -630,7 +683,7 @@
         }
         async function cargarRecords(clave, destino = 'ranking', limite = 10) {
             const [modo, dificultad] = clave.split(':');
-            if (destino === 'ranking') $('rec-dif').textContent = `· ${modo === 'bomb' ? 'sílabas' : 'preguntas'} ${({ facil: 'fáciles', normal: 'normales', dificil: 'difíciles' })[dificultad]}`;
+            if (destino === 'ranking') $('rec-dif').textContent = `· ${({ bomb: 'sílabas', tipos: 'tipos', rareza: 'preguntas' })[modo]} ${({ facil: 'fáciles', normal: 'normales', dificil: 'difíciles' })[dificultad]}`;
             const ol = $(destino);
             if (!ol) return;
             try {
@@ -642,7 +695,7 @@
                         <span class="pos">${medallas[i] || i + 1}</span>
                         <div class="marco-retrato lista-retrato">${retratoHTML(f.avatar || 25)}</div>
                         <span class="n">${escapeHTML(f.nombre)}${f.registrado ? ' ✔️' : ''}</span>
-                        <span class="pts">${f.puntos} ${modo === 'bomb' ? 'Pokémon' : 'rondas'}</span>
+                        <span class="pts">${f.puntos} ${modo === 'rareza' ? 'rondas' : 'Pokémon'}</span>
                     </li>`).join('') : '<li class="vacio">Nadie todavía. ¡El primer récord es tuyo!</li>';
             } catch (e) { ol.innerHTML = '<li class="vacio">No se pudo cargar el marcador</li>'; }
         }
@@ -653,7 +706,7 @@
             $('dif-solo-rz').classList.toggle('hidden', m !== 'rareza');
             $('reglas-bomba').classList.toggle('hidden', m !== 'bomb');
             document.querySelectorAll('.modo').forEach(b => b.classList.toggle('hidden', b.dataset.modo !== m));
-            cargarRecords(m === 'bomb' ? `bomb:${difSolo}` : `rareza:${difSoloRz}`);
+            cargarRecords(m === 'bomb' ? `${modoRecord()}:${difSolo}` : `rareza:${difSoloRz}`);
         }
         function pintarCabecera(modo = PAGINA) {
             const rz = modo === 'rareza';
@@ -671,7 +724,7 @@
         async function crearSala(solo) {
             Sonido.iniciar();
             try {
-                const data = await api('/pokebomb/salas', { method: 'POST', body: JSON.stringify({ modo: modoElegido }) });
+                const data = await api('/pokebomb/salas', { method: 'POST', body: JSON.stringify({ modo: modoElegido, variante: varSolo }) });
                 autoEmpezar = solo;
                 conectar(data.codigo);
             } catch (e) {
@@ -737,7 +790,7 @@
                     render();
                     if (autoEmpezar && sala.estado === 'lobby' && sala.anfitrion === pid) {
                         autoEmpezar = false;
-                        enviar({ t: 'ajustes', dificultad: sala.modo === 'bomb' ? difSolo : difSoloRz });
+                        enviar(sala.modo === 'bomb' ? { t: 'ajustes', dificultad: difSolo, variante: varSolo } : { t: 'ajustes', dificultad: difSoloRz });
                         enviar({ t: 'empezar' });
                     }
                     break;
@@ -791,8 +844,10 @@
             $('aj-subasta').disabled = conectados > 2;
             $('aj-juego-nota').textContent = conectados > 2
                 ? `🔨 La Subasta es solo para 2 jugadores (aquí sois ${conectados}).`
-                : '🔨 Subasta os lleva a una sala nueva de 2 jugadores.';
-            ['facil', 'normal', 'dificil'].forEach(d => $(`aj-${d}`).classList.toggle('active', sala.dificultad === d));
+                : '🔨 Subasta y 🤥 Mentiroso os llevan a todos a una sala nueva.';
+            ['normal', 'dificil'].forEach(d => $(`aj-${d}`).classList.toggle('active', sala.dificultad === d));
+            ['silabas', 'tipos'].forEach(v => $(`aj-${v}`).classList.toggle('active', (sala.variante || 'silabas') === v));
+            $('aj-dif-label').textContent = sala.variante === 'tipos' ? 'TIPOS (DIFÍCIL: LOS DOS EXACTOS)' : 'SÍLABAS';
             $('aj-dificultad-wrap').classList.toggle('hidden', sala.modo !== 'bomb');
             $('aj-rareza-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
             $('aj-temas-wrap').classList.toggle('hidden', sala.modo !== 'rareza');
@@ -876,7 +931,8 @@
                 if (j.id !== sala.portador) a.querySelector('.escribe').innerHTML = '';
             });
 
-            $('silaba').textContent = sala.silaba || '--';
+            pintarReto();
+            mirarA(sala.portador);
             const portador = arena.querySelector(`.asiento[data-id="${CSS.escape(sala.portador || '')}"]`);
             if (portador) $('flecha').style.transform = `rotate(${portador.dataset.ang}deg)`;
             $('flecha').classList.toggle('hidden', !portador);
@@ -891,7 +947,7 @@
             }
             renderBomba.silaba = sala.silaba;
             input.disabled = !miTurno;
-            input.placeholder = miTurno ? `¡Tu turno! Un Pokémon con «${sala.silaba.toUpperCase()}»`
+            input.placeholder = miTurno ? (esTipos() ? `¡Tu turno! Un Pokémon de tipo ${sala.silaba.replace('/', ' y ')}` : `¡Tu turno! Un Pokémon con «${sala.silaba.toUpperCase()}»`)
                 : (yo()?.vivo === false ? 'Estás eliminado: mira cómo acaba' : (yo()?.espectador ? 'Estás de espectador' : 'Espera tu turno…'));
             if (!miTurno) input.value = '';
             ultimoPortador = sala.portador;
@@ -902,16 +958,33 @@
 
             // Al reconectar, enseñamos qué pasó en la última explosión.
             const u = sala.ultimo;
-            if (u && u.tipo === 'explosion' && u.t > ultimoEventoVisto && u.ejemplo) {
+            if (u && u.tipo === 'explosion' && u.t > ultimoEventoVisto) {
                 ultimoEventoVisto = u.t;
                 const quien = jugador(u.jugador);
-                setAviso(`💥 ${quien?.nombre || '¿?'} explotó con «${u.silaba.toUpperCase()}». Valía, por ejemplo, ${u.ejemplo}.`, 'mal');
+                const reto = u.variante === 'tipos' ? `el tipo ${u.silaba.replace('/', ' y ')}` : `«${u.silaba.toUpperCase()}»`;
+                if (u.repite) setAviso(`💥 ${quien?.nombre || '¿?'} explotó con ${reto}. ¡El siguiente tiene el mismo reto!`, 'mal');
+                else if (u.ejemplo) setAviso(`💥 ${quien?.nombre || '¿?'} explotó con ${reto}. Valía, por ejemplo, ${u.ejemplo}.`, 'mal');
             }
         }
 
+        const esTipos = () => sala?.modo === 'bomb' && sala?.variante === 'tipos';
+        // En el centro del Voltorb: la sílaba, o las chapas de los tipos que pide.
+        function pintarReto() {
+            const el = $('silaba');
+            el.classList.toggle('tipos', esTipos());
+            if (esTipos()) el.innerHTML = (sala.silaba || '').split('/').map(t => chapaTipo(t)).join('');
+            else el.textContent = sala.silaba || '--';
+        }
+        // Los ojos del Voltorb miran a quien tiene la bomba.
+        function mirarA(id) {
+            const a = $('arena').querySelector(`.asiento[data-id="${CSS.escape(id || '')}"]`);
+            const ang = a ? Number(a.dataset.ang) * Math.PI / 180 : Math.PI / 2;
+            $('bomba').style.setProperty('--px', `${(5 * Math.cos(ang)).toFixed(1)}px`);
+            $('bomba').style.setProperty('--py', `${(4 * Math.sin(ang)).toFixed(1)}px`);
+        }
         function resaltar(texto, silaba) {
             const t = escapeHTML(texto.toUpperCase());
-            if (!silaba) return t;
+            if (!silaba || esTipos()) return t;
             const s = escapeHTML(silaba.toUpperCase());
             const i = t.indexOf(s);
             return i < 0 ? t : `${t.slice(0, i)}<mark>${s}</mark>${t.slice(i + s.length)}`;
@@ -1212,11 +1285,11 @@
                     cabecera += `<div class="record-box">
                         ${r.mejor_personal ? '<div>🎉 <b>¡Nuevo récord personal!</b></div>' : ''}
                         <div>Puesto mundial <b class="grande">#${r.posicion}</b></div>
-                        <div class="muted" style="font-size:0.8rem;">${esBomba ? `Sílabas ${({ facil: 'fáciles', normal: 'normales', dificil: 'difíciles' })[sala.dificultad]}` : `Rareza · preguntas ${sala.dificultad === 'facil' ? 'fáciles' : 'difíciles'}`}</div>
+                        <div class="muted" style="font-size:0.8rem;">${esBomba ? `${sala.variante === 'tipos' ? 'Tipos' : 'Sílabas'} ${({ facil: 'fáciles', normal: 'normales', dificil: 'difíciles' })[sala.dificultad]}` : `Rareza · preguntas ${sala.dificultad === 'facil' ? 'fáciles' : 'difíciles'}`}</div>
                     </div>
                     <ol class="ranking" id="ranking-fin" style="margin-top:12px; text-align:left;"></ol>`;
                     if (r.mejor_personal) lanzarConfeti();
-                    setTimeout(() => cargarRecords(`${sala.modo}:${esBomba ? sala.dificultad : (sala.dificultad === 'facil' ? 'facil' : 'dificil')}`, 'ranking-fin', 5), 0);
+                    setTimeout(() => cargarRecords(`${esBomba ? (sala.variante === 'tipos' ? 'tipos' : 'bomb') : 'rareza'}:${esBomba ? sala.dificultad : (sala.dificultad === 'facil' ? 'facil' : 'dificil')}`, 'ranking-fin', 5), 0);
                 } else if (r?.sin_record) {
                     cabecera += `<p class="muted" style="font-size:0.85rem">Has jugado con ${sala.balls_iniciales} Poké Balls: el récord mundial solo cuenta partidas con 3.</p>`;
                 }
@@ -1252,6 +1325,7 @@
             Auth.onChange(() => { if (!$('nombre').value) $('nombre').value = Auth.user || ''; });
             pintarAvatar();
             pintarCabecera();
+            elegirVariante(varSolo);
             elegirDificultad(difSolo);
             elegirDificultadRz(difSoloRz);
             api('/pokebomb/pokedex').then(l => { listaPokedex = l; pintarAvatar(); }).catch(() => {});

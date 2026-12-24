@@ -3,10 +3,12 @@
 Minijuegos Pokémon en el navegador, con un backend en Python (FastAPI) que también sirve la web.
 
 - **La Pirámide** (`tower.html`): reto diario. Ordena 10 Pokémon por una categoría con 3 vidas.
-- **PokeBomb** (`bomb.html`): la bomba pasa de jugador en jugador; escribe un Pokémon con la sílaba antes de que explote. 2 vidas, +1 si usas todas las letras. No se repiten Pokémon y la bomba se acelera con cada acierto. En solitario hay marcador mundial de récords.
+- **PokeBomb** (`bomb.html`): la bomba pasa de jugador en jugador; escribe un Pokémon con la sílaba (o, en la variante **Tipos**, del tipo o pareja de tipos) antes de que explote. 2 vidas, +1 si usas todas las letras. No se repiten Pokémon y la bomba se acelera con cada acierto. En solitario hay marcador mundial de récords.
 - **Rastreo** (`rastreo.html`): adivina el Pokémon secreto del día por pistas (tipos, fase, grupo huevo, color, altura, peso, stats). Cada día una región.
 - **Subasta** (`subasta.html`): dos jugadores (o contra la CPU) con 20 de oro pujan por Pokémon, los colocan a ciegas en una estadística y se enfrentan stat contra stat.
 - **Impostor** (`impostor.html`): entre 10 Pokémon, 8 comparten un rasgo secreto y 2 son impostores camuflados. Reto diario de 5 rondas y modo libre.
+- **¡Mentiroso!** (`mentiroso.html`): de 2 a 8 jugadores. Sale un tipo y se puja «yo te nombro N»; el siguiente sube la apuesta o llama mentiroso, y entonces hay que nombrarlos contra el reloj. Quien falla pierde una vida.
+- **Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis** (`pixel.html`, `sonido.html`, `pokedex.html`, `emojis.html`, una sola página `adivina.html`): adivina el Pokémon por una imagen pixelada que se aclara, por su grito, por su entrada de la Pokédex o por emojis. Cada fallo o pista resta puntos (máximo 6 por Pokémon). Reto diario de 5 Pokémon y modo libre, en Fácil (1ª gen. y famosos), Normal (hasta la 4ª gen.) y Maestro (los 1025; Emojis no tiene Maestro).
 - **Rareza** (dentro de PokeBomb): supervivencia con categorías muy concretas; cuanto más rara tu respuesta, más puntos. Los peores pierden una Poké Ball. Preguntas fáciles (una condición) o difíciles (combinadas), y el anfitrión elige qué temas salen. Las preguntas pueden incluir «Pokémon que ha tenido Ash», «que han ganado un Mundial» (lista editable en `data/categorias_fan.json`) o «cuyo shiny es de color X» (calculado del sprite shiny al generar la Pokédex; necesita `pillow`).
 
 ## Cómo arrancarlo
@@ -25,7 +27,7 @@ Necesitas Python 3.11 o superior. Para pararlo, `Ctrl+C` en la ventana del servi
 
 ## Jugar con amigos
 
-Las salas de PokeBomb y Rareza funcionan entre dispositivos conectados al servidor:
+Las salas de PokeBomb, Rareza, Subasta y ¡Mentiroso! funcionan entre dispositivos conectados al servidor:
 
 - **Misma wifi**: tus amigos abren `http://TU-IP:8000` (tu IP local sale con `ipconfig`, «Dirección IPv4»). La primera vez Windows preguntará si permites el acceso: permítelo solo en redes privadas.
 - **Por internet**: hace falta exponer el puerto 8000, por ejemplo con un túnel (Cloudflare Tunnel, ngrok…) o desplegarlo en un servidor.
@@ -34,14 +36,18 @@ Las salas de PokeBomb y Rareza funcionan entre dispositivos conectados al servid
 
 | Archivo | Qué es |
 |---|---|
-| `main.py` | API de la Pirámide, cuentas y servidor de las páginas |
-| `pokebomb.py` | Salas multijugador por WebSocket (bomba y rareza) y récords en solitario |
-| `subasta.py` | Salas de la Subasta (pujas, CPU y combate final) |
-| `impostor.py` | Rondas del Impostor (diarias y libres) |
-| `rastreo.py` | Reto diario de Rastreo (la solución solo la sabe el servidor) |
-| `pokedata.py` | Nombres, sílabas y generador de categorías |
-| `database.py` | SQLite (`usuarios.db`, se crea sola) |
+| `main.py` | Arranca la app, sirve las páginas e incluye el router de cada juego |
+| `comun/` | Lo compartido: base de datos (`db.py`), cuentas, rachas, salas multijugador, retos diarios, estadísticas y Pokédex (`pokedata.py`) |
+| `juegos/torre.py` | La Pirámide y sus rankings |
+| `juegos/pokebomb.py` | Salas multijugador por WebSocket (bomba y rareza) y récords en solitario |
+| `juegos/subasta.py` | Salas de la Subasta (pujas, CPU y combate final) |
+| `juegos/mentiroso.py` | Salas de ¡Mentiroso! (pujas, retos contra el reloj y vidas) |
+| `juegos/adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis (el Pokémon solo lo sabe el servidor) |
+| `juegos/impostor.py` | Rondas del Impostor (diarias y libres) |
+| `juegos/rastreo.py` | Reto diario de Rastreo (la solución solo la sabe el servidor) |
 | `data/pokedex.json` | Pokédex ampliada; se regenera con `builder/build_pokedex.py` |
+| `data/entradas.json` | Entradas de la Pokédex en español; se regenera con `builder/build_entradas.py` |
+| `data/emojis.json` | Pistas de emojis escritas a mano (editable) |
 | `pokemon.csv` | Datos de la Pirámide; se regenera con `builder/csvcreate.py` |
 | `assets/` | CSS y JS compartidos por todas las páginas |
 

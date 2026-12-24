@@ -6,3 +6,4 @@ venv/
 .env
 builder/pokeapi_csv/
 .claude/
+cache/

@@ -272,3 +272,10 @@ body::before {
     filter: drop-shadow(0 4px 0 rgba(230, 57, 70, 0.75));
 }
 .titulo-juego .emoji { color: #fff; display: inline-block; filter: none; }
+
+/* Chapa de tipo Pokémon (ver chapaTipo en common.js) */
+.chapa-tipo {
+    display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;
+    letter-spacing: 0.5px; text-transform: uppercase; color: #fff; background: var(--tc);
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+}

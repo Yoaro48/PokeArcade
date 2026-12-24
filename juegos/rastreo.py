@@ -5,27 +5,21 @@ Cada intento devuelve, columna a columna, si coincide (ok), se acerca (parcial) 
 columnas numéricas una flecha hacia el valor correcto. La solución solo la conoce el servidor.
 """
 import datetime
-import hashlib
-import os
-import random
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-import pokedata as pd
+from comun import pokedata as pd
+from comun.diario import INICIO, hoy, numero_del_dia, rng, sal, siguiente_en
+from comun.estadisticas import jugador_de, registrar
 
 router = APIRouter()
 
 REGIONES = {1: "Kanto", 2: "Johto", 3: "Hoenn", 4: "Sinnoh", 5: "Teselia",
             6: "Kalos", 7: "Alola", 8: "Galar", 9: "Paldea"}
-INICIO = datetime.date(2026, 1, 1)          # día 1 del juego
-SAL = os.environ.get("POKETOWER_SAL", "poketower-rastreo")   # para que no se pueda calcular desde fuera
+SAL = sal("poketower-rastreo")   # para que no se pueda calcular desde fuera
 FASES = {1: "Básico", 2: "Fase 1", 3: "Fase 2"}
-
-
-def hoy() -> datetime.date:
-    return datetime.datetime.now(datetime.timezone.utc).date()
 
 
 def region_del_dia(fecha: datetime.date) -> int:
@@ -46,9 +40,8 @@ def candidatos(gen: int) -> list[dict]:
 
 def secreto_del_dia(fecha: datetime.date, modo: str = "region") -> dict:
     gen = gen_de(fecha, modo)
-    base = f"{SAL}:{fecha.isoformat()}" if gen != MAESTRO else f"{SAL}:maestro:{fecha.isoformat()}"
-    semilla = int(hashlib.sha256(base.encode()).hexdigest(), 16)
-    return random.Random(semilla).choice(candidatos(gen))
+    partes = [fecha.isoformat()] if gen != MAESTRO else ["maestro", fecha.isoformat()]
+    return rng(SAL, *partes).choice(candidatos(gen))
 
 
 def columnas(gen: int) -> list[dict]:
@@ -109,16 +102,14 @@ def rastreo_hoy(modo: Optional[str] = None):
     modo = _modo(modo)
     fecha = hoy()
     gen = gen_de(fecha, modo)
-    manana = datetime.datetime.combine(fecha + datetime.timedelta(days=1), datetime.time(),
-                                       tzinfo=datetime.timezone.utc)
     return {
         "modo": modo,
         "fecha": fecha.isoformat(),
-        "numero": (fecha - INICIO).days + 1,
+        "numero": numero_del_dia(fecha),
         "gen": gen,
         "region": REGIONES.get(gen, "Todas las regiones"),
         "manana": REGIONES[region_del_dia(fecha + datetime.timedelta(days=1))] if gen != MAESTRO else "otro Pokémon de cualquier región",
-        "siguiente_en": int(manana.timestamp()),
+        "siguiente_en": siguiente_en(fecha),
         "columnas": columnas(gen),
         "opciones": [pd.resumen(p) for p in candidatos(gen)],
     }
@@ -145,8 +136,9 @@ def _fecha_partida(fecha: Optional[str]) -> datetime.date:
 
 
 @router.post("/rastreo/intento")
-def rastreo_intento(body: Intento):
+def rastreo_intento(body: Intento, request: Request):
     modo = _modo(body.modo)
+    registrar("rastreo", jugador_de(request), modo)
     fecha = _fecha_partida(body.fecha)
     gen = gen_de(fecha, modo)
     p, corregido = pd.buscar_tolerante(body.nombre, lambda x: gen == MAESTRO or x["gen"] == gen)

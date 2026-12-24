@@ -117,6 +117,51 @@ def soluciones_silaba(silaba: str) -> int:
 
 
 # ---------------------------------------------------------------------------
+# PokeBomb: variante de tipos ("Bicho/Roca")
+# ---------------------------------------------------------------------------
+
+def _claves_tipo(p: dict) -> list[str]:
+    claves = list(p["types"])
+    if len(p["types"]) == 2:
+        claves.append("/".join(sorted(p["types"])))
+    return claves
+
+
+RETOS_TIPO: Counter = Counter()
+for _p in POKEDEX:
+    RETOS_TIPO.update(_claves_tipo(_p))
+
+# Normal: un tipo, o una pareja con muchos Pokémon; vale cualquiera que los tenga (Tierra → Mamoswine).
+# Difícil: siempre una pareja, y el Pokémon tiene que tener exactamente esos dos tipos, en cualquier orden.
+_RETOS_POR_DIFICULTAD = {
+    "normal": [r for r, n in RETOS_TIPO.items() if "/" not in r or n >= 7],
+    "dificil": [r for r, n in RETOS_TIPO.items() if "/" in r and n >= 4],
+}
+
+
+def cumple_tipos(reto: str, p: dict, exacto: bool = False) -> bool:
+    pedidos = set(reto.split("/"))
+    return pedidos == set(p["types"]) if exacto else pedidos <= set(p["types"])
+
+
+def reto_tipos(dificultad: str, rng: random.Random, evitar: str = "", usados: frozenset = frozenset()) -> str:
+    """Un tipo o una pareja de tipos que todavía tenga Pokémon sin usar en la partida (2 si es posible)."""
+    exacto = dificultad == "dificil"
+    candidatos = [r for r in _RETOS_POR_DIFICULTAD.get(dificultad, _RETOS_POR_DIFICULTAD["normal"]) if r != evitar]
+    rng.shuffle(candidatos)
+    libres = {r: sum(1 for p in POKEDEX if cumple_tipos(r, p, exacto) and p["id"] not in usados) for r in candidatos}
+    for minimo in (2, 1):
+        for r in candidatos:
+            if libres[r] >= minimo:
+                return r
+    return rng.choice(candidatos)
+
+
+def soluciones_tipos(reto: str, exacto: bool = False) -> int:
+    return sum(1 for p in POKEDEX if cumple_tipos(reto, p, exacto))
+
+
+# ---------------------------------------------------------------------------
 # Rareza: categorías muy específicas
 # ---------------------------------------------------------------------------
 
@@ -377,3 +422,27 @@ def puntuaciones_rareza(cat: Categoria, picks_categoria: dict[int, int],
     for pid, c in cuota.items():
         rareza[pid] = puntos_de[c]
     return rareza
+
+
+# ---------------------------------------------------------------------------
+# Juegos de adivinar: qué Pokémon salen en cada dificultad
+# ---------------------------------------------------------------------------
+
+# Muy conocidos aunque no sean de 1ª generación: iniciales, legendarios de portada y los más populares.
+_ICONICOS = """
+Chikorita Bayleef Meganium Cyndaquil Quilava Typhlosion Totodile Croconaw Feraligatr Pichu Cleffa Igglybuff
+Togepi Togetic Marill Azumarill Sudowoodo Wobbuffet Espeon Umbreon Steelix Scizor Heracross Ampharos Mareep
+Raikou Entei Suicune Larvitar Tyranitar Lugia Ho-Oh Celebi Treecko Grovyle Sceptile Torchic Combusken Blaziken
+Mudkip Marshtomp Swampert Ralts Kirlia Gardevoir Sableye Mawile Aggron Wailord Flygon Milotic Absol Bagon
+Salamence Metagross Latias Latios Kyogre Groudon Rayquaza Jirachi Deoxys Turtwig Grotle Torterra Chimchar
+Monferno Infernape Piplup Prinplup Empoleon Bidoof Shinx Luxray Pachirisu Drifloon Gible Garchomp Munchlax
+Riolu Lucario Weavile Togekiss Leafeon Glaceon Gallade Mamoswine Rotom Dialga Palkia Giratina Darkrai Arceus
+Snivy Serperior Tepig Emboar Oshawott Samurott Victini Zorua Zoroark Litwick Chandelure Axew Haxorus Reshiram
+Zekrom Kyurem Froakie Frogadier Greninja Chespin Fennekin Delphox Sylveon Hawlucha Goodra Aegislash Dedenne
+Xerneas Yveltal Rowlet Decidueye Litten Incineroar Popplio Primarina Mimikyu Rockruff Lycanroc Solgaleo Lunala
+Grookey Rillaboom Scorbunny Cinderace Sobble Inteleon Wooloo Yamper Corviknight Zacian Zamazenta Eternatus
+Sprigatito Fuecoco Quaxly Pawmi Fidough Tinkatink Gholdengo Koraidon Miraidon
+""".split()
+
+# Pokémon que pueden salir en los juegos de adivinar: hasta la 4ª generación + los famosos (~550).
+ADIVINAR_IDS: list[int] = sorted({p["id"] for p in POKEDEX if p["gen"] <= 4} | {buscar(n)["id"] for n in _ICONICOS})

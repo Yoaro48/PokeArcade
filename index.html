@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/common.css?v=14">
-    <script src="./assets/common.js?v=14" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/common.css?v=15">
+    <script src="./assets/common.js?v=15" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>⚠️ El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1060px; margin: 0 auto; padding: 32px clamp(12px, 3vw, 28px) 60px; }
         .hero { text-align: center; margin-bottom: 32px; }
@@ -40,6 +40,12 @@
         .juego.rastreo { --c: rgba(0, 180, 216, 0.55); }
         .juego.impostor { --c: rgba(181, 23, 158, 0.6); }
         .juego.subasta { --c: rgba(255, 167, 81, 0.6); }
+        .juego.mentiroso { --c: rgba(255, 92, 141, 0.6); }
+        .juego.pixel { --c: rgba(80, 200, 120, 0.55); }
+        .juego.sonido { --c: rgba(0, 180, 216, 0.6); }
+        .juego.pokedex { --c: rgba(230, 57, 70, 0.6); }
+        .juego.emojis { --c: rgba(255, 203, 5, 0.5); }
+        .juego .deco.pix { image-rendering: pixelated; }
         a.juego:hover { transform: translateY(-6px) rotate(-0.4deg); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45); }
         a.juego:hover::before { opacity: 1; }
         a.juego:hover .deco { transform: rotate(-4deg) scale(1.08) translateY(-6px); opacity: 0.55; }
@@ -62,6 +68,22 @@
         .etiquetas { display: flex; gap: 6px; flex-wrap: wrap; }
         .etiqueta { font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--cyan); }
         .juego.pronto { opacity: 0.6; border-style: dashed; }
+
+        .juego .top { position: absolute; top: 16px; right: 16px; font-size: 0.68rem; font-weight: 800; letter-spacing: 1px;
+                      padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.12); color: var(--yellow); }
+        .juego .top ~ .nuevo { top: 46px; }
+
+        .estadisticas { margin-top: 28px; padding: 22px; }
+        .estadisticas h2 { margin: 0 0 4px; font-size: 1.3rem; }
+        .estadisticas .sub { margin: 0 0 16px; font-size: 0.85rem; }
+        .barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .barras li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 52px; gap: 12px; align-items: center; }
+        .barras .nom { font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); text-decoration: none; }
+        .barras .pista { height: 14px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+        .barras .barra { height: 100%; border-radius: 999px; background: var(--grad-oro); min-width: 4px; transition: width 0.6s ease; }
+        .barras .n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .barras .modos { grid-column: 2 / 4; margin-top: -6px; font-size: 0.75rem; }
+        @media (max-width: 560px) { .barras li { grid-template-columns: 120px minmax(0, 1fr) 40px; } }
 
         .unirse-rapido { margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
         .unirse-rapido .input { width: 130px; text-transform: uppercase; letter-spacing: 4px; text-align: center; font-weight: 700; }
@@ -95,7 +117,7 @@
         </section>
 
         <section class="juegos">
-            <a class="panel juego torre" href="./tower.html">
+            <a class="panel juego torre" data-juego="torre" href="./tower.html">
                 <span class="icono">🔺</span>
                 <h2 style="font-family:var(--font-display)">La Pirámide</h2>
                 <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">1 jugador</span></div>
@@ -104,16 +126,16 @@
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="">
             </a>
 
-            <a class="panel juego bomba" href="./bomb.html">
+            <a class="panel juego bomba" data-juego="bomba" href="./bomb.html">
                 <span class="icono">💣</span>
                 <h2 style="font-family:var(--font-display)">PokeBomb</h2>
-                <div class="etiquetas"><span class="etiqueta">Sílabas</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Solo</span></div>
+                <div class="etiquetas"><span class="etiqueta">Sílabas o tipos</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Solo</span></div>
                 <p>La bomba pasa de mano en mano: escribe un Pokémon que contenga la sílaba antes de que explote. No se puede repetir ninguno y cada vez va más rápida.</p>
                 <div class="pie"><span class="estado">🏆 Récords mundiales en solitario</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/100.png" alt="">
             </a>
 
-            <a class="panel juego rareza" href="./bomb.html?modo=rareza">
+            <a class="panel juego rareza" data-juego="rareza" href="./bomb.html?modo=rareza">
                 <span class="icono">🔍</span>
                 <h2 style="font-family:var(--font-display)">Rareza</h2>
                 <div class="etiquetas"><span class="etiqueta">Supervivencia</span><span class="etiqueta">Online con amigos</span></div>
@@ -121,7 +143,7 @@
                 <div class="pie"><span class="estado">Tú eliges las Poké Balls · último en pie gana</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
             </a>
-            <a class="panel juego rastreo" href="./rastreo.html">
+            <a class="panel juego rastreo" data-juego="rastreo" href="./rastreo.html">
                 <span class="icono">🕵️</span>
                 <h2 style="font-family:var(--font-display)">Rastreo</h2>
                 <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Una región al día</span><span class="etiqueta">👑 Modo Maestro</span></div>
@@ -130,17 +152,17 @@
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
             </a>
 
-            <a class="panel juego impostor" href="./impostor.html">
+            <a class="panel juego impostor" data-juego="impostor" href="./impostor.html">
                 <span class="nuevo">NUEVO</span>
                 <span class="icono">🎭</span>
                 <h2 style="font-family:var(--font-display)">Impostor</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Modo libre</span></div>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">5 rondas</span></div>
                 <p>Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores… que se camuflan muy bien.</p>
                 <div class="pie"><span class="estado" id="estado-impostor">5 rondas · 10 puntos</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
             </a>
 
-            <a class="panel juego subasta" href="./subasta.html">
+            <a class="panel juego subasta" data-juego="subasta" href="./subasta.html">
                 <span class="nuevo">NUEVO</span>
                 <span class="icono">🔨</span>
                 <h2 style="font-family:var(--font-display)">Subasta</h2>
@@ -149,6 +171,62 @@
                 <div class="pie"><span class="estado">⚔️ PS · Ataque · Defensa · Esp. · Velocidad</span></div>
                 <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
             </a>
+
+            <a class="panel juego mentiroso" data-juego="mentiroso" href="./mentiroso.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🤥</span>
+                <h2 style="font-family:var(--font-display)">¡Mentiroso!</h2>
+                <div class="etiquetas"><span class="etiqueta">2–8 jugadores</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Faroles</span></div>
+                <p>«Te nombro 5 de tipo Lucha». «Yo 8». Sube la apuesta o llama mentiroso al otro… y entonces tendrá que demostrarlo contra el reloj.</p>
+                <div class="pie"><span class="estado">❤️ Pierde vidas quien falla</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/302.png" alt="">
+            </a>
+
+            <a class="panel juego pixel" data-juego="pixel" href="./pixel.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🖼️</span>
+                <h2 style="font-family:var(--font-display)">Pixelado</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">5 Pokémon</span></div>
+                <p>El Pokémon empieza en 4×4 píxeles y se va aclarando con cada fallo. Cuanto antes lo adivines, más puntos.</p>
+                <div class="pie"><span class="estado" id="estado-pixel">5 Pokémon · 30 puntos</span></div>
+                <img class="deco pix" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="">
+            </a>
+
+            <a class="panel juego sonido" data-juego="sonido" href="./sonido.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">🔊</span>
+                <h2 style="font-family:var(--font-display)">¿Quién suena?</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">5 Pokémon</span></div>
+                <p>Escucha el grito del Pokémon y adivina quién es. Si no caes, pide pistas: generación, tipos, color, silueta…</p>
+                <div class="pie"><span class="estado" id="estado-sonido">5 Pokémon · 30 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="">
+            </a>
+
+            <a class="panel juego pokedex" data-juego="pokedex" href="./pokedex.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">📖</span>
+                <h2 style="font-family:var(--font-display)">Entrada Pokédex</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">5 Pokémon</span></div>
+                <p>Lee la entrada de la Pokédex (con el nombre tapado) y adivina de qué Pokémon habla.</p>
+                <div class="pie"><span class="estado" id="estado-pokedex">5 Pokémon · 30 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="">
+            </a>
+
+            <a class="panel juego emojis" data-juego="emoji" href="./emojis.html">
+                <span class="nuevo">NUEVO</span>
+                <span class="icono">😎</span>
+                <h2 style="font-family:var(--font-display)">Emojis</h2>
+                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">5 Pokémon</span></div>
+                <p>🔥🦎🔥 ¿Quién es? Adivina el Pokémon solo con emojis. Más de 500 Pokémon conocidos.</p>
+                <div class="pie"><span class="estado" id="estado-emojis">5 Pokémon · 30 puntos</span></div>
+                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png" alt="">
+            </a>
+        </section>
+
+        <section class="panel estadisticas hidden" id="estadisticas">
+            <h2 style="font-family:var(--font-display)">📊 Lo más jugado <span class="muted" style="font-size:0.8rem; font-weight:600">· solo lo ves tú (admin)</span></h2>
+            <p class="muted sub">Personas que han jugado a cada juego en los últimos 30 días (cada persona cuenta una vez al día).</p>
+            <ol class="barras" id="barras"></ol>
         </section>
 
         <form class="unirse-rapido" onsubmit="event.preventDefault(); entrarSala()">
@@ -168,9 +246,11 @@
         async function entrarSala() {
             const c = $('codigo').value.trim().toUpperCase();
             if (!/^[A-Z]{4}$/.test(c)) { toast('El código tiene 4 letras', 'error'); return; }
-            // El código puede ser de PokeBomb o de la Subasta: preguntamos al servidor de cuál es.
-            try { await api(`/subasta/salas/${c}`); location.href = `./subasta.html?sala=${c}`; }
-            catch (e) { location.href = `./bomb.html?sala=${c}`; }
+            // El código puede ser de PokeBomb, de la Subasta o de Mentiroso: preguntamos al servidor de cuál es.
+            for (const [ruta, pagina] of [['subasta', 'subasta'], ['mentiroso', 'mentiroso']]) {
+                try { await api(`/${ruta}/salas/${c}`); location.href = `./${pagina}.html?sala=${c}`; return; } catch (e) { /* no es de este juego */ }
+            }
+            location.href = `./bomb.html?sala=${c}`;
         }
 
         async function pintarRacha() {
@@ -214,7 +294,62 @@
             } catch (e) { /* nada guardado */ }
         }
 
+        // Reto diario de los juegos de adivinar: ¿está hecho el de hoy?
+        function estadoAdivina() {
+            const hoy = new Date().toISOString().slice(0, 10);
+            ['pixel', 'sonido', 'pokedex', 'emoji'].forEach(j => {
+                const el = $(`estado-${j === 'emoji' ? 'emojis' : j}`);
+                try {
+                    const g = JSON.parse(localStorage.getItem(`adivina_${j}_normal`) || 'null');
+                    if (g && g.fecha === hoy && g.resultados.length >= 5) {
+                        el.textContent = `✓ Hoy: ${g.resultados.reduce((a, r) => a + (r.puntos || 0), 0)}/30`;
+                        el.classList.add('hecho');
+                    }
+                } catch (e) { /* nada guardado */ }
+            });
+        }
+
+        // ---------- Lo más jugado: ordena las tarjetas y pinta las barras ----------
+        const NOMBRES = {
+            torre: '🔺 La Pirámide', bomba: '💣 PokeBomb', rareza: '🔍 Rareza', rastreo: '🕵️ Rastreo',
+            impostor: '🎭 Impostor', subasta: '🔨 Subasta', mentiroso: '🤥 ¡Mentiroso!', pixel: '🖼️ Pixelado',
+            sonido: '🔊 ¿Quién suena?', pokedex: '📖 Entrada Pokédex', emoji: '😎 Emojis',
+        };
+        const MODOS = { silabas: 'Sílabas', tipos: 'Tipos', region: 'Región del día', maestro: 'Maestro', online: 'Online', cpu: 'Contra la CPU' };
+        // El orden es para todos; las cifras solo las devuelve el servidor a la cuenta del admin.
+        async function ordenarJuegos() {
+            let d;
+            try { d = await api('/estadisticas/orden'); } catch (e) { return; }
+            if (!d.orden.length) return;   // sin datos se queda el orden de siempre
+            const rejilla = document.querySelector('.juegos');
+            d.orden.forEach(k => { const c = rejilla.querySelector(`[data-juego="${k}"]`); if (c) rejilla.appendChild(c); });
+            rejilla.querySelector(`[data-juego="${d.orden[0]}"]`)?.insertAdjacentHTML('afterbegin', '<span class="top">🔥 EL MÁS JUGADO</span>');
+        }
+        async function estadisticasAdmin() {
+            $('estadisticas').classList.add('hidden');
+            if (!Auth.user) return;
+            let d;
+            try { d = await api('/estadisticas/juegos?dias=30'); } catch (e) { return; }   // 403 si no eres el admin
+            const rejilla = document.querySelector('.juegos');
+            const max = d.juegos[0].jugadas || 1;
+            $('barras').innerHTML = d.juegos.map(x => {
+                const modos = Object.entries(x.modos).sort((a, b) => b[1] - a[1]);
+                const href = rejilla.querySelector(`[data-juego="${x.juego}"]`)?.getAttribute('href') || '#';
+                return `<li>
+                    <a class="nom" href="${href}">${NOMBRES[x.juego] || x.juego}</a>
+                    <div class="pista"><div class="barra" style="width:${(100 * x.jugadas / max).toFixed(1)}%"></div></div>
+                    <span class="n">${x.jugadas}</span>
+                    ${modos.length > 1 ? `<span class="modos muted">${modos.map(([m, n]) => `${MODOS[m] || m}: ${n}`).join(' · ')}</span>` : ''}
+                </li>`;
+            }).join('');
+            $('estadisticas').classList.remove('hidden');
+        }
+
         pintarAuth($('auth-section'));
+        ordenarJuegos();
+        estadisticasAdmin();
+        Auth.onChange(estadisticasAdmin);
+        estadoAdivina();
         estadoRastreo();
         estadoImpostor();
         Auth.onChange(pintarRacha);
