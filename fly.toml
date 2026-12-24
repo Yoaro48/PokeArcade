@@ -1,4 +1,4 @@
-# Configuración de PokeArcade en Fly.io. Los pasos para desplegar están en ALOJAMIENTO.md.
+# Configuración de PokeArcade en Fly.io. Los pasos para desplegar están en ALOJAMIENTO-FLY.md.
 app = "pokearcade"              # tiene que ser único en todo Fly.io: si está cogido, pon otro
 primary_region = "cdg"          # París, la zona más cercana a España
 

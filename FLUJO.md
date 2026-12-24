@@ -40,6 +40,7 @@ Al arrancar, `main.py` carga la Pokédex, crea las tablas que falten en `usuario
 | `GET /` y `GET /{pagina}.html` | La página HTML (solo las de la lista `PAGINAS`). |
 | `/assets/…`, `/templates/…` | CSS, JS e imágenes. |
 | `GET /salud` | `{"ok": true}`. Sirve para comprobar que el servidor está vivo. |
+| `GET /robots.txt` y `/sitemap.xml` | Para Google: la lista de páginas, con la dirección pública. |
 
 Un *middleware* pone `Cache-Control: no-cache` para que el navegador siempre coja la última versión de los HTML, y otro comprime las respuestas. Una dirección que no existe enseña `404.html` (la API responde JSON).
 
@@ -48,13 +49,25 @@ Un *middleware* pone `Cache-Control: no-cache` para que el navegador siempre coj
 | Endpoint | Cuándo se llama |
 |---|---|
 | `POST /register` | Al crear cuenta en el modal de inicio de sesión. Devuelve un **token**. |
-| `POST /login` | Al iniciar sesión. Devuelve el token y tu racha. |
+| `POST /login` | Al iniciar sesión. Devuelve el token, tu racha y en `recuperado` lo que habías jugado sin cuenta (ver «Los tops»). |
 | `POST /logout` | Al cerrar sesión (borra el token del servidor). |
-| `GET /get_streak?username=` | Al cargar `index.html` y `tower.html`, para pintar la racha. |
+| `GET /sesion` | Al cargar cualquier página con la sesión iniciada: tu nombre y todas tus rachas. Si el token ya no vale, la página cierra la sesión y te avisa. |
+| `POST /cuenta/borrar` | Al borrar tu cuenta (pide la contraseña). Se lleva sesiones, rachas, marcas y récords. |
 
 Los nombres no distinguen mayúsculas («Ana» y «ana» son la misma cuenta). Tras 10 contraseñas malas desde una IP hay que esperar 10 minutos (`comun/limites.py`).
 
-El token se guarda en `localStorage` y viaja en la cabecera `Authorization: Bearer …` (o como `?token=` en el WebSocket de PokeBomb).
+El token se guarda en `localStorage` y viaja en la cabecera `Authorization: Bearer …`, o en el primer mensaje del WebSocket de PokeBomb (`sesion`). Nunca en la dirección, que se queda escrita en los registros del alojamiento. Caduca a los 180 días sin usarse.
+
+### Los tops (`comun/tops.py`, `comun/marcas.py` y `assets/top.js`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `GET /top/{juego}` | Al abrir un reto diario, al acabarlo y al entrar en tu cuenta. Devuelve `hoy` (las mejores marcas), `rachas`, `sin_guardar` y tu `racha`. |
+
+- **Quién sale:** solo las cuentas. La marca la apunta el servidor según juegas (`marcas.paso()`), así que el navegador no puede inventársela.
+- **Sin cuenta** se guarda dos días con el número anónimo del navegador: ves en qué puesto quedarías y, si te haces una cuenta o entras ese día, `marcas.reclamar()` te la pasa.
+- **Los rivales** (Meowth, Psyduck y Magikarp, con la etiqueta CPU) salen de `data/rivales.json`: ahí se cambia lo fáciles que son. Se mezclan al leer el top y no se guardan en la base de datos, con marcas algo distintas cada día.
+- **En la página:** `Top.montar(juego)` al empezar y `Top.cargar()` al acabar. Se pinta en los elementos con `data-top` y en la ventana de la copa.
 
 ### La Pirámide (`juegos/torre.py`)
 
@@ -63,8 +76,6 @@ El token se guarda en `localStorage` y viaja en la cabecera `Authorization: Bear
 | `POST /start_tower` | Al pulsar **Empezar**. Devuelve los 10 Pokémon y la categoría de hoy (sin valores), crea la partida y pone en marcha el cronómetro **en el servidor**. Si recargas, te devuelve tus vidas y el tiempo que llevas; si ya la has jugado hoy, devuelve `played`. |
 | `GET /get_tower` | Lo mismo pero sin empezar partida. La web ya no lo usa; queda por compatibilidad. |
 | `POST /verify` | Cada vez que compruebas el orden. El servidor compara, resta vidas y calcula el tiempo. Solo revela la solución al ganar o al perder. |
-| `GET /leaderboard_tiempo` | Pestaña **Hoy** del ranking (mejores tiempos del día). |
-| `GET /leaderboard_racha` | Pestaña **Rachas** (mejores rachas de siempre). |
 
 ### Rastreo (`juegos/rastreo.py`)
 
@@ -94,15 +105,17 @@ Todos aceptan `modo=region` (por defecto) o `modo=maestro`.
 
 - **La cuadrícula del día** se busca al azar (con la semilla del día) hasta dar con una en la que cada casilla tiene al menos 4 respuestas, 2 de ellas conocidas, y se puede completar con 9 Pokémon distintos.
 - **Los puntos** (1 a 100) los da `comun/rareza.py`, igual que en Rareza (ver «Cómo se calcula la rareza»).
-- **Los intentos los lleva el navegador**, como en los demás retos diarios sin ranking.
+- **Los intentos los lleva el navegador** para pintarlos; los que cuentan para el top los lleva el servidor.
 
 ### Las salas (`comun/salas.py` y `assets/sala.js`)
 
-Los cuatro juegos online comparten la portada con tu perfil, la sala de espera y los botones del final. Cada página llama a `montarSala({...})` y solo aporta sus ajustes y su partida.
+Los cinco juegos online comparten la portada con tu perfil, la sala de espera y los botones del final. Cada página llama a `montarSala({...})` y solo aporta sus ajustes y su partida.
 
 - **Cambiar de modo:** el anfitrión lo elige en la sala de espera (desde el final se vuelve a ella con **Cambiar de modo**). El servidor crea la sala del otro juego **con el mismo código**, borra la vieja y manda `ir` a todos con la página nueva. Entre Bomba y Rareza ni siquiera cambia la sala: es un ajuste. No deja si sois más de los que admite el otro modo.
 - **`GET /salas/{codigo}`** dice en qué página está una sala. Lo usan el menú, al poner un código, y las invitaciones antiguas, si la sala ha cambiado de juego.
+- **Quién eres:** entras con el número anónimo de tu navegador (`pb_pid`), pero en la sala se usa disfrazado (`id_publico()`). El servidor te dice cuál es el tuyo en el primer mensaje, `tu`. Así nadie puede copiar el de verdad y ocupar tu sitio.
 - **Mensajes que entienden todas:** `avatar`, `ping`, `sala` (del final a la sala de espera) y `cambiar_juego`.
+- **Los juegos de 2** (Subasta y Tres en raya) usan `SalaDeDos` y `atender_de_dos()`: añaden `cpu` y `empezar`, y quien llega cuando ya no hay sitio entra a mirar. Cada juego solo escribe sus propios mensajes en su función `jugar()`.
 - **Si el anfitrión se desconecta** manda otro mientras tanto, y al volver recupera el puesto.
 - **Quien se va** en la sala de espera desaparece. En partida se le guarda el sitio y al final sigue en la clasificación, hasta que se vuelve a la sala o empieza otra.
 
@@ -117,7 +130,7 @@ Los cuatro juegos online comparten la portada con tu perfil, la sala de espera y
 
 Mensajes del WebSocket:
 
-- **Del navegador al servidor:** `ajustes` (modo, variante `silabas`/`tipos`, dificultad, temas, Poké Balls), `empezar`, `palabra` (bomba), `escribiendo` (para que los demás vean lo que tecleas), `respuesta` (rareza) y los comunes a todas las salas.
+- **Del navegador al servidor:** `ajustes` (modo, variante `silabas`/`tipos`, dificultad, temas, Poké Balls), `empezar`, `palabra` (bomba), `escribiendo` (para que los demás vean lo que tecleas), `respuesta` (rareza), `sesion` (tu token, para salir con tu nombre de cuenta en los récords) y los comunes a todas las salas.
 - **Del servidor al navegador:** `estado` (la foto completa de la sala, cada vez que cambia algo), `acierto`, `fallo`, `explosion`, `respuesta`, `escribiendo`, `error` e `ir` (redirige a todos a otro juego).
 
 En la **Bomba de tipos** el reto es un tipo (`Fuego`) o una pareja (`Bicho/Roca`) en vez de una sílaba. La bomba (sílabas y tipos) solo tiene Normal y Difícil. En Normal salen tipos y parejas comunes y vale cualquier Pokémon que los tenga (`Tierra` → Mamoswine); en Difícil siempre es una pareja y el Pokémon tiene que tener exactamente esos dos tipos, en cualquier orden (`cumple_tipos(..., exacto=True)`). Sus récords van aparte (`modo=tipos`).
@@ -147,6 +160,23 @@ Mensajes del WebSocket:
 Las stats de cada Pokémon **no se envían** hasta el combate final, así que no se pueden mirar con las herramientas del navegador.
 
 El escenario (telón, tarima, focos, Meowth y el público de entrenadores) lo dibuja `assets/teatro.js` píxel a píxel en dos canvas: uno detrás del Pokémon y otro delante. `subasta.html` solo le dice qué pasa: `Teatro.sacar(id)`, `cofre(n)`, `paleta(color)`, `adjudicar()` y, cuando el servidor dice que ya no `hay_mas`, `despedida()`.
+
+### Tres en raya (`juegos/tres_en_raya.py`)
+
+| Endpoint | Cuándo se llama |
+|---|---|
+| `POST /raya/salas` | Al crear sala (o jugar contra la CPU). |
+| `WS /ws/raya/{codigo}` | Toda la partida. |
+
+Estados: `lobby` → `turno` (uno detrás de otro) → `fin`.
+
+- **Del navegador al servidor:** `mirar {casilla}` (la que tienes abierta: el rival la ve señalada), `responder {casilla, texto}`, `pasar`, `ajustes {segundos, robos}` y los comunes a todas las salas.
+- **Del servidor al navegador:** `estado` (con `jugadas`, todo lo que ha pasado en cada turno), `repite` (ese nombre no existe o ya ha salido: no gasta el turno), `hola`, `error` e `ir`.
+- **El tablero** lo hacen `generar()` y `categoria()` de `cuadricula.py`, así que siempre se puede completar. Las categorías son las mismas (`CRITERIOS`; cuánto sale cada grupo, en `TEMAS`). En la revancha no se repite ninguna de la partida anterior. En el navegador, el tablero y el buscador también son los mismos (`assets/tablero.js`).
+- **Para añadir una categoría:** si es una lista de Pokémon, va en `data/categorias_tablero.json` y en `_condiciones_tablero()` de `comun/pokedata.py`; si se calcula, solo en esa función. Y su texto en inglés, en `assets/i18n.js`. Ojo: también entra en la Cuadrícula y cambia el reto del día, así que hay que hacer como con `AMPLIACION`: que valga desde el día siguiente.
+- **Quién gana:** quien hace tres en raya. Es empate si el tablero se llena y no quedan robos, o si nadie acierta en 6 turnos seguidos.
+- **La CPU** gana si puede; si no, tapa al rival. Acierta el Pokémon el 78 % de las veces (`CPU_ACIERTA`).
+- Los aciertos de la gente se apuntan en la rareza, igual que en la Cuadrícula.
 
 ### ¡Mentiroso! (`juegos/mentiroso.py`)
 
@@ -242,32 +272,24 @@ El selector de avatar funciona igual: descarga una vez `GET /pokebomb/pokedex` y
 
 ## 4. ¿Dónde se guardan las rachas?
 
-| Juego | Racha | Dónde se guarda | ¿Necesita cuenta? |
-|---|---|---|---|
-| **La Pirámide** | Días seguidos completándola | **Servidor** (`usuarios.db`, tabla `rachas`: `actual`, `mejor`, `ultima_fecha`, con `juego='torre'`) | **Sí.** Sin sesión juegas, pero no cuenta ni para la racha ni para el ranking. |
-| **Rastreo** | Días seguidos resolviéndolo, mejor racha, partidas y % de victorias | **Solo en tu navegador** (`localStorage`: `rastreo_stats`, y `rastreo_maestro_stats` aparte para Maestro) | No |
-| **Juegos de adivinar** | Reto diario: partidas, mejor puntuación y perfectos. Modo libre: racha de aciertos por dificultad | **Solo en tu navegador** (`adivina_{juego}_stats`, `adivina_{juego}_libre_{modo}`, y el progreso del día en `adivina_{juego}_{modo}`) | No |
-| **Último en pie** | A solas: mejor racha (por vidas) | **Solo en tu navegador** (`ultimo_record_{vidas}`) | No |
-| **Impostor** | Reto diario: partidas, perfectas y mejor puntuación | **Solo en tu navegador** (`impostor_stats`) | No |
-| **Cuadrícula** | Partidas, cuadrículas completas y mejor puntuación | **Solo en tu navegador** (`cuadricula_stats`, y la del día en `cuadricula_partida`) | No |
+**Todos los retos diarios tienen racha en el servidor** (`usuarios.db`, tabla `rachas`: `cuenta`, `juego`, `actual`, `mejor` y `ultima_fecha`). Hace falta cuenta: así valen en cualquier móvil o PC y salen en los tops. Las ves pulsando tu nombre.
 
-**Cómo funciona la de la Pirámide:**
+| Juego | Cuándo suma el día |
+|---|---|
+| **La Pirámide** | Al completarla |
+| **Rastreo** y **Maestro** | Al encontrar el Pokémon (cada uno lleva su racha) |
+| **Impostor**, **Cuadrícula** y los cuatro de adivinar | Al terminar el reto con algún punto |
 
-- Al ganar, `/verify` mete una fila en la tabla `tiempos` (para el ranking) y llama a `rachas.apuntar_victoria()` (`comun/rachas.py`), que aplica las reglas en Python:
-  - Si el último día que contó fue ayer: **+1**.
-  - Si ya contaba la de hoy: se queda igual.
-  - Si no: vuelve a **1**.
-  - La mejor racha se actualiza a la vez.
-- Al mostrarla, `rachas.racha_efectiva()` comprueba si tu última victoria fue hoy o ayer; si no, la racha ya está rota y enseña **0**.
-- Perder no rompe la racha en el momento: simplemente ese día no suma, y al día siguiente se ve que se cortó.
+Las reglas están en `comun/rachas.py`:
 
-**Cómo funciona la de Rastreo:** `anotarEstadistica()` la apunta al acabar:
+- Si el último día que contó fue ayer: **+1**.
+- Si ya contaba la de hoy: se queda igual.
+- Si no: vuelve a **1**.
+- La mejor racha se actualiza a la vez.
+- Al mostrarla se comprueba que tu último día fue hoy o ayer; si no, ya está rota y enseña **0**.
+- Si acabas pasada la medianoche un reto que empezaste antes, cuenta para su día.
 
-- Si ganas y la última fue ayer: **+1**.
-- Si ganas y no jugaste ayer: **1**.
-- Si te rindes: **0**.
-
-**Ojo:** las rachas de Rastreo e Impostor **se pierden si borras los datos del navegador o cambias de móvil o de PC**, y no salen en ningún ranking. Si algún día quieres que cuenten con la cuenta (como la Pirámide), se pueden subir al servidor con un endpoint nuevo.
+**Lo que se queda solo en tu navegador** (`localStorage`) son los números que salen al acabar (partidas, porcentaje, mejor puntuación), la partida del día por si recargas, las rachas del modo libre y el récord de Último en pie a solas. Eso se pierde si borras los datos del navegador.
 
 ---
 
@@ -278,22 +300,25 @@ El backend está en dos carpetas: `comun/` (lo que comparten todos los juegos) y
 | Archivo | Para qué sirve |
 |---|---|
 | `main.py` | Arranque, páginas y estáticos. Incluye el `router` de cada módulo. |
-| `comun/db.py` | Conexión a SQLite y creación de tablas (`sesiones`, `partidas_tower`, `records_solo`, `rareza_respuestas`, `jugadas`, `rachas`, `gasto`, `conectados`). Solo guarda datos: las reglas están en Python. |
-| `comun/cuentas.py` | Registro, login, logout, `get_streak` y `usuario_de_token()`. |
+| `comun/db.py` | Conexión a SQLite, creación de tablas (`sesiones`, `partidas_tower`, `records_solo`, `rareza_respuestas`, `jugadas`, `rachas`, `pasos_dia`, `marcas_dia`, `gasto`, `conectados`) y `limpiar()`, que borra una vez al día lo caducado. Los plazos son los que promete `legal.html`: si cambias uno, cambia el otro. |
+| `comun/cuentas.py` | Registro, login, logout, `/sesion`, borrar la cuenta, `usuario_de_token()` y `quien_juega()`. |
+| `comun/marcas.py` | Lo que lleva cada uno en los retos de hoy y su marca al acabar, con o sin cuenta. |
+| `comun/tops.py` | Los tops de los retos diarios y los rivales de la casa. |
 | `comun/rachas.py` | Rachas de días seguidos de cualquier juego (tabla `rachas`). |
-| `comun/salas.py` | Base de los juegos con salas: `JugadorBase`, `SalaBase`, códigos únicos, anfitrión, desconexiones, cambio de juego y mensajes comunes (`avatar`, `ping`, `sala`, `cambiar_juego`). |
+| `comun/salas.py` | Base de los juegos con salas: `JugadorBase`, `SalaBase`, `SalaDeDos` (juegos de 2 con CPU y espectadores), códigos únicos, anfitrión, desconexiones, cambio de juego y mensajes comunes (`avatar`, `ping`, `sala`, `cambiar_juego`). |
 | `comun/diario.py` | Retos diarios: `hoy()`, número del reto, hora del siguiente y semilla `sha256(SAL:…)`. |
-| `comun/estadisticas.py` | Cuánta gente juega a cada juego (ordena el menú). |
+| `comun/estadisticas.py` | Cuánta gente juega a cada juego (la etiqueta «El más jugado» del menú; el orden es fijo). |
 | `comun/presencia.py` | Quién está conectado ahora y el máximo simultáneo de cada día (tabla `conectados`). Lo ve el admin en la portada. |
 | `comun/rareza.py` | Lo raro que es cada Pokémon en cada pregunta: valor inicial más lo que responde la gente. |
 | `comun/pokedata.py` | Pokédex en memoria, búsqueda tolerante a erratas, categorías y temas de Rareza. |
-| `juegos/torre.py` | La Pirámide y sus rankings. |
+| `juegos/torre.py` | La Pirámide. |
 | `juegos/pokebomb.py` | Salas de Bomba y Rareza, bucles de juego, récords. |
 | `juegos/subasta.py` | Salas de 2, pujas, temporizadores, CPU y combate final. |
 | `juegos/mentiroso.py` | Salas de ¡Mentiroso!: pujas, reto contra el reloj, vidas. |
+| `juegos/tres_en_raya.py` | Salas del Tres en raya: turnos, robos, final y CPU. |
 | `juegos/rastreo.py` | Pokémon secreto del día, comparación de columnas, pistas. |
 | `juegos/impostor.py` | Generación de rondas (rasgo real + rasgo señuelo). |
-| `juegos/cuadricula.py` | Cuadrícula del día, corrección y puntos. |
+| `juegos/cuadricula.py` | Cuadrícula del día, corrección y puntos. Su tablero lo usa también el Tres en raya. |
 | `juegos/adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis. |
 | `juegos/streamer.py` | Modo streamer contra el chat de Twitch. |
 | `juegos/rareza_chat.py` | Rareza con el chat de Twitch. |
@@ -303,6 +328,7 @@ El backend está en dos carpetas: `comun/` (lo que comparten todos los juegos) y
 | `comun/gasto.py` | Tope de gasto del alojamiento: cuenta el tráfico del mes (tabla `gasto`), cierra la web al llegar a `LIMITE_DOLARES` y la abre el día 1. En tu PC no actúa. |
 | `assets/directo.js` / `directo.css` | Conexión al chat de Twitch, chat de prueba y aspecto común de los juegos de chat. |
 | `assets/sala.js` / `sala.css` | Lo común a los juegos online en el navegador: perfil, conexión, sala de espera, cambio de modo y botones del final. |
+| `assets/tablero.js` / `tablero.css` | El tablero 3×3 con condiciones y la ventana para escribir el Pokémon (Cuadrícula y Tres en raya). |
 | `assets/teatro.js` | El escenario de Subasta en píxeles: telón, tarima, subastador, público y el cofre de la puja. |
 | `assets/cuadros.js` | Los cuadros de la pared del escenario: paisajes y emblemas propios. Salen dos al azar en cada partida. |
 | `assets/publico.js` | El público del escenario: líderes, campeones, villanos y entrenadores de espaldas. Cada partida se sienta un grupo distinto al azar. |
@@ -310,10 +336,14 @@ El backend está en dos carpetas: `comun/` (lo que comparten todos los juegos) y
 | `assets/explosion.js` | La explosión del Voltorb de PokeBomb, dibujada en un canvas. |
 | `assets/i18n.js` | Traducción al inglés de toda la web. |
 | `assets/iconos.css` | Iconos propios (los genera `builder/build_iconos.py`). |
-| `builder/createdb.sql` | Tablas `perfiles` y `tiempos` (las de la primera versión). |
+| `assets/top.js` | El top de cada reto diario en el navegador. |
+| `legal.html` | Aviso legal, privacidad, cookies y condiciones, en los dos idiomas. |
+| `data/rivales.json` | Lo buenos que son los rivales de los tops. |
+| `builder/createdb.sql` | Tablas `perfiles` y `tiempos` (las de la primera versión; `tiempos` ya solo se lee para pasarla a `marcas_dia`). |
 | `data/entradas.json` / `data/emojis.json` | Entradas de la Pokédex en español y pistas de emojis. |
 | `data/rareza_inicial.json` | Rareza de partida de cada Pokémon (la genera `builder/build_rareza.py`). |
-| `assets/common.js` | `api()`, sesión (`Auth`), avatar, `normalizarTexto`, toasts, modales y retratos. |
+| `assets/common.js` | `api()`, sesión (`Auth`), avatar, `normalizarTexto`, toasts, modales, retratos y el botón de contacto. |
+| `data/categorias_tablero.json` | Listas para las categorías de la Cuadrícula y el Tres en raya. |
 | `data/pokedex.json` | Todos los Pokémon con stats, tipos, generación, color, etc. |
 | `usuarios.db` | La base de datos (no se sube a GitHub). |
 

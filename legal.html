@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviso legal y privacidad · PokeArcade</title>
+    <meta name="description" content="Quién hace PokeArcade, qué datos guarda y hasta cuándo, qué se queda en tu navegador y las normas para jugar. Corto y sin letra pequeña.">
+    <meta name="theme-color" content="#171a21">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PokeArcade">
+    <meta property="og:title" content="Aviso legal y privacidad · PokeArcade">
+    <meta property="og:description" content="Quién hace PokeArcade, qué datos guarda y hasta cuándo, qué se queda en tu navegador y las normas para jugar. Corto y sin letra pequeña.">
+    <meta property="og:image" content="./assets/compartir.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="manifest" href="./assets/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/iconos.css?v=27">
+    <link rel="stylesheet" href="./assets/common.css?v=27">
+    <script src="./assets/i18n.js?v=27"></script>
+    <script>
+        // Los dos idiomas están escritos en la página y se enseña uno. Va aquí arriba para que no se vea el cambio.
+        document.documentElement.dataset.idioma = typeof IDIOMA === 'string' ? IDIOMA : 'es';
+    </script>
+    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <style>
+        main { max-width: 760px; margin: 0 auto; padding: 24px clamp(14px, 4vw, 28px) 60px; line-height: 1.65; }
+        html[data-idioma="en"] .legal-idioma[lang="es"], html:not([data-idioma="en"]) .legal-idioma[lang="en"] { display: none; }
+
+        h1 { margin: 0; font-family: var(--font-display); font-size: clamp(1.7rem, 6vw, 2.3rem); line-height: 1.15; }
+        .fecha { margin: 6px 0 18px; color: var(--muted); font-size: 0.9rem; }
+        .legal-idioma section { margin-top: 44px; padding-top: 4px; scroll-margin-top: calc(var(--alto-barra) + 62px); }
+        .legal-idioma h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 1.65rem; line-height: 1.2; color: var(--yellow); }
+        .legal-idioma h3 { margin: 28px 0 6px; font-size: 1.12rem; line-height: 1.35; }
+        .legal-idioma h4 { margin: 20px 0 4px; font-size: 1rem; color: var(--cyan); }
+        .legal-idioma p { margin: 0 0 10px; }
+        .legal-idioma ul { margin: 0 0 12px; padding-left: 20px; }
+        .legal-idioma li { margin-bottom: 6px; }
+        .legal-idioma li::marker { color: var(--yellow); }
+        .legal-idioma :is(p, li, dd, td) a { color: var(--cyan); overflow-wrap: anywhere; }
+        .legal-idioma a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; border-radius: 4px; }
+
+        .resumen ul { margin: 0; }
+        .resumen li:last-child { margin-bottom: 0; }
+        .ficha { margin: 0 0 12px; }
+        .ficha div { display: flex; flex-wrap: wrap; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .ficha dt { flex: 0 0 110px; color: var(--muted); }
+        .ficha dd { flex: 1 1 220px; margin: 0; }
+        /* Por qué se puede guardar cada dato y hasta cuándo */
+        .legal-idioma .meta { padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); font-size: 0.92rem; }
+        .meta b { color: var(--text); }
+
+        /* Índice: se queda pegado bajo la barra de arriba */
+        .indice { position: sticky; top: var(--alto-barra); z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; padding: 8px 0; background: var(--bg); }
+        .indice a { flex: 1 1 auto; padding: 7px 8px; border: 2px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.85rem; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
+        .indice a:hover { background: var(--surface-2); }
+        @media (max-width: 480px) {     /* los cuatro en una sola fila */
+            .indice { flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+            .indice a { padding: 8px 3px; font-size: 0.78rem; white-space: nowrap; }
+        }
+
+        table { width: 100%; margin: 0 0 14px; border-collapse: collapse; font-size: 0.92rem; line-height: 1.5; }
+        caption { padding-bottom: 8px; color: var(--muted); text-align: left; }
+        th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; }
+        th:first-child { width: 38%; }
+        code { font-family: Consolas, 'Courier New', monospace; font-size: 0.88em; color: var(--yellow); overflow-wrap: anywhere; }
+        @media (max-width: 600px) {     /* en el móvil cada fila es una ficha */
+            table, caption, tbody, tr, td { display: block; }
+            thead { display: none; }
+            tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+            td { padding: 2px 0; border: 0; }
+            td[data-rotulo]::before { content: attr(data-rotulo) ": "; color: var(--muted); }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
+            <img src="./assets/logo.svg?v=27" alt="">
+            <div>
+                <div class="brand-title">Poke<span>Arcade</span></div>
+                <div class="brand-sub" id="subtitulo" data-notr>Aviso legal y privacidad</div>
+            </div>
+        </a>
+        <div class="topbar-actions">
+            <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
+            <div class="auth-section" id="auth-section"></div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ==================== ESPAÑOL ==================== -->
+        <div class="legal-idioma" lang="es" data-notr>
+            <h1>Aviso legal y privacidad</h1>
+            <p class="fecha">Última actualización: 24 de diciembre de 2026</p>
+
+            <div class="panel resumen">
+                <ul>
+                    <li>PokeArcade es una web de fans, gratis y sin anuncios. <b>No es oficial.</b></li>
+                    <li>Puedes jugar sin cuenta. Si te haces una, solo te pido un usuario y una contraseña.</li>
+                    <li>No uso cookies, ni publicidad, ni herramientas de análisis de otras empresas. No vendo tus datos.</li>
+                    <li>Puedes borrar tu cuenta cuando quieras: pulsa tu nombre en la barra de arriba.</li>
+                </ul>
+            </div>
+
+            <nav class="indice" aria-label="Apartados">
+                <a href="#aviso">Aviso legal</a>
+                <a href="#privacidad">Privacidad</a>
+                <a href="#cookies">Cookies</a>
+                <a href="#condiciones">Condiciones</a>
+            </nav>
+
+            <section id="aviso">
+                <h2>Aviso legal</h2>
+
+                <h3>Quién hace esta web</h3>
+                <dl class="ficha">
+                    <div><dt>Titular</dt><dd><b class="titular-legal">Yoaro48</b></dd></div>
+                    <div><dt>Qué es</dt><dd>Un proyecto personal hecho por una sola persona, en España.</dd></div>
+                    <div><dt>Correo</dt><dd><a class="correo-legal" href="#"></a></dd></div>
+                </dl>
+                <p>También puedes usar el botón «Contacto» del final de la página. Escríbeme en español o en inglés.</p>
+
+                <h3>Es una web de fans, no oficial</h3>
+                <p>PokeArcade no tiene relación con Nintendo, Creatures Inc., GAME FREAK inc. ni The Pokémon Company, y ninguna de ellas la ha aprobado ni la patrocina. Tampoco tiene relación con Twitch.</p>
+                <p>Pokémon, los nombres de los personajes, sus imágenes y sus sonidos son marcas y obras de sus dueños. Aquí salen solo para jugar, sin ánimo de lucro.</p>
+                <p><b>¿Tienes derechos sobre algo que sale aquí y quieres que lo quite?</b> Escríbeme, dime qué es y en qué página está. Lo miraré cuanto antes y lo retiraré.</p>
+
+                <h3>De dónde sale lo que ves</h3>
+                <ul>
+                    <li><b>Datos de los Pokémon:</b> <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a> (licencia BSD de 3 cláusulas).</li>
+                    <li><b>Imágenes:</b> la <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">colección de sprites de PokeAPI</a>. Las imágenes son © The Pokémon Company.</li>
+                    <li><b>Gritos:</b> la <a href="https://github.com/PokeAPI/cries" target="_blank" rel="noopener">colección de gritos de PokeAPI</a>, reunida de Pokémon Showdown, Veekun y The Sounds Resource. Los sonidos son de sus dueños.</li>
+                    <li><b>Retratos:</b> <a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">PMDCollab SpriteCollab</a>, con licencia <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC 4.0</a> (solo para usos no comerciales). En su web pone quién ha dibujado cada uno; algunos vienen de los juegos oficiales de Mundo Misterioso.</li>
+                    <li><b>Letras:</b> Fredoka, Inter, Pixelify Sans, Jersey 15, Rubik y Noto Color Emoji, con licencia <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</li>
+                    <li><b>Arrastrar las cartas de La Pirámide:</b> <a href="https://github.com/SortableJS/Sortable" target="_blank" rel="noopener">SortableJS</a> (licencia MIT).</li>
+                    <li><b>Lo demás</b> (los iconos, el logo, los textos y el código de la web) es propio.</li>
+                </ul>
+
+                <h3>Enlaces a otras webs</h3>
+                <p>Hay enlaces a páginas que no son mías, como PokeAPI, GitHub o Buy Me a Coffee. Lo que pase allí depende de ellas y de sus normas.</p>
+            </section>
+
+            <section id="privacidad">
+                <h2>Política de privacidad</h2>
+                <p>El responsable de tus datos es el titular de la web: su nombre y su correo están en el <a href="#aviso">aviso legal</a>. Aquí tienes qué se guarda, para qué y hasta cuándo.</p>
+
+                <h3>Qué datos se guardan y para qué</h3>
+
+                <h4>Tu cuenta (si te haces una)</h4>
+                <p>Tu nombre de usuario, tus rachas, tus sesiones abiertas y tu contraseña convertida en un código (bcrypt) que ni yo puedo leer. No te pido nombre real, ni correo, ni teléfono. El usuario y la contraseña hacen falta para tener cuenta; si no quieres darlos, puedes jugar sin ella.</p>
+                <p class="meta"><b>Base legal:</b> hace falta para darte lo que pides (contrato, art. 6.1.b del RGPD).<br>
+                    <b>Hasta cuándo:</b> hasta que borres la cuenta. Cada sesión se borra cuando la cierras o tras 180 días sin usarla.</p>
+
+                <h4>Los retos diarios y sus tops</h4>
+                <p>Lo que vas haciendo en cada reto y tu resultado. Con cuenta se guarda con tu usuario, y <b>cualquiera puede ver en los tops tu usuario y tu resultado o tu racha</b>. Sin cuenta se guarda con un número al azar de tu navegador y no sale en los tops: sirve para que, si entras o te haces una cuenta ese día, no pierdas lo que has jugado.</p>
+                <p class="meta"><b>Base legal:</b> es parte del juego que pides (art. 6.1.b del RGPD).<br>
+                    <b>Hasta cuándo:</b> el paso a paso y todo lo jugado sin cuenta, 2 días. Los resultados de las cuentas, hasta que borres la tuya.</p>
+
+                <h4>Los récords mundiales en solitario</h4>
+                <p>En PokeBomb y Rareza a solas se guardan el nombre con el que juegas, tu Pokémon, tu puntuación y la fecha. <b>Son públicos, tengas cuenta o no</b>, así que mejor no pongas tu nombre real.</p>
+                <p class="meta"><b>Base legal:</b> con cuenta, es parte del juego (art. 6.1.b del RGPD); sin ella, mi interés legítimo en tener un marcador (art. 6.1.f).<br>
+                    <b>Hasta cuándo:</b> no caducan. Los hechos con tu cuenta se borran con ella. Los hechos sin cuenta los quito si me escribes.</p>
+
+                <h4>Las salas con otra gente</h4>
+                <p>Tu nombre, tu Pokémon y lo que haces en la partida. Lo ven quienes están en la sala. No se guarda en la base de datos, solo en la memoria del servidor.</p>
+                <p class="meta"><b>Base legal:</b> es parte del juego que pides (art. 6.1.b del RGPD).<br>
+                    <b>Hasta cuándo:</b> una sala que lleva 5 minutos vacía se borra cuando alguien crea otra, y todas al reiniciar el servidor.</p>
+
+                <h4>Estadísticas de cuánto se juega</h4>
+                <p>Tu navegador crea un número al azar. Cada día que juegas se apunta un código sacado de ese número, el juego, el modo y la fecha. Así sé cuánta gente juega a cada cosa y cuál es el más jugado. No dice quién eres y estas estadísticas no se cruzan con tu cuenta, pero la ley también lo considera un dato personal.</p>
+                <p class="meta"><b>Base legal:</b> mi interés legítimo en saber qué juegos gustan (art. 6.1.f del RGPD).<br>
+                    <b>Hasta cuándo:</b> 13 meses.</p>
+
+                <h4>Tu dirección IP</h4>
+                <p>El servidor recuerda durante un rato qué IP fallan al entrar o crean cuentas, para que nadie pueda probar contraseñas a lo loco. Eso está solo en su memoria, nunca en la base de datos.</p>
+                <p>Además, como en casi cualquier web, cada visita puede dejar una línea en el registro del alojamiento: IP, hora, navegador y dirección pedida. Al entrar en una sala, esa dirección lleva dentro tu nombre y tu número al azar. Solo lo miro si algo falla o alguien ataca la web.</p>
+                <p class="meta"><b>Base legal:</b> mi interés legítimo en que la web sea segura y funcione (art. 6.1.f del RGPD).<br>
+                    <b>Hasta cuándo:</b> lo que está en la memoria, como mucho hasta que se reinicie el servidor. El registro lo borra solo el alojamiento (Railway) a los pocos días: entre 3 y 30, según el plan contratado.</p>
+
+                <h4>El chat de Twitch</h4>
+                <p>Hay tres juegos para directos: Modo streamer, Rareza con el chat y Último en pie. Cuando un streamer conecta su canal, la página lee su chat público y, durante las rondas, manda al servidor los mensajes cortos con el nombre de quien los escribe. Solo sirve para ver quién acierta y enseñar la clasificación de esa partida. Si no quieres participar, no escribas en el chat durante la ronda.</p>
+                <p class="meta"><b>Base legal:</b> el interés legítimo en que el chat pueda jugar (art. 6.1.f del RGPD).<br>
+                    <b>Hasta cuándo:</b> está solo en la memoria. Una partida que lleva 3 horas parada se borra cuando alguien empieza otra, y todas al reiniciar el servidor.</p>
+
+                <h4>Si me escribes</h4>
+                <p>Tu dirección de correo y lo que me cuentes. El buzón es de Gmail, así que Google también lo guarda.</p>
+                <p class="meta"><b>Base legal:</b> mi interés legítimo en contestarte (art. 6.1.f del RGPD) o, si ejerces tus derechos, mi obligación legal (art. 6.1.c).<br>
+                    <b>Hasta cuándo:</b> mientras haga falta para resolver lo que me cuentas.</p>
+
+                <p>No hay perfiles ni decisiones automáticas sobre ti.</p>
+
+                <h3>Quién más recibe datos</h3>
+                <p>No vendo ni regalo tus datos. Pero para que la web funcione, estos servicios reciben algo:</p>
+                <ul>
+                    <li><b><a href="https://railway.com/legal/privacy" target="_blank" rel="noopener">Railway</a></b> es el alojamiento: ahí están el servidor, la base de datos y el registro de visitas. Los trata por encargo mío.</li>
+                    <li><b><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Fonts</a></b> manda las letras de todas las páginas.</li>
+                    <li><b><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub</a></b> manda las imágenes y los retratos de los Pokémon.</li>
+                    <li><b><a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net" target="_blank" rel="noopener">jsDelivr</a></b> manda el programa para arrastrar cartas, solo en La Pirámide.</li>
+                    <li><b><a href="https://legal.twitch.com/legal/privacy-notice/" target="_blank" rel="noopener">Twitch</a></b>, solo si conectas un chat: ve también qué canal lees. No hace falta tu cuenta de Twitch.</li>
+                    <li><b>Buy Me a Coffee</b>, solo si abres el enlace «Invítame a una pizza».</li>
+                </ul>
+                <p>Google, GitHub, jsDelivr y Twitch reciben tu dirección IP y los datos normales de tu navegador (cuál es y desde qué web vienes), porque sin eso no pueden responderte. No les mando tu usuario ni tus partidas. Uso esos servicios por mi interés legítimo en enseñar bien la web (art. 6.1.f del RGPD).</p>
+                <p>También entregaría datos si me obligara la ley, por ejemplo un juez.</p>
+
+                <h3>Datos fuera de Europa</h3>
+                <p>Casi todas esas empresas son de Estados Unidos:</p>
+                <ul>
+                    <li><b>Railway</b> ofrece como garantía las cláusulas contractuales tipo de la Comisión Europea, dentro de su <a href="https://railway.com/legal/dpa" target="_blank" rel="noopener">acuerdo de protección de datos</a>.</li>
+                    <li><b>Google y GitHub</b> están en el <a href="https://www.dataprivacyframework.gov/list" target="_blank" rel="noopener">Marco de Privacidad de Datos UE-EE. UU.</a>, que la Comisión Europea da por bueno.</li>
+                    <li><b>jsDelivr</b> es de una empresa del Reino Unido, un país que la Comisión Europea considera seguro para los datos.</li>
+                    <li><b>Twitch y Buy Me a Coffee</b> solo intervienen si tú los abres, y con ellos valen sus propias normas.</li>
+                </ul>
+
+                <h3>Tus derechos</h3>
+                <p>Puedes pedirme, gratis:</p>
+                <ul>
+                    <li>saber qué datos tuyos hay y tener una copia (acceso y portabilidad);</li>
+                    <li>corregirlos (rectificación);</li>
+                    <li>borrarlos (supresión);</li>
+                    <li>que deje de usarlos o que los congele mientras lo aclaramos (oposición y limitación).</li>
+                </ul>
+                <p><b>Para borrar tu cuenta</b> no hace falta que me escribas: pulsa tu nombre en la barra de arriba y elige «Borrar mi cuenta». Te pide la contraseña y se borran al momento la cuenta, sus sesiones, sus rachas y sus marcas.</p>
+                <p><b>Para lo demás</b>, escríbeme a <a class="correo-legal" href="#"></a>. Te contestaré en un mes como mucho. Puede que te pida una prueba sencilla de que los datos son tuyos, pero <b>nunca la contraseña</b>. Si juegas sin cuenta, solo puedo encontrar tus datos con tu número al azar (en tu navegador se llama <code>pb_pid</code>) o con el nombre que pusiste en un récord.</p>
+                <p>Si crees que no lo he hecho bien, puedes reclamar ante la <a href="https://www.aepd.es" target="_blank" rel="noopener">Agencia Española de Protección de Datos</a>, en su <a href="https://sedeaepd.gob.es" target="_blank" rel="noopener">sede electrónica</a>.</p>
+
+                <h3>Si tienes menos de 14 años</h3>
+                <p>Puedes jugar sin cuenta. Para hacerte una tienes que tener 14 años o más, o el permiso de tu padre, madre o tutor. Si eres su padre, madre o tutor y quieres que borre una cuenta, escríbeme.</p>
+
+                <h3>Seguridad</h3>
+                <p>La conexión va cifrada (HTTPS), las contraseñas no se guardan tal cual y se piden los mínimos datos posibles. Aun así, nada es infalible: usa una contraseña que no tengas en otro sitio. Como no tengo tu correo, si hubiera un problema grave con tus datos lo avisaría en la propia web.</p>
+            </section>
+
+            <section id="cookies">
+                <h2>Cookies y almacenamiento</h2>
+                <p><b>PokeArcade no usa cookies.</b> Usa el almacenamiento del navegador (<code>localStorage</code>), que se parece: son datos pequeños que se quedan en tu aparato. Para la ley, las dos cosas son lo mismo.</p>
+
+                <h3>Por qué no te sale un aviso de cookies</h3>
+                <p>Hay que pedir permiso para guardar cosas que no hacen falta, como las de publicidad o las que te siguen de una web a otra (art. 22.2 de la LSSI). Aquí solo se guarda lo necesario para lo que tú pides: tu sesión, tus partidas y tus ajustes.</p>
+                <p>El número al azar es necesario para las salas y los retos, y además sirve para contar jugadores. Ese recuento es solo mío, solo para estadísticas y no te sigue por otras webs. La AEPD admite esa medición propia sin pedir permiso, dentro de unos límites.</p>
+
+                <h3>Qué se guarda en tu navegador</h3>
+                <table>
+                    <caption>Todo se queda hasta que borres los datos de la web en tu navegador, salvo que ponga otra cosa.</caption>
+                    <thead>
+                        <tr><th scope="col">Nombre</th><th scope="col">Para qué</th><th scope="col">Hasta cuándo</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>username</code>, <code>token</code>, <code>racha</code></td>
+                            <td data-rotulo="Para qué">Tu usuario, la clave de tu sesión y tu racha: no tienes que entrar cada vez.</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que cierres sesión o caduque</td>
+                        </tr>
+                        <tr>
+                            <td><code>pb_pid</code>, <code>pb_pid_desde</code></td>
+                            <td data-rotulo="Para qué">Tu número al azar y el día en que se creó: volver a tu sitio en una sala, no perder el reto de hoy y contar jugadores.</td>
+                            <td data-rotulo="Hasta cuándo">13 meses; luego se cambia por otro</td>
+                        </tr>
+                        <tr>
+                            <td><code>pb_nombre</code>, <code>pb_avatar</code></td>
+                            <td data-rotulo="Para qué">El nombre y el Pokémon con los que juegas.</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que lo borres</td>
+                        </tr>
+                        <tr>
+                            <td><code>idioma</code>, <code>letra</code></td>
+                            <td data-rotulo="Para qué">El idioma y el tipo de letra.</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que lo borres</td>
+                        </tr>
+                        <tr>
+                            <td><code>poketower_resultado</code>, <code>rastreo_partida</code>, <code>rastreo_maestro_partida</code>, <code>impostor_partida</code>, <code>cuadricula_partida</code>, <code>adivina_…_normal</code></td>
+                            <td data-rotulo="Para qué">Tu última partida de cada reto diario, para seguir donde lo dejaste.</td>
+                            <td data-rotulo="Hasta cuándo">La sustituye la siguiente</td>
+                        </tr>
+                        <tr>
+                            <td><code>rastreo_stats</code>, <code>rastreo_maestro_stats</code>, <code>impostor_stats</code>, <code>cuadricula_stats</code>, <code>adivina_…_stats</code>, <code>ultimo_record_…</code></td>
+                            <td data-rotulo="Para qué">Tus números en cada juego: partidas, mejor resultado…</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que lo borres</td>
+                        </tr>
+                        <tr>
+                            <td><code>poketower_visto_ayuda</code>, <code>rastreo_visto</code>, <code>impostor_visto</code>, <code>cuadricula_visto</code>, <code>subasta_visto</code>, <code>mentiroso_visto</code>, <code>raya_visto</code>, <code>adivina_…_visto</code></td>
+                            <td data-rotulo="Para qué">Que ya has visto las instrucciones, para no enseñártelas otra vez.</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que lo borres</td>
+                        </tr>
+                        <tr>
+                            <td><code>pb_sonido</code>, <code>pb_variante</code>, <code>pb_dif_solo</code>, <code>pb_dif_rz</code></td>
+                            <td data-rotulo="Para qué">Tus ajustes de PokeBomb y Rareza: sonido, modo y dificultad.</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que lo borres</td>
+                        </tr>
+                        <tr>
+                            <td><code>streamer_ajustes</code>, <code>rareza_chat_ajustes</code>, <code>ultimo_ajustes</code></td>
+                            <td data-rotulo="Para qué">Tus ajustes de los juegos con chat, incluido el canal de Twitch que escribiste.</td>
+                            <td data-rotulo="Hasta cuándo">Hasta que lo borres</td>
+                        </tr>
+                        <tr>
+                            <td><code>cambio_modo</code> (en <code>sessionStorage</code>)</td>
+                            <td data-rotulo="Para qué">Una marca para cuando la sala cambia de juego.</td>
+                            <td data-rotulo="Hasta cuándo">Unos segundos; como mucho, al cerrar la pestaña</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>Si tu navegador no deja guardar nada, lo básico se queda en la propia pestaña y se pierde al cerrarla.</p>
+
+                <h3>Cómo borrarlo</h3>
+                <p>En los ajustes de tu navegador, busca «cookies y datos de sitios» y borra los de esta web. Se cerrará tu sesión y perderás los ajustes y las estadísticas que solo están ahí. Eso no borra tu cuenta: para eso, pulsa tu nombre en la barra de arriba.</p>
+
+                <h3>¿Y las otras webs?</h3>
+                <p>Las letras, las imágenes y el programa de La Pirámide que vienen de otras webs no ponen cookies aquí (comprobado en diciembre de 2026). Si abres un enlace a Buy Me a Coffee, GitHub u otra página, allí mandan sus normas y sus cookies.</p>
+            </section>
+
+            <section id="condiciones">
+                <h2>Condiciones de uso</h2>
+                <p>PokeArcade es gratis, sin anuncios y sin compras. Al jugar o hacerte una cuenta aceptas estas normas.</p>
+
+                <h3>Tu cuenta</h3>
+                <ul>
+                    <li>Tienes que tener 14 años o más, o el permiso de tu padre, madre o tutor.</li>
+                    <li>Tu nombre de usuario lo ve todo el mundo. No pongas tu nombre real, ni nada ofensivo, ni te hagas pasar por otra persona.</li>
+                    <li>Guarda bien tu contraseña. <b>No se puede recuperar</b>, porque no te pido el correo.</li>
+                    <li>Puedes borrar la cuenta cuando quieras: pulsa tu nombre en la barra de arriba. No se puede deshacer.</li>
+                </ul>
+
+                <h3>Juego limpio</h3>
+                <ul>
+                    <li>Nada de bots, trampas ni programas que jueguen o manden marcas por ti.</li>
+                    <li>No ataques la web, no la satures y no intentes entrar en cuentas de otros.</li>
+                    <li>No la descargues en masa con programas. Si buscas datos de Pokémon, usa <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a>, que es de donde salen.</li>
+                </ul>
+
+                <h3>Las salas</h3>
+                <p>Entra cualquiera que tenga el código de 4 letras, así que compártelo con quien quieras jugar. Trata bien a los demás y no uses nombres ofensivos. Nadie vigila las salas en directo.</p>
+
+                <h3>Los tops</h3>
+                <p>Son solo por diversión: no hay premios. Para que no estén vacíos, cada top empieza con unas marcas de Magikarp, Psyduck y Meowth que ha puesto la propia web. Llevan la etiqueta «CPU» y no son personas.</p>
+
+                <h3>Si alguien se salta las normas</h3>
+                <p>Si ves un nombre ofensivo o una trampa, escríbeme y dime dónde está. Puedo quitar nombres, marcas o cuentas que no cumplan estas normas. Lo decido yo, no un programa. Si te pasa a ti y crees que es un error, escríbeme y lo reviso.</p>
+
+                <h3>Donaciones</h3>
+                <p>El botón «Invítame a una pizza» lleva a Buy Me a Coffee. Donar es voluntario y <b>no da nada a cambio</b>: ni ventajas, ni puntos, ni contenido. Del pago se encarga esa web; yo no veo tu tarjeta. Si donas por error, escríbeme.</p>
+
+                <h3>Si algo falla</h3>
+                <ul>
+                    <li>La web se ofrece tal cual, sin garantías. Puede fallar, cambiar, parar un tiempo o cerrar.</li>
+                    <li>Si el servidor se reinicia, se pierden las partidas que haya en marcha. Alguna vez podría perderse una racha o una marca.</li>
+                    <li>Hasta donde permite la ley, no respondo de los daños que pueda causar eso. No limito nada que la ley no deje limitar.</li>
+                </ul>
+
+                <h3>Cambios</h3>
+                <p>Puedo cambiar estos textos si cambia la web o la ley. Arriba verás la fecha de la última versión, y si el cambio es importante lo avisaré en la portada.</p>
+
+                <h3>Qué ley se aplica</h3>
+                <p>La española. Si eres consumidor, conservas siempre los derechos que te dan las leyes del país donde vives y puedes acudir a sus juzgados.</p>
+                <p>Este texto está en español y en inglés. Si dicen cosas distintas, vale el español.</p>
+            </section>
+        </div>
+
+        <!-- ==================== ENGLISH ==================== -->
+        <div class="legal-idioma" lang="en" data-notr>
+            <h1>Legal notice and privacy</h1>
+            <p class="fecha">Last updated: December 24, 2026</p>
+
+            <div class="panel resumen">
+                <ul>
+                    <li>PokeArcade is a free fan site with no ads. <b>It is not official.</b></li>
+                    <li>You can play without an account. If you make one, I only ask for a username and a password.</li>
+                    <li>I don’t use cookies, advertising or other companies’ analytics tools. I don’t sell your data.</li>
+                    <li>You can delete your account whenever you like: click your name in the top bar.</li>
+                </ul>
+            </div>
+
+            <nav class="indice" aria-label="Sections">
+                <a href="#en-aviso">Legal notice</a>
+                <a href="#en-privacidad">Privacy</a>
+                <a href="#en-cookies">Cookies</a>
+                <a href="#en-condiciones">Terms</a>
+            </nav>
+
+            <section id="en-aviso">
+                <h2>Legal notice</h2>
+
+                <h3>Who makes this site</h3>
+                <dl class="ficha">
+                    <div><dt>Owner</dt><dd><b class="titular-legal">Yoaro48</b></dd></div>
+                    <div><dt>What it is</dt><dd>A personal project made by one person, in Spain.</dd></div>
+                    <div><dt>Email</dt><dd><a class="correo-legal" href="#"></a></dd></div>
+                </dl>
+                <p>You can also use the “Contact” button at the bottom of the page. Write to me in Spanish or English.</p>
+
+                <h3>This is a fan site, not an official one</h3>
+                <p>PokeArcade has no connection with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company, and none of them has approved or sponsored it. It has no connection with Twitch either.</p>
+                <p>Pokémon, the character names, their images and their sounds are trademarks and works of their owners. They appear here only so you can play, on a non-profit basis.</p>
+                <p><b>Do you hold rights over something shown here and want it removed?</b> Write to me, tell me what it is and which page it is on. I’ll look into it as soon as I can and take it down.</p>
+
+                <h3>Where the things you see come from</h3>
+                <ul>
+                    <li><b>Pokémon data:</b> <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a> (BSD 3-Clause license).</li>
+                    <li><b>Images:</b> the <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI sprite collection</a>. The images are © The Pokémon Company.</li>
+                    <li><b>Cries:</b> the <a href="https://github.com/PokeAPI/cries" target="_blank" rel="noopener">PokeAPI cry collection</a>, gathered from Pokémon Showdown, Veekun and The Sounds Resource. The sounds belong to their owners.</li>
+                    <li><b>Portraits:</b> <a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">PMDCollab SpriteCollab</a>, under the <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.en" target="_blank" rel="noopener">CC BY-NC 4.0</a> license (non-commercial use only). Their site credits the artist of each one; some come from the official Mystery Dungeon games.</li>
+                    <li><b>Fonts:</b> Fredoka, Inter, Pixelify Sans, Jersey 15, Rubik and Noto Color Emoji, under the <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</li>
+                    <li><b>Dragging the cards in The Pyramid:</b> <a href="https://github.com/SortableJS/Sortable" target="_blank" rel="noopener">SortableJS</a> (MIT license).</li>
+                    <li><b>Everything else</b> (the icons, the logo, the texts and the site’s code) is my own.</li>
+                </ul>
+
+                <h3>Links to other sites</h3>
+                <p>There are links to pages that aren’t mine, such as PokeAPI, GitHub or Buy Me a Coffee. What happens there is up to them and their rules.</p>
+            </section>
+
+            <section id="en-privacidad">
+                <h2>Privacy policy</h2>
+                <p>The controller of your data is the owner of the site: their name and email are in the <a href="#en-aviso">legal notice</a>. Here is what is stored, what for and for how long.</p>
+
+                <h3>What data is stored and why</h3>
+
+                <h4>Your account (if you make one)</h4>
+                <p>Your username, your streaks, your open sessions and your password turned into a code (bcrypt) that not even I can read. I don’t ask for your real name, email or phone number. The username and password are needed to have an account; if you’d rather not give them, you can play without one.</p>
+                <p class="meta"><b>Legal basis:</b> it’s needed to give you what you ask for (contract, GDPR art. 6.1.b).<br>
+                    <b>How long:</b> until you delete the account. Each session is deleted when you log out or after 180 days without use.</p>
+
+                <h4>Daily challenges and their leaderboards</h4>
+                <p>What you do in each challenge and your result. With an account it is stored under your username, and <b>anyone can see your username and your result or streak in the leaderboards</b>. Without an account it is stored under a random number from your browser and doesn’t appear in the leaderboards: it’s there so that, if you log in or make an account that day, you don’t lose what you played.</p>
+                <p class="meta"><b>Legal basis:</b> it’s part of the game you ask for (GDPR art. 6.1.b).<br>
+                    <b>How long:</b> the step-by-step and everything played without an account, 2 days. Account results, until you delete yours.</p>
+
+                <h4>Solo world records</h4>
+                <p>Playing PokeBomb and Rarity solo stores the name you play with, your Pokémon, your score and the date. <b>They are public, whether or not you have an account</b>, so it’s better not to use your real name.</p>
+                <p class="meta"><b>Legal basis:</b> with an account, it’s part of the game (GDPR art. 6.1.b); without one, my legitimate interest in having a scoreboard (art. 6.1.f).<br>
+                    <b>How long:</b> they don’t expire. Those made with your account are deleted with it. Those made without one I’ll remove if you write to me.</p>
+
+                <h4>Rooms with other people</h4>
+                <p>Your name, your Pokémon and what you do in the game. The people in the room see it. It isn’t stored in the database, only in the server’s memory.</p>
+                <p class="meta"><b>Legal basis:</b> it’s part of the game you ask for (GDPR art. 6.1.b).<br>
+                    <b>How long:</b> a room that has been empty for 5 minutes is deleted when someone creates another one, and all of them when the server restarts.</p>
+
+                <h4>Statistics on how much people play</h4>
+                <p>Your browser creates a random number. Each day you play, a code made from that number, the game, the mode and the date are noted down. That’s how I know how many people play each thing and which one is played the most. It doesn’t say who you are and these statistics aren’t matched with your account, but the law still counts it as personal data.</p>
+                <p class="meta"><b>Legal basis:</b> my legitimate interest in knowing which games people like (GDPR art. 6.1.f).<br>
+                    <b>How long:</b> 13 months.</p>
+
+                <h4>Your IP address</h4>
+                <p>The server remembers for a while which IPs fail to log in or create accounts, so nobody can keep guessing passwords. That is only in its memory, never in the database.</p>
+                <p>Also, as on almost any site, each visit may leave a line in the hosting provider’s log: IP, time, browser and address requested. When you join a room, that address contains your name and your random number. I only look at it if something breaks or someone attacks the site.</p>
+                <p class="meta"><b>Legal basis:</b> my legitimate interest in keeping the site safe and working (GDPR art. 6.1.f).<br>
+                    <b>How long:</b> what is in memory, until the server restarts at the latest. The log is deleted automatically by the hosting service (Railway) after a few days: between 3 and 30, depending on the plan.</p>
+
+                <h4>Twitch chat</h4>
+                <p>There are three games for live streams: Streamer mode, Rarity with chat and Last One Standing. When a streamer connects their channel, the page reads its public chat and, during the rounds, sends the server the short messages with the name of whoever wrote them. It’s only used to see who gets it right and to show that game’s ranking. If you don’t want to take part, don’t write in the chat during the round.</p>
+                <p class="meta"><b>Legal basis:</b> the legitimate interest in letting the chat play (GDPR art. 6.1.f).<br>
+                    <b>How long:</b> it’s only in memory. A game that has been idle for 3 hours is deleted when someone starts another one, and all of them when the server restarts.</p>
+
+                <h4>If you write to me</h4>
+                <p>Your email address and whatever you tell me. The mailbox is on Gmail, so Google stores it too.</p>
+                <p class="meta"><b>Legal basis:</b> my legitimate interest in answering you (GDPR art. 6.1.f) or, if you are exercising your rights, my legal obligation (art. 6.1.c).<br>
+                    <b>How long:</b> for as long as it’s needed to sort out what you wrote about.</p>
+
+                <p>There is no profiling and there are no automated decisions about you.</p>
+
+                <h3>Who else receives data</h3>
+                <p>I don’t sell your data or give it away. But for the site to work, these services receive something:</p>
+                <ul>
+                    <li><b><a href="https://railway.com/legal/privacy" target="_blank" rel="noopener">Railway</a></b> is the hosting service: the server, the database and the visit log are there. It handles them on my behalf.</li>
+                    <li><b><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Fonts</a></b> sends the fonts for every page.</li>
+                    <li><b><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub</a></b> sends the Pokémon images and portraits.</li>
+                    <li><b><a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net" target="_blank" rel="noopener">jsDelivr</a></b> sends the program for dragging cards, only in The Pyramid.</li>
+                    <li><b><a href="https://legal.twitch.com/legal/privacy-notice/" target="_blank" rel="noopener">Twitch</a></b>, only if you connect a chat: it also sees which channel you read. Your Twitch account isn’t needed.</li>
+                    <li><b>Buy Me a Coffee</b>, only if you open the “Buy me a pizza” link.</li>
+                </ul>
+                <p>Google, GitHub, jsDelivr and Twitch receive your IP address and the usual browser details (which one it is and which site you come from), because they can’t answer you without them. I don’t send them your username or your games. I use these services out of my legitimate interest in displaying the site properly (GDPR art. 6.1.f).</p>
+                <p>I would also hand over data if the law required me to, for example a judge.</p>
+
+                <h3>Data outside Europe</h3>
+                <p>Almost all of those companies are from the United States:</p>
+                <ul>
+                    <li><b>Railway</b> offers the European Commission’s standard contractual clauses as a safeguard, inside its <a href="https://railway.com/legal/dpa" target="_blank" rel="noopener">data processing agreement</a>.</li>
+                    <li><b>Google and GitHub</b> are in the <a href="https://www.dataprivacyframework.gov/list" target="_blank" rel="noopener">EU-U.S. Data Privacy Framework</a>, which the European Commission accepts as adequate.</li>
+                    <li><b>jsDelivr</b> belongs to a company in the United Kingdom, a country the European Commission considers safe for data.</li>
+                    <li><b>Twitch and Buy Me a Coffee</b> only come in if you open them, and their own rules apply.</li>
+                </ul>
+
+                <h3>Your rights</h3>
+                <p>You can ask me, for free:</p>
+                <ul>
+                    <li>to tell you what data of yours there is and give you a copy (access and portability);</li>
+                    <li>to correct it (rectification);</li>
+                    <li>to delete it (erasure);</li>
+                    <li>to stop using it, or freeze it while we sort things out (objection and restriction).</li>
+                </ul>
+                <p><b>To delete your account</b> you don’t need to write to me: click your name in the top bar and choose “Delete my account”. It asks for your password and immediately deletes the account, its sessions, its streaks and its scores.</p>
+                <p><b>For anything else</b>, write to me at <a class="correo-legal" href="#"></a>. I’ll answer within one month at most. I may ask for some simple proof that the data is yours, but <b>never your password</b>. If you play without an account, I can only find your data with your random number (in your browser it’s called <code>pb_pid</code>) or with the name you used in a record.</p>
+                <p>If you think I haven’t handled it properly, you can complain to the <a href="https://www.aepd.es" target="_blank" rel="noopener">Spanish Data Protection Agency</a> (AEPD), at its <a href="https://sedeaepd.gob.es" target="_blank" rel="noopener">online office</a>, or to the authority of the EU country where you live.</p>
+
+                <h3>If you are under 14</h3>
+                <p>You can play without an account. To make one you must be 14 or older, or have permission from your parent or guardian. If you are their parent or guardian and want an account deleted, write to me.</p>
+
+                <h3>Security</h3>
+                <p>The connection is encrypted (HTTPS), passwords aren’t stored as they are and I ask for as little data as possible. Even so, nothing is foolproof: use a password you don’t use anywhere else. As I don’t have your email, if there were a serious problem with your data I would announce it on the site itself.</p>
+            </section>
+
+            <section id="en-cookies">
+                <h2>Cookies and storage</h2>
+                <p><b>PokeArcade doesn’t use cookies.</b> It uses the browser’s storage (<code>localStorage</code>), which is similar: small pieces of data that stay on your device. To the law, both are the same thing.</p>
+
+                <h3>Why you don’t see a cookie banner</h3>
+                <p>Permission is needed to store things that aren’t necessary, such as advertising or anything that follows you from site to site (art. 22.2 of the Spanish LSSI). Here only what is needed for what you ask for is stored: your session, your games and your settings.</p>
+                <p>The random number is needed for the rooms and the challenges, and it is also used to count players. That count is mine alone, only for statistics, and doesn’t follow you to other sites. The AEPD accepts this kind of first-party measurement without asking permission, within certain limits.</p>
+
+                <h3>What is stored in your browser</h3>
+                <table>
+                    <caption>Everything stays until you delete this site’s data in your browser, unless it says otherwise.</caption>
+                    <thead>
+                        <tr><th scope="col">Name</th><th scope="col">What for</th><th scope="col">How long</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>username</code>, <code>token</code>, <code>racha</code></td>
+                            <td data-rotulo="What for">Your username, your session key and your streak: you don’t have to log in every time.</td>
+                            <td data-rotulo="How long">Until you log out or it expires</td>
+                        </tr>
+                        <tr>
+                            <td><code>pb_pid</code>, <code>pb_pid_desde</code></td>
+                            <td data-rotulo="What for">Your random number and the day it was created: getting back to your seat in a room, not losing today’s challenge and counting players.</td>
+                            <td data-rotulo="How long">13 months; then it is replaced by a new one</td>
+                        </tr>
+                        <tr>
+                            <td><code>pb_nombre</code>, <code>pb_avatar</code></td>
+                            <td data-rotulo="What for">The name and Pokémon you play with.</td>
+                            <td data-rotulo="How long">Until you delete it</td>
+                        </tr>
+                        <tr>
+                            <td><code>idioma</code>, <code>letra</code></td>
+                            <td data-rotulo="What for">The language and the font.</td>
+                            <td data-rotulo="How long">Until you delete it</td>
+                        </tr>
+                        <tr>
+                            <td><code>poketower_resultado</code>, <code>rastreo_partida</code>, <code>rastreo_maestro_partida</code>, <code>impostor_partida</code>, <code>cuadricula_partida</code>, <code>adivina_…_normal</code></td>
+                            <td data-rotulo="What for">Your last game of each daily challenge, so you can pick up where you left off.</td>
+                            <td data-rotulo="How long">The next one replaces it</td>
+                        </tr>
+                        <tr>
+                            <td><code>rastreo_stats</code>, <code>rastreo_maestro_stats</code>, <code>impostor_stats</code>, <code>cuadricula_stats</code>, <code>adivina_…_stats</code>, <code>ultimo_record_…</code></td>
+                            <td data-rotulo="What for">Your numbers in each game: games played, best result…</td>
+                            <td data-rotulo="How long">Until you delete it</td>
+                        </tr>
+                        <tr>
+                            <td><code>poketower_visto_ayuda</code>, <code>rastreo_visto</code>, <code>impostor_visto</code>, <code>cuadricula_visto</code>, <code>subasta_visto</code>, <code>mentiroso_visto</code>, <code>raya_visto</code>, <code>adivina_…_visto</code></td>
+                            <td data-rotulo="What for">That you’ve already seen the instructions, so they aren’t shown again.</td>
+                            <td data-rotulo="How long">Until you delete it</td>
+                        </tr>
+                        <tr>
+                            <td><code>pb_sonido</code>, <code>pb_variante</code>, <code>pb_dif_solo</code>, <code>pb_dif_rz</code></td>
+                            <td data-rotulo="What for">Your PokeBomb and Rarity settings: sound, mode and difficulty.</td>
+                            <td data-rotulo="How long">Until you delete it</td>
+                        </tr>
+                        <tr>
+                            <td><code>streamer_ajustes</code>, <code>rareza_chat_ajustes</code>, <code>ultimo_ajustes</code></td>
+                            <td data-rotulo="What for">Your settings for the chat games, including the Twitch channel you typed.</td>
+                            <td data-rotulo="How long">Until you delete it</td>
+                        </tr>
+                        <tr>
+                            <td><code>cambio_modo</code> (in <code>sessionStorage</code>)</td>
+                            <td data-rotulo="What for">A marker for when the room switches to another game.</td>
+                            <td data-rotulo="How long">A few seconds; at most, until you close the tab</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>If your browser doesn’t allow anything to be stored, the basics stay in the tab itself and are lost when you close it.</p>
+
+                <h3>How to delete it</h3>
+                <p>In your browser’s settings, look for “cookies and site data” and delete this site’s. You’ll be logged out and you’ll lose the settings and statistics that are only there. That doesn’t delete your account: to do that, click your name in the top bar.</p>
+
+                <h3>What about other sites?</h3>
+                <p>The fonts, the images and The Pyramid’s program that come from other sites don’t set cookies here (checked in December 2026). If you open a link to Buy Me a Coffee, GitHub or any other page, their rules and their cookies apply there.</p>
+            </section>
+
+            <section id="en-condiciones">
+                <h2>Terms of use</h2>
+                <p>PokeArcade is free, with no ads and nothing to buy. By playing or making an account you accept these rules.</p>
+
+                <h3>Your account</h3>
+                <ul>
+                    <li>You must be 14 or older, or have permission from your parent or guardian.</li>
+                    <li>Everyone can see your username. Don’t use your real name or anything offensive, and don’t pretend to be someone else.</li>
+                    <li>Keep your password safe. <b>It can’t be recovered</b>, because I don’t ask for your email.</li>
+                    <li>You can delete the account whenever you like: click your name in the top bar. It can’t be undone.</li>
+                </ul>
+
+                <h3>Fair play</h3>
+                <ul>
+                    <li>No bots, cheating or programs that play or send scores for you.</li>
+                    <li>Don’t attack the site, don’t overload it and don’t try to get into other people’s accounts.</li>
+                    <li>Don’t download it in bulk with programs. If you’re after Pokémon data, use <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a>, which is where it comes from.</li>
+                </ul>
+
+                <h3>Rooms</h3>
+                <p>Anyone with the 4-letter code can get in, so share it with the people you want to play with. Be nice to others and don’t use offensive names. Nobody watches the rooms live.</p>
+
+                <h3>Leaderboards</h3>
+                <p>They are just for fun: there are no prizes. So that they aren’t empty, each leaderboard starts with a few scores from Magikarp, Psyduck and Meowth that the site itself has added. They have a “CPU” tag and are not real people.</p>
+
+                <h3>If someone breaks the rules</h3>
+                <p>If you see an offensive name or someone cheating, write to me and tell me where it is. I can remove names, scores or accounts that don’t follow these rules. I decide, not a program. If it happens to you and you think it’s a mistake, write to me and I’ll review it.</p>
+
+                <h3>Donations</h3>
+                <p>The “Buy me a pizza” button takes you to Buy Me a Coffee. Donating is voluntary and <b>gives you nothing in return</b>: no advantages, no points, no content. That site handles the payment; I don’t see your card. If you donate by mistake, write to me.</p>
+
+                <h3>If something goes wrong</h3>
+                <ul>
+                    <li>The site is offered as is, with no guarantees. It may fail, change, stop for a while or close.</li>
+                    <li>If the server restarts, any games in progress are lost. Once in a while a streak or a score could be lost.</li>
+                    <li>As far as the law allows, I’m not liable for any harm that may cause. I don’t limit anything the law doesn’t let me limit.</li>
+                </ul>
+
+                <h3>Changes</h3>
+                <p>I may change these texts if the site or the law changes. You’ll see the date of the latest version at the top, and if the change is important I’ll announce it on the home page.</p>
+
+                <h3>Which law applies</h3>
+                <p>Spanish law. If you are a consumer, you always keep the rights given to you by the laws of the country where you live, and you can go to its courts.</p>
+                <p>This text is in Spanish and English. If they say different things, the Spanish one applies.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        © 2026 PokeArcade · Hecho por <a href="https://github.com/Yoaro48" target="_blank" rel="noopener">Yoaro48</a> · Datos de <a href="https://pokeapi.co" target="_blank" rel="noopener">PokeAPI</a><br>
+        Proyecto fan no afiliado a Nintendo, Game Freak ni The Pokémon Company.
+    </footer>
+
+    <script>
+        pintarAuth($('auth-section'));
+        if (IDIOMA === 'en') {
+            document.title = 'Legal notice and privacy · PokeArcade';
+            $('subtitulo').textContent = 'Legal notice and privacy';
+        }
+        // #privacidad y #en-privacidad llevan al mismo apartado, en el idioma que se esté viendo.
+        function ajustarApartado() {
+            const pedido = location.hash.slice(1), apartado = pedido.replace(/^en-/, '');
+            const bueno = IDIOMA === 'en' ? `en-${apartado}` : apartado;
+            if (apartado && pedido !== bueno && $(bueno)) location.replace(`#${bueno}`);
+        }
+        addEventListener('hashchange', ajustarApartado);
+        ajustarApartado();
+        // Al llegar las fuentes el texto cambia de alto: se vuelve a colocar en el apartado pedido.
+        if (location.hash) addEventListener('load', () => document.fonts.ready.then(() => $(location.hash.slice(1))?.scrollIntoView()));
+    </script>
+</body>
+</html>
