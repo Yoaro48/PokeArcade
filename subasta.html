@@ -19,14 +19,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Jersey+15&family=Rubik:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=18">
-    <link rel="stylesheet" href="./assets/common.css?v=18">
-    <script src="./assets/i18n.js?v=18"></script>
-    <script src="./assets/common.js?v=18" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
-    <link rel="stylesheet" href="./assets/sala.css?v=18">
-    <script src="./assets/sala.js?v=18"></script>
-    <script src="./assets/combate.js?v=18"></script>
-    <script src="./assets/teatro.js?v=18"></script>
+    <link rel="stylesheet" href="./assets/iconos.css?v=21">
+    <link rel="stylesheet" href="./assets/common.css?v=21">
+    <script src="./assets/i18n.js?v=21"></script>
+    <script src="./assets/common.js?v=21" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/sala.css?v=21">
+    <script src="./assets/sala.js?v=21"></script>
+    <script src="./assets/combate.js?v=21"></script>
+    <script src="./assets/cuadros.js?v=21"></script>
+    <script src="./assets/publico.js?v=21"></script>
+    <script src="./assets/teatro.js?v=21"></script>
     <style>
         /* Las monedas de oro son el emoji del sistema; Noto solo se descarga si al dispositivo le falta */
         .ic-moneda { width: auto; height: auto; background: none; -webkit-mask: none; mask: none; vertical-align: baseline; font-style: normal; }
@@ -35,7 +37,7 @@
         /* ---------- Partida: la sala de subastas ---------- */
         body.jugando { background: radial-gradient(1200px 760px at 50% 12%, #6b2145 0%, #3a1230 48%, #1a0a18 100%) fixed; }
         body.jugando::before { display: none; }
-        .mesa { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) minmax(230px, 300px); gap: 14px; }
+        .mesa { display: grid; grid-template-columns: clamp(190px, 22vw, 300px) minmax(0, 1fr) clamp(190px, 22vw, 300px); gap: 14px; }
         .equipo { --c: #5aa9e6; background: linear-gradient(color-mix(in srgb, var(--c) 34%, #1d1424), #1a1220 46%); border-color: color-mix(in srgb, var(--c) 55%, #1d1424); }
         #equipo-rival { --c: #ef6a5b; }
         .equipo.activo { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow), 0 0 26px rgba(245, 197, 66, 0.35); }
@@ -44,6 +46,10 @@
         .equipo .quien > div:not(.dinero) { min-width: 0; }
         .equipo .quien .n { font-weight: 700; line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
         .dinero { margin-left: auto; font-family: var(--font-cifras); font-size: 1.9rem; color: var(--yellow); white-space: nowrap; }
+        @media (min-width: 901px) and (max-width: 1180px) {   /* paneles estrechos: que quepa el nombre */
+            .equipo .quien { gap: 6px; } .equipo .quien .retrato { width: 40px; height: 40px; border-width: 2px; }
+            .equipo .quien .n { font-size: 0.82rem; } .equipo .quien .muted { white-space: nowrap; } .dinero { font-size: 1.35rem; }
+        }
         .huecos { display: grid; gap: 6px; }
         .hueco {   /* cada estadística, de su color (los mismos que en el combate) */
             --s: #5aa9e6; position: relative; display: grid; align-items: center; min-height: 46px; width: 100%; overflow: hidden;
@@ -63,25 +69,23 @@
         button.hueco.elegible:hover, button.hueco.elegible:focus-visible { background: color-mix(in srgb, var(--s) 55%, #14101a); outline: none; }
         @keyframes latido { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--s) 35%, transparent); } }
 
-        .subasta { padding: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; background: #1d1424; border: 3px solid #a8702a; box-shadow: 0 0 0 2px #f5c542 inset, 0 5px 0 var(--sombra); }
+        .subasta { padding: 0; display: flex; flex-direction: column; overflow: hidden; text-align: center; background: none; border: 0; border-radius: 0; box-shadow: none; }   /* solo el escenario lleva marco: lo de debajo va sobre el fondo de la página */
         /* El escenario: el dibujo es de assets/teatro.js y encima van los rótulos. --celda, --cx, --suelo y --aparte los pone medir() */
-        .teatro { position: relative; flex: 1 1 0; min-height: 150px; overflow: hidden; background: #3a1230; --celda: 3px; --cx: 100; --suelo: 100; --aparte: 60; }
+        .teatro { position: relative; flex: 1 1 0; min-height: 150px; overflow: hidden; border: 3px solid #f5c542; border-radius: 10px; box-shadow: 0 4px 0 #a8702a; background: #3a1230; --celda: 3px; --cx: 100; --suelo: 100; --aparte: 60; }
         .teatro canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
         .teatro .actor { position: absolute; width: calc(96 * var(--celda)); height: calc(96 * var(--celda)); object-fit: contain; image-rendering: pixelated; top: calc((var(--suelo) - 95 + var(--hueco, 8)) * var(--celda)); animation: respira 1.2s steps(2, jump-none) infinite alternate; }
         .teatro .vendido-ahora { left: calc((var(--cx) - 48) * var(--celda)); }
         .teatro .subastador { left: calc((var(--cx) - var(--aparte) - 48) * var(--celda)); scale: -1 1; }
-        .teatro .monton { position: absolute; left: calc((var(--cx) + var(--aparte)) * var(--celda)); top: calc((var(--suelo) + 5) * var(--celda)); }
-        .monton .ic { position: absolute; font-size: calc(9 * var(--celda)); line-height: 1; margin-left: -0.68em; left: calc(var(--mx) * var(--celda)); bottom: calc(var(--my) * var(--celda)); filter: drop-shadow(0 calc(0.6 * var(--celda)) 0 rgba(90, 40, 10, 0.55)); }
         .placa { background: linear-gradient(#ffe79a, #f5c542 45%, #d99a2b); color: #3a1a10; border: 2px solid #7a4a1a; border-radius: 6px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
         .lote { position: absolute; z-index: 1; top: 6px; left: 50%; translate: -50% 0; padding: 3px 12px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
         .nombre-actual { position: absolute; z-index: 1; left: calc(var(--cx) * var(--celda)); top: calc((var(--suelo) + 8) * var(--celda)); translate: -50% 0; margin: 0; padding: 2px 16px; font-family: var(--font-cifras); font-size: 1.6rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
         .revelar-nombre { animation: revelar 0.5s cubic-bezier(.2,1.6,.4,1) 2.3s both; }
         @keyframes revelar { from { opacity: 0; transform: scaleX(0.2); } }
-        .globo { position: absolute; z-index: 1; left: calc((var(--cx) - var(--aparte)) * var(--celda)); top: calc((var(--suelo) - 56) * var(--celda)); translate: -50% -100%; width: max-content; max-width: 218px; padding: 8px 12px; background: #fff8ea; color: #2a1226; border: 3px solid #2a1226; border-radius: 10px; font-weight: 700; font-size: 1rem; line-height: 1.25; text-wrap: balance; }
-        .globo::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 12px; height: 12px; background: inherit; border: solid #2a1226; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+        .globo { position: absolute; z-index: 1; left: calc((var(--cx) - var(--aparte)) * var(--celda)); top: calc((var(--suelo) - 56) * var(--celda)); translate: calc(-50% + var(--corre, 0px)) -100%; width: max-content; max-width: min(218px, 42%); padding: 8px 12px; background: #fff8ea; color: #2a1226; border: 3px solid #2a1226; border-radius: 10px; font-weight: 700; font-size: 1rem; line-height: 1.25; text-wrap: balance; }
+        .globo::after { content: ''; position: absolute; left: calc(50% - 6px - var(--corre, 0px)); bottom: -10px; width: 12px; height: 12px; background: inherit; border: solid #2a1226; border-width: 0 3px 3px 0; transform: rotate(45deg); }
         .globo.grita { background: #ffd84a; animation: grita 0.35s ease; }
         @keyframes grita { 40% { transform: scale(1.14) rotate(-2deg); } }
-        .precio { --c: var(--yellow); position: absolute; z-index: 1; left: calc((var(--cx) + var(--aparte)) * var(--celda)); top: calc((var(--suelo) - 24) * var(--celda)); translate: -50% -100%; width: max-content; max-width: 210px; padding: 6px 14px 7px; background: rgba(24, 10, 24, 0.9); border: 3px solid var(--c); border-radius: 10px; line-height: 1.15; }
+        .precio { --c: var(--yellow); position: absolute; z-index: 1; left: calc((var(--cx) + var(--aparte)) * var(--celda)); top: calc((var(--suelo) - 24) * var(--celda)); translate: calc(-50% + var(--corre, 0px)) -100%; width: max-content; max-width: min(210px, 34%); padding: 6px 14px 7px; background: rgba(24, 10, 24, 0.9); border: 3px solid var(--c); border-radius: 10px; line-height: 1.15; }
         .precio b { display: block; font-family: var(--font-cifras); font-size: 2.6rem; font-weight: 600; line-height: 1; color: var(--yellow); }
         .precio span { font-size: 0.88rem; font-weight: 600; }
         .precio.sube b { animation: pop 0.4s ease; }
@@ -95,7 +99,7 @@
         @keyframes sello-fuera { to { opacity: 0; } }
 
         /* Debajo: el tiempo, tus botones y lo último que ha pasado */
-        .mando { flex: none; padding: 10px 14px; display: grid; gap: 8px; background: linear-gradient(#4a1d36, #2a1226); border-top: 3px solid #a8702a; }
+        .mando { flex: none; padding: 10px 14px; display: grid; gap: 8px; }
         .tiempo { display: flex; align-items: center; gap: 10px; height: 1.5rem; }
         .barra { flex: 1; height: 12px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
         .barra span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ee8a3c, #f5c542); transform-origin: left; }
@@ -109,8 +113,6 @@
         .botones-puja .btn { min-width: 72px; font-size: 1.05rem; }
         .botones-puja .puja { background: linear-gradient(#3fae72, #27834f); color: #fff; border-color: #f5c542; font-weight: 700; }
         .botones-puja .puja:hover { filter: brightness(1.08); }
-        .log { font-size: 0.8rem; line-height: 1.4; color: #c9b3c3; text-align: center; height: 2.8em; overflow: hidden; }
-        .log div:first-child { color: #f3e6ee; }
         @media (prefers-reduced-motion: reduce) { .teatro .actor, .revelar-nombre, .precio.sube b, .globo.grita { animation: none; } }
 
         /* ---------- Combate final (lo dibuja assets/combate.js) ---------- */
@@ -141,8 +143,8 @@
         .luchador .debilitado { overflow: hidden; }
         .luchador.fuera .cuerpo { visibility: hidden; transition: visibility 0s 0.38s; }
         .luchador.vacio .cuerpo { display: grid; place-items: end center; font-size: calc(44 * var(--celda)); color: rgba(255,255,255,0.16); }
-        .luchador.equipo { top: calc((var(--suelo) - 93 + var(--fondo)) * var(--celda)); animation: brinca 0.7s var(--turno) infinite; }
-        .luchador.equipo .cuerpo { transform: scale(var(--talla)); }
+        .luchador.campeon { top: calc((var(--suelo) - 93 + var(--fondo)) * var(--celda)); animation: brinca 0.7s var(--turno) infinite; }
+        .luchador.campeon .cuerpo { transform: scale(var(--talla)); }
         @keyframes brinca { 0%, 45%, 100% { transform: none; animation-timing-function: ease-out; } 22% { transform: translateY(calc(-9 * var(--celda))); animation-timing-function: ease-in; } }
 
         /* El Pokémon de cada uno y su stat, como la caja de PS de los juegos */
@@ -229,10 +231,9 @@
             body.jugando .botones-puja { gap: 5px; }
             body.jugando .botones-puja .btn { min-width: 44px; padding: 7px 8px; gap: 3px; font-size: 0.82rem; }
             .mando { padding: 6px 8px; gap: 5px; } .acciones { height: 66px; font-size: 0.88rem; gap: 4px; } .barra { height: 8px; } .reloj { font-size: 1.1rem; }
-            .log { height: 1.4em; font-size: 0.74rem; }
             .lote { font-size: 0.68rem; padding: 1px 8px; top: 3px; } .nombre-actual { font-size: 1.1rem; padding: 0 10px; }
-            .globo { left: 6px; translate: 0 -100%; max-width: 38%; padding: 4px 7px; font-size: 0.74rem; border-width: 2px; } .globo::after { left: 28px; width: 8px; height: 8px; bottom: -6px; border-width: 0 2px 2px 0; }
-            .precio { left: auto; right: 6px; translate: 0 -100%; max-width: 36%; padding: 3px 8px; border-width: 2px; } .precio b { font-size: 1.5rem; } .precio span { display: block; font-size: 0.7rem; }
+            .globo { max-width: 38%; padding: 4px 7px; font-size: 0.74rem; border-width: 2px; } .globo::after { width: 8px; height: 8px; bottom: -6px; border-width: 0 2px 2px 0; }
+            .precio { max-width: 36%; padding: 3px 8px; border-width: 2px; } .precio b { font-size: 1.5rem; } .precio span { display: block; font-size: 0.7rem; }
             .sello-venta { font-size: 1.15rem; padding: 4px 10px; border-width: 3px; }
         }
 
@@ -258,7 +259,7 @@
 
         /* Pantallas bajas: primero los botones y el reloj; el historial y las notas sobran */
         @media (max-width: 900px) and (max-height: 660px), (max-height: 500px) {
-            body.jugando .log, body.jugando .lote { display: none; }
+            body.jugando .lote { display: none; }
         }
         @media (max-width: 599px) and (max-height: 600px) {
             body.jugando #equipo-rival .huecos { display: none; }   /* queda su línea con el oro y cuántos lleva */
@@ -276,7 +277,8 @@
             body.jugando .equipo .quien { margin-bottom: 4px; }
             body.jugando .equipo .quien > div:not(.dinero) { display: block; line-height: 1.15; }
             body.jugando .equipo .quien .n { overflow: hidden; text-overflow: ellipsis; }
-            .teatro { min-height: 90px; } .globo { display: none; }
+            .teatro { min-height: 90px; } .globo:not(.anuncio) { display: none; }   /* tumbado solo cabe el anuncio del combate */
+            .globo.anuncio { max-width: 80%; }
             body.jugando .huecos { flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 4px; }
             body.jugando .hueco { grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0 4px; padding: 0 4px; font-size: 0.72rem; line-height: 13px; }
             body.jugando .hueco > :nth-child(2) { grid-column: 1; grid-row: 1 / 3; width: 30px; }
@@ -349,7 +351,6 @@
                     <img class="actor subastador" alt="" crossorigin="anonymous">
                     <img class="actor vendido-ahora hidden" alt="" crossorigin="anonymous">
                     <canvas class="frente"></canvas>
-                    <div class="monton"></div>
                     <div class="placa lote" id="lote"></div>
                     <div class="globo" id="globo"></div>
                     <div class="precio hidden" id="precio"></div>
@@ -358,7 +359,6 @@
                 <div class="mando">
                     <div class="tiempo" id="tiempo"><div class="barra"><span id="barra"></span></div><div class="reloj" id="reloj"></div></div>
                     <div class="acciones" id="acciones"></div>
-                    <div class="log" id="log"></div>
                 </div>
             </div>
             <div class="panel equipo" id="equipo-rival"></div>
@@ -472,16 +472,18 @@
         }
 
         let pujaAntes = 0;
+        // Solo se anuncia el combate si el servidor dice claramente que ya no sale nadie más.
+        const seAcabo = () => !sala.actual && sala.hay_mas === false;
+
         function pintarSubasta() {
             const a = sala.actual, abre = sala.jugadores.find(j => j.id === sala.abridor), lider = sala.jugadores.find(j => j.id === sala.lider);
             Teatro.montar($('teatro'));
-            $('log').innerHTML = sala.log.slice(-2).reverse().map(l => `<div>${escapeHTML(l)}</div>`).join('');
             $('tiempo').style.visibility = a && ['subasta', 'colocar'].includes(sala.estado) ? '' : 'hidden';
             $('acciones').innerHTML = a ? accionesHTML(a, abre, lider) : '';
             $('nombre-actual').classList.toggle('hidden', !a);
-            $('lote').textContent = a ? `Pokémon ${sala.vendidos + (['vendido', 'colocar'].includes(sala.estado) ? 0 : 1)} · quedan ${sala.quedan} en la caja` : `Quedan ${sala.quedan} Pokémon en la caja`;
+            $('lote').textContent = a ? `Pokémon ${sala.vendidos + (['vendido', 'colocar'].includes(sala.estado) ? 0 : 1)} · quedan ${sala.quedan} en la caja` : seAcabo() ? 'Fin de la subasta' : `Quedan ${sala.quedan} Pokémon en la caja`;
             if (!a) {
-                Teatro.cerrarTelon();
+                if (seAcabo()) Teatro.despedida(); else Teatro.cerrarTelon();
                 $('precio').classList.add('hidden');
                 ultimoActual = null;
                 return hablar();
@@ -489,7 +491,8 @@
             if (ultimoActual !== a.id) {
                 const telon = sala.estado === 'telon';
                 ultimoActual = a.id; pujaAntes = 0;
-                Teatro.sacar(a.id, telon); Teatro.monedas(0);
+                if (telon && !sala.vendidos) Teatro.llenar();      // cada partida, otro público y otros cuadros
+                Teatro.sacar(a.id, telon); Teatro.cofre(0);
                 $('nombre-actual').textContent = a.name;
                 $('nombre-actual').classList.remove('revelar-nombre'); void $('nombre-actual').offsetWidth;
                 $('nombre-actual').classList.toggle('revelar-nombre', telon);
@@ -498,8 +501,9 @@
             if (lider && sala.puja !== pujaAntes) {
                 $('precio').style.setProperty('--c', COLOR[ladoDe(lider.id)]);
                 $('precio').innerHTML = `<b>${sala.puja} <i class="ic ic-moneda"></i></b><span>${escapeHTML(nombreDe(lider))} va ganando</span>`;
+                encajar($('precio'));
                 $('precio').classList.remove('sube'); void $('precio').offsetWidth; $('precio').classList.add('sube');
-                if (sala.estado === 'subasta') { Teatro.monedas(sala.puja, ladoDe(lider.id)); Teatro.paleta(COLOR[ladoDe(lider.id)]); }
+                if (sala.estado === 'subasta') { Teatro.cofre(sala.puja); Teatro.paleta(COLOR[ladoDe(lider.id)]); }
                 pujaAntes = sala.puja;
             }
             tic();
@@ -527,7 +531,7 @@
         // Lo que dice Meowth, el subastador
         function hablar(quedan = 99) {
             const lider = sala.jugadores.find(j => j.id === sala.lider), abre = sala.jugadores.find(j => j.id === sala.abridor);
-            const frase = !sala.actual ? 'Siguiente Pokémon…'
+            const frase = seAcabo() ? '¡Ahora empieza el combate de estadísticas!' : !sala.actual ? 'Siguiente Pokémon…'
                 : sala.estado === 'telon' ? '¡Atención, se levanta el telón!'
                 : sala.estado === 'vendido' ? '¡Adjudicado!'
                 : sala.estado === 'colocar' ? (sala.colocando === pid ? '¿Dónde lo vas a poner?' : 'A ver dónde lo pone…')
@@ -537,9 +541,20 @@
             const g = $('globo');
             if (g.dataset.frase === frase) return;
             g.dataset.frase = g.textContent = frase;
+            g.classList.toggle('anuncio', seAcabo());
+            encajar(g);
             g.classList.remove('grita'); void g.offsetWidth;
-            g.classList.toggle('grita', sala.estado === 'vendido' || (sala.estado === 'subasta' && !!lider && quedan <= 3));
+            g.classList.toggle('grita', sala.estado === 'vendido' || seAcabo() || (sala.estado === 'subasta' && !!lider && quedan <= 3));
         }
+
+        // El bocadillo y el precio van centrados sobre Meowth y el cofre, pero sin salirse nunca del escenario.
+        function encajar(el) {
+            const medio = el.offsetWidth / 2, centro = el.offsetLeft, tope = $('teatro').clientWidth - medio - 8;
+            if (medio) el.style.setProperty('--corre', `${Math.round(Math.max(medio + 8, Math.min(tope, centro)) - centro)}px`);
+        }
+        const rotulos = [$('globo'), $('precio')], medidor = new ResizeObserver(() => rotulos.forEach(encajar));
+        rotulos.forEach(el => medidor.observe(el));
+        $('teatro').addEventListener('medido', () => rotulos.forEach(encajar));
 
         // Cuenta atrás con la hora del servidor.
         function tic() {

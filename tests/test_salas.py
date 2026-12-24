@@ -3,6 +3,7 @@ import asyncio
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 os.environ.setdefault("POKETOWER_DB", os.path.join(tempfile.mkdtemp(), "pruebas.db"))
 
@@ -188,6 +189,45 @@ class SubastaContraLaCPU(unittest.IsolatedAsyncioTestCase):
         ana = await abrir_en("subasta", codigo, "ana")
         self.assertEqual({j["id"] for j in ana.sala["jugadores"]}, {"ana", "cpu"})
         self.assertEqual(ana.sala["anfitrion"], "ana")
+
+
+class FinDeLaSubasta(unittest.TestCase):
+    """`hay_mas` le dice a la página si Meowth anuncia otro Pokémon o el combate."""
+
+    def setUp(self):
+        self.sala = subasta.Sala("AAAA", anfitrion="ana")
+        self.ana, self.blas = subasta.Jugador("ana", "Ana", None), subasta.Jugador("blas", "Blas", None)
+        self.sala.jugadores = {"ana": self.ana, "blas": self.blas}
+        self.sala.lote = subasta.nuevo_lote()
+
+    def test_hay_mas_mientras_alguien_pueda_comprar(self):
+        self.ana.dinero = 0
+        self.assertTrue(self.sala.publico()["hay_mas"])
+
+    def test_se_acaba_sin_pokemon_sin_oro_o_con_los_equipos_llenos(self):
+        lote, self.sala.lote = self.sala.lote, []
+        self.assertFalse(self.sala.hay_mas())
+        self.sala.lote = lote
+        self.ana.dinero = 0
+        self.blas.equipo = dict.fromkeys(subasta.CLAVES, lote[0])
+        self.assertFalse(self.sala.hay_mas())
+
+class PartidaDeSubastaEntera(unittest.IsolatedAsyncioTestCase):
+    async def test_el_final_solo_se_anuncia_una_vez_y_justo_antes_del_combate(self):
+        sala, vistos = subasta.Sala("AAAA", anfitrion="ana"), []
+        sala.jugadores = {i: subasta.Jugador(i, i, None) for i in ("ana", "blas")}
+        sala.lote = subasta.nuevo_lote()
+
+        async def anotar():
+            p = sala.publico()
+            vistos.append("fin" if p["estado"] == "fin" else "anuncio" if not p["actual"] and not p["hay_mas"] else "subasta")
+
+        sala.difundir_estado = anotar
+        relojes = [c for c in vars(subasta) if c.startswith(("TIEMPO_", "PAUSA_"))]
+        with mock.patch.multiple(subasta, **dict.fromkeys(relojes, 0)):
+            await subasta.bucle(sala)
+        self.assertEqual(vistos[-2:], ["anuncio", "fin"])
+        self.assertEqual(vistos.count("anuncio"), 1)
 
 
 async def abrir_en(juego: str, codigo: str, pid: str) -> Navegador:

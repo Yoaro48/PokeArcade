@@ -381,11 +381,11 @@ const Combate = (() => {
     // El equipo ganador, en fila y dando saltos
     function formar(ids) {
         plataformas = false; pintarFondo();
-        ids.forEach(id => crear('equipo', id));
+        ids.forEach(id => crear('campeon', id));   // no «equipo»: es la clase de los paneles de la partida y les pondría su fondo
         colocarEquipo();
     }
     function colocarEquipo() {   // también al girar el móvil
-        const equipo = [...escena.querySelectorAll('.luchador.equipo')];
+        const equipo = [...escena.querySelectorAll('.luchador.campeon')];
         const hueco = Math.min(58, (W - 58) / 5), talla = Math.max(0.42, Math.min(0.8, hueco / 62));
         equipo.forEach((el, i) => {
             el.style.cssText = `--x:${W / 2 + (i - (equipo.length - 1) / 2) * hueco}; --talla:${talla}; --fondo:${i % 2 ? -5 : 3}; --turno:${(i * 137) % 700}ms; z-index:${i % 2 ? 0 : 1}`;

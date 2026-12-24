@@ -35,6 +35,7 @@ TIEMPO_COLOCAR = 20.0
 TIEMPO_TELON = 3.5          # el telón se levanta y deja ver al Pokémon antes de pujar
 PAUSA_VENTA = 2.6           # para ver el sello de «vendido» con calma
 PAUSA_COLOCADO = 1.6
+PAUSA_FINAL = 3.0           # tras el último, para que dé tiempo a leer que empieza el combate
 CPU_ID = "cpu"
 MAX_JUGADORES = 2
 
@@ -87,7 +88,6 @@ class Sala(SalaBase):
     abridor: Optional[str] = None                       # a quién le toca abrir la puja de este Pokémon
     turno: int = 0
     vendidos: int = 0
-    log: list = field(default_factory=list)
     resultado: Optional[dict] = None
     evento: asyncio.Event = field(default_factory=asyncio.Event)   # «alguien ha pujado/pasado/colocado»
 
@@ -109,14 +109,15 @@ class Sala(SalaBase):
             "puja": self.puja, "lider": self.lider, "pasados": sorted(self.pasados),
             "fin_en": self.fin_en, "ahora": time.time(),
             "colocando": self.colocando, "abridor": self.abridor, "quedan": len(self.lote), "vendidos": self.vendidos,
-            "log": self.log[-6:], "resultado": self.resultado,
+            "hay_mas": self.hay_mas(), "resultado": self.resultado,
         }
-
-    def anotar(self, texto: str) -> None:
-        self.log.append(texto)
 
     def compradores(self) -> list[Jugador]:
         return [j for j in self.jugadores.values() if j.huecos() > 0 and j.dinero > 0]
+
+    def hay_mas(self) -> bool:
+        """Si va a salir otro Pokémon: hace falta que quede alguno y alguien que pueda comprarlo."""
+        return bool(self.lote and self.compradores())
 
 
 # --- Partida ----------------------------------------------------------------
@@ -128,9 +129,8 @@ def nuevo_lote() -> list[dict]:
 async def empezar(sala: Sala) -> None:
     for j in sala.jugadores.values():
         j.dinero, j.equipo, j.pagado = PRESUPUESTO, {}, {}
-    sala.lote, sala.vendidos, sala.log, sala.resultado = nuevo_lote(), 0, [], None
+    sala.lote, sala.vendidos, sala.resultado = nuevo_lote(), 0, None
     sala.turno = random.randrange(2)   # quién abre el primero, a suertes
-    sala.anotar(f"¡Empieza la subasta! Cada uno tiene {PRESUPUESTO} de oro.")
     cpu = any(j.cpu for j in sala.jugadores.values())
     for j in sala.jugadores.values():
         if not j.cpu:
@@ -148,7 +148,7 @@ async def esperar(sala: Sala, hasta: float) -> None:
 
 
 async def bucle(sala: Sala) -> None:
-    while sala.compradores() and sala.lote:
+    while sala.hay_mas():
         sala.actual = sala.lote.pop()
         sala.puja, sala.lider, sala.pasados = 0, None, set()
         # Quien ya tiene el equipo completo o no tiene oro no puja.
@@ -166,7 +166,6 @@ async def bucle(sala: Sala) -> None:
         await asyncio.sleep(TIEMPO_TELON)
         sala.estado = "subasta"
         sala.fin_en = time.time() + TIEMPO_ABRIR
-        sala.anotar(f"Le toca abrir la puja a {abridor.nombre}.")
         await sala.difundir_estado()
         cpu = asyncio.create_task(cpu_pujar(sala)) if any(j.cpu for j in sala.jugadores.values()) else None
 
@@ -175,7 +174,6 @@ async def bucle(sala: Sala) -> None:
                 if sala.lider:
                     break
                 # Se le acabó el tiempo sin abrir: se abre solo con 1 de oro.
-                sala.anotar(f"{abridor.nombre} no abrió a tiempo: se abre solo por 1 de oro.")
                 await pujar(sala, abridor, 1)
                 continue
             await esperar(sala, sala.fin_en)
@@ -185,7 +183,6 @@ async def bucle(sala: Sala) -> None:
 
         p = sala.actual
         if not sala.lider:
-            sala.anotar(f"Nadie quiere a {p['name']}. Se va por donde vino.")
             await sala.difundir({"t": "descartado", "pokemon": pd.resumen(p)})
             await sala.difundir_estado()
             await asyncio.sleep(PAUSA_VENTA)
@@ -194,7 +191,6 @@ async def bucle(sala: Sala) -> None:
         ganador = sala.jugadores[sala.lider]
         ganador.dinero -= sala.puja
         sala.vendidos += 1
-        sala.anotar(f"{ganador.nombre} se lleva a {p['name']} por {sala.puja} de oro.")
         sala.estado = "vendido"   # pausa para que se vea quién se lo ha llevado
         await sala.difundir_estado()
         await sala.difundir({"t": "vendido", "pokemon": pd.resumen(p), "jugador": ganador.id, "precio": sala.puja})
@@ -215,11 +211,8 @@ async def bucle(sala: Sala) -> None:
                 colocar(ganador, p, random.choice([c for c in CLAVES if c not in ganador.equipo]), sala.puja)
         sala.colocando, sala.actual = None, None
         await sala.difundir_estado()
-        await asyncio.sleep(PAUSA_COLOCADO)
+        await asyncio.sleep(PAUSA_COLOCADO if sala.hay_mas() else PAUSA_FINAL)
 
-    for j in sala.jugadores.values():
-        if j.huecos():
-            sala.anotar(f"{j.nombre} se queda con {j.huecos()} hueco(s) vacío(s): cuentan como 0.")
     terminar(sala)
     await sala.difundir_estado()
 

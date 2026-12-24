@@ -1,11 +1,10 @@
 // La sala de subastas (subasta.html), dibujada a píxeles con las mismas herramientas que el combate.
 //
 //   .teatro
-//     canvas .fondo      pared, cuadros, focos, tarima y peana
+//     canvas .fondo      pared, cuadros (assets/cuadros.js), focos, tarima y peana
 //     .subastador        Meowth, detrás del atril
 //     .vendido-ahora     el Pokémon que se subasta, de pie en la peana
-//     canvas .frente     telón, atril con el martillo, público y chispas
-//     .monton            las monedas de la puja
+//     canvas .frente     telón, atril con el martillo, cofre de la puja, público (assets/publico.js) y chispas
 //
 // Aquí solo se dibuja: qué sale, quién puja y cuánto queda lo lleva subasta.html.
 const Teatro = (() => {
@@ -14,12 +13,12 @@ const Teatro = (() => {
     const TELA = ['#5e0f1f', '#7d1428', '#a01c32', '#c22b40', '#de4a55'];
     const SUBASTADOR = 52;      // Meowth
     const PASO = 45;            // ms entre dibujos: a píxeles no hace falta más
-    const MONEDA = 9;          // lo que mide una moneda, en celdas
     const calma = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const azar = (a, b) => a + Math.random() * (b - a);
 
-    let caja, cFondo, cFrente, cTela, g, img, meowth, monton, celda = 2, W = 0, H = 0, cx = 0, suelo = 0, piso = 0, borde = 0, aparte = 0;
+    let caja, cFondo, cFrente, cTela, g, img, meowth, celda = 2, W = 0, H = 0, cx = 0, suelo = 0, piso = 0, borde = 0, aparte = 0;
     let raf = 0, ultimo = 0, vigia = null, telon = { de: 1, a: 1, t0: 0, ms: 1 }, pintado = -1, golpe = -1e9, jaleo = -1e9, chispas = [], palas = [];
+    let cuadros = [], cofre = { oro: 0, tapa: 0, meta: 0, desde: 0, toque: -1e9 };
 
     // ---------- Lo que no se mueve ----------
     function pintarFondo() {
@@ -32,22 +31,8 @@ const Teatro = (() => {
             for (let i = 0; i < 4; i++) { c.fillRect(x + 9 - i, y + i, 1, 1); c.fillRect(x + 9 + i, y + i, 1, 1); c.fillRect(x + 6 + i, y + 4 + i, 1, 1); c.fillRect(x + 12 - i, y + 4 + i, 1, 1); }
             c.fillRect(x + 8, y + 3, 3, 2);
         }
-        // Dos cuadros con marco dorado
-        for (const [x, tela, dibujo] of [[cx - Math.min(58, W * 0.24), '#24506b', 0], [cx + Math.min(58, W * 0.24), '#2f5d3a', 1]]) {
-            const y = Math.round(piso * 0.3), a = 13, b = 11;
-            c.fillStyle = NEGRO; c.fillRect(x - a - 1, y - b + 2, a * 2 + 4, b * 2 + 2);
-            c.fillStyle = ORO_OSCURO; c.fillRect(x - a - 2, y - b - 2, a * 2 + 4, b * 2 + 4);
-            c.fillStyle = ORO; c.fillRect(x - a - 1, y - b - 1, a * 2 + 2, b * 2 + 1);
-            c.fillStyle = tela; c.fillRect(x - a + 1, y - b + 1, a * 2 - 2, b * 2 - 2);
-            if (dibujo) {        // montañas
-                for (let i = 0; i < 9; i++) { c.fillStyle = '#7fb069'; c.fillRect(x - 5 - i, y + i, i * 2 + 1, 1); c.fillStyle = i < 3 ? '#fff4e0' : '#5b8f4e'; c.fillRect(x + 5 - i, y - 4 + i, i * 2 + 1, 1); }
-                c.fillStyle = tela; c.fillRect(x + a - 1, y - 8, 1, 18); c.fillStyle = ORO; c.fillRect(x + a, y - b - 1, 1, b * 2 + 1);
-            } else {             // una Poké Ball
-                circulo(c, x, y, 7, NEGRO); circulo(c, x, y, 6, '#fff4e0');
-                c.save(); c.beginPath(); c.rect(x - 7, y - 7, 15, 7); c.clip(); circulo(c, x, y, 6, '#e8573f'); c.restore();
-                c.fillStyle = NEGRO; c.fillRect(x - 6, y - 1, 13, 2); circulo(c, x, y, 2, NEGRO); circulo(c, x, y, 1, '#fff4e0');
-            }
-        }
+        // Dos cuadros: a la izquierda (encima de Meowth) uno apaisado, y a la derecha uno alto
+        cuadros.forEach((cuadro, i) => Cuadros.colgar(c, cuadro, cx + (i ? 1 : -1) * Math.min(60, W * 0.265), 19));
         // Zócalo
         c.fillStyle = '#4a2320'; c.fillRect(0, piso - 9, W, 9);
         c.fillStyle = '#6b3428'; for (let x = 3; x < W; x += 16) c.fillRect(x, piso - 7, 12, 5);
@@ -77,7 +62,7 @@ const Teatro = (() => {
         elipse(c, cx, suelo + 12, 36, 7, '#5a2f22');
         for (let i = 10; i >= 0; i--) elipse(c, cx, suelo + i, 33, 7, i > 7 ? ORO_OSCURO : i > 5 ? ORO : mezcla('#1f3a7a', '#3f6fd1', 1 - i / 6));
         elipse(c, cx, suelo, 33, 7, ORO); elipse(c, cx, suelo, 31, 6, ORO_CLARO); elipse(c, cx, suelo, 29, 5, '#3563c4'); elipse(c, cx, suelo, 23, 3, '#4b7de0');
-        // Alfombra del montón de monedas
+        // Alfombra del cofre
         elipse(c, cx + aparte, suelo + 7, 22, 5, '#74402a'); elipse(c, cx + aparte, suelo + 5, 22, 5, ORO_OSCURO); elipse(c, cx + aparte, suelo + 5, 21, 4, '#7a2ca0'); elipse(c, cx + aparte, suelo + 5, 18, 3, '#9a42c8');
     }
 
@@ -112,175 +97,21 @@ const Teatro = (() => {
     }
 
     // ---------- Lo que se mueve ----------
-    // El público: entrenadores de espaldas, mirando al escenario. Cada letra es un píxel de su color:
-    // k contorno · a A d gorra (normal, luz, sombra) · o O pelo · s piel · j ropa · b B mochila · r detalle · w blanco
-    const CABEZAS = {
-        rojo: `....kkkkkkk
-..kkaaaaaaakk
-.kaaAAaaaaaaak
-.kaAAaaaaaaaaak
-kaaaaaaaaaaaaak
-kaaaaawwwwaaaak
-kddddwwwwwwdddkk
-kkkkkkkkkkkkdddkk
-.kookoooooosskkk
-.kooooooooossk
-..kookooooksk
-....kkoookkk`,
-        joven: `.....kkkkkkk
-...kkaaaAaaakk
-..kaaaaAAAaaaak
-..kaaaaAAAaaaak
-.kaaaaaaaaaaaaak
-.kaaaaaaaaaaaaak
-.kwwwwwwwwwwwwwk
-.koddddddddddook
-.kokddddddddkook
-..kookkkkkkoook
-...kkooooooookk
-.....kksssskk`,
-        misty: `............kkk
-.....kkkkkkkoook
-...kkoooooookOook
-..koooOOooooorrok
-..kooOOoooooookkk
-.kooooooooooooook
-.kooooooooooooook
-.koooOoooooOooook
-.kooooooooooooook
-..koookooookoook
-...kkokssssokkk
-.....ksssssk`,
-        brock: `...k..k..k..k
-..kokkokkokkok
-.kooookoookoook
-.koooooooooooookk
-kkoooooooooooook
-.koooOOoooOOoook
-.koooooooooooook
-..kooooooooooook
-..kkokoooookokk
-..kskkoooookksk
-...kkksssskkk
-.....ksssssk`,
-        maya: `.....kkkkkkk
-...kkwwwwwwwkk
-..kwwwwwrrwwwwk
-..kwwwwrrrrwwwk
-.kwwwwwwrrwwwwwk
-.krrrrrrrrrrrrrk
-.kooooooooooooook
-.koooOooooOooook
-.kooooooooooooook
-.koooooOoooooook
-.koooooooooooook
-.koooOooooooOook`,
-        rocket: `
-....kkkkkkkkk
-..kkaaaaaaaaakk
-.kaaaAAAaaaaaaak
-.kaaaaaaaaaaaaak
-.kkaaaaaaaaaaakk
-..kkkkkkkkkkkkk
-..kooooooooooook
-..koooOooooOook
-..kkooooooooook
-...kkkosssokkk
-.....ksssssk`,
-        cintia: `.....kkkkkkk
-...kkoooooookk
-..kooOOoooOoook
-.kkkOOooooooookkk
-.kkkooooooooookkk
-.koooooOooooooook
-.koooooOoooOoook
-.koooooooooooook
-.kooOoooooooOook
-.kooOoooooooOook
-.koooooOooooooook
-.koooooOooooooook`,
-        bichos: `......kkkkk
-....kkaaaaakk
-...kaaaAAaaaak
-...kaaAAaaaaak
-..kkdddddddddkk
-kkaaaaaaaaaaaaakk
-kaaAAAaaaaaaaaaak
-.kkkkkkkkkkkkkkk
-...kooooooooook
-...koookoookook
-....kkoosssokk
-.....ksssssk`,
-    };
-    const CUERPOS = {
-        liso: `...kkjjjjjjjkk
-..kjjjjjjjjjjjk
-.kjjjjjjjjjjjjjk
-.kjjkjjjjjjjkjjk
-.kjjkjjjjjjjkjjk
-.kjjkjjjjjjjkjjk
-.kjjkjjjjjjjkjjk`,
-        mochila: `...kkjjjjjjjkk
-..kjjkbbbbbkjjk
-.kjjkbbbbbbbkjjk
-.kjjkbBBBBBbkjjk
-.kjjkbbbbbbbkjjk
-.kjjkbbBBBbbkjjk
-.kjjkbbbbbbbkjjk`,
-        erre: `...kkjjjjjjjkk
-..kjjjrrrrjjjjk
-.kjjjjrjjrjjjjjk
-.kjjkjrrrrjjkjjk
-.kjjkjrjrjjjkjjk
-.kjjkjrjjrjjkjjk
-.kjjkjjjjjjjkjjk`,
-        melena: `.koookoooookoook
-.kookooooooookook
-..kjkoooooookjjk
-.kjjkoooooookjjk
-.kjjjkoooookjjjk
-.kjjkjkoookjkjjk
-.kjjkjjkkkjjkjjk`,
-    };
-    const BASE = { k: '#1b0f1c', w: '#f4efe6', s: '#f0c29a', r: '#e8573f' };
-    const GENTE = [
-        ['rojo', 'mochila', { a: '#d9362f', A: '#f0675a', d: '#a32222', o: '#3b2a2a', j: '#d9362f', b: '#f0c33c', B: '#b98a1e' }],
-        ['misty', 'liso', { o: '#ee8a3c', O: '#ffb468', r: '#5fd0e8', j: '#f5d04a' }],
-        ['maya', 'melena', { o: '#33427a', O: '#5268b0', r: '#ee7fa8', j: '#e8e2ee' }],
-        ['rocket', 'erre', { a: '#2f2b38', A: '#4d4759', o: '#7a4fa0', O: '#9a70c0', j: '#2f2b38' }],
-        ['brock', 'liso', { o: '#5a3a28', O: '#7d543a', s: '#c98d5e', j: '#5fae5a' }],
-        ['joven', 'mochila', { a: '#3f78c9', A: '#f5d04a', d: '#2b5594', o: '#6b4630', j: '#f5d04a', b: '#5fae5a', B: '#3d7a3c' }],
-        ['cintia', 'melena', { o: '#f1d77a', O: '#fff0b0', j: '#2f2b38' }],
-        ['bichos', 'liso', { a: '#ecd08a', A: '#fff0bd', d: '#b5523c', o: '#4a3026', j: '#f2f2ec' }],
-        ['rojo', 'mochila', { a: '#f4efe6', A: '#ffffff', d: '#d9362f', w: '#d9362f', o: '#8a5a34', O: '#a8744a', j: '#5fc0d8', b: '#e8573f', B: '#a8322a' }],
-        ['joven', 'liso', { a: '#4b9a5a', A: '#7dcf86', d: '#2f6b3c', o: '#d9b45a', j: '#e27a3c' }],
-    ];
-    const ANCHO = 17, ALTO = 19;
-    let entrenadores = [];
-    function vestir() {   // cada uno se dibuja una vez, un poco en penumbra, y luego solo se copia
-        entrenadores = GENTE.map(([cabeza, cuerpo, ropa]) => {
-            const c = document.createElement('canvas'); c.width = ANCHO; c.height = ALTO;
-            const p = c.getContext('2d'), colores = { ...BASE, ...ropa };
-            [...CABEZAS[cabeza].split('\n'), ...CUERPOS[cuerpo].split('\n')].forEach((fila, y) => [...fila].forEach((letra, x) => {
-                if (letra === '.') return;
-                p.fillStyle = mezcla(colores[letra] || colores[letra.toLowerCase()], '#3a1230', letra === 'k' ? 0 : 0.14 + 0.014 * y); p.fillRect(x, y, 1, 1);
-            }));
-            return c;
-        });
-    }
-    const BUTACA = 19;          // lo que ocupa cada uno
+    const BUTACA = 19;          // lo que ocupa cada uno del público
+    const { ANCHO, ALTO } = Publico;
+    let butacas = [];
     function publico(t) {
-        const animado = t - jaleo < 1300, n = Math.ceil(W / BUTACA) + 1;
-        for (let i = 0; i < n; i++) {
+        const animado = t - jaleo < 1300;
+        for (const [i, { dibujo, reves }] of butacas.entries()) {
             const x = i * BUTACA + (i * 7) % 3 - 8, salto = animado ? Math.abs(Math.sin(t / 90 + i * 1.7)) * 3 : Math.sin(t / 700 + i * 2.1) > 0.6 ? 1 : 0;
-            const y = Math.round(H - ALTO + 1 - salto), pala = palas.find(p => p.i === i && t < p.fin), quien = entrenadores[(i * 3 + 7) % entrenadores.length];
+            const y = Math.round(H - ALTO + 1 - salto), pala = palas.find(p => p.i === i && t < p.fin);
             if (pala) {              // levanta la paleta para pujar
                 const px = x + ANCHO - 1;
                 g.fillStyle = NEGRO; g.fillRect(px - 1, y - 6, 4, 22); g.fillStyle = '#c98a4b'; g.fillRect(px, y - 6, 2, 22);
                 circulo(g, px + 1, y - 10, 7, NEGRO); circulo(g, px + 1, y - 10, 6, pala.color); circulo(g, px + 1, y - 10, 4, '#fff4e0'); g.fillStyle = pala.color; g.fillRect(px, y - 12, 2, 5);
             }
-            if (i % 2) { g.save(); g.translate(x + ANCHO, y); g.scale(-1, 1); g.drawImage(quien, 0, 0); g.restore(); }   // la mitad, del revés
-            else g.drawImage(quien, x, y);
+            if (reves) { g.save(); g.translate(x + ANCHO, y); g.scale(-1, 1); g.drawImage(dibujo, 0, 0); g.restore(); }
+            else g.drawImage(dibujo, x, y);
         }
     }
     function atril(t) {
@@ -299,6 +130,35 @@ kaaAAAaaaaaaaaaak
         linea(g, mx - nx * 4, my - ny * 4, mx + nx * 3, my + ny * 3, 5, '#5a2f22'); linea(g, mx - nx * 3, my - ny * 3, mx + nx * 2, my + ny * 2, 3, '#a8623a');
         if (da && fase > 0.62 && fase < 0.85) for (const [i, j] of [[-7, -3], [9, -3], [-4, -8], [6, -8], [1, -10]]) linea(g, x + 11 + i * 0.6, y - alto - 3 + j * 0.6, x + 11 + i, y - alto - 3 + j, 1, ORO_CLARO);
     }
+    // El cofre de la puja: se abre con la primera y el oro sube con cada una. Al venderse, se cierra.
+    function pintarCofre(t) {
+        const abierto = cofre.meta > 0 && t >= cofre.desde, dt = Math.min(1, PASO / 160), bote = t - cofre.toque < 170 ? 2 : 0;
+        if (calma()) { cofre.tapa = abierto ? 1 : 0; cofre.oro = cofre.meta; }
+        cofre.tapa += Math.sign((abierto ? 1 : 0) - cofre.tapa) * Math.min(dt, Math.abs((abierto ? 1 : 0) - cofre.tapa));
+        cofre.oro += (cofre.meta - cofre.oro) * (cofre.meta > cofre.oro ? 0.22 : 0.4);
+        const x = cx + aparte, y = suelo + 6 - bote, alto = 12, boca = y - alto, k = cofre.tapa;
+        const rect = (i, j, w, h, tinta) => { g.fillStyle = tinta; g.fillRect(x + i, j, w, h); };
+        if (k > 0.5) {           // tapa levantada: se ve por dentro
+            const a = Math.round((k - 0.5) * 2 * 11);
+            rect(-15, boca - a - 1, 31, a + 2, NEGRO); rect(-14, boca - a, 29, a + 1, '#4a2320'); rect(-14, boca - a, 29, 2, ORO); rect(-14, boca - a, 2, a, ORO_OSCURO); rect(13, boca - a, 2, a, ORO_OSCURO);
+            g.globalAlpha = 0.16 * k; elipse(g, x, boca - 2, 24, 15, ORO_CLARO); g.globalAlpha = 0.18 * k; elipse(g, x, boca - 2, 17, 10, ORO_CLARO); g.globalAlpha = 1;
+            const colmo = Math.round((2 + 9 * Math.min(1, cofre.oro / 20)) * Math.min(1, (k - 0.5) * 3));      // el oro, en un solo montón
+            for (let f = 0; f <= colmo; f++) {
+                const medio = Math.round(13 * Math.sqrt(1 - (f / (colmo + 1.2)) ** 2)); rect(-medio, boca - f, medio * 2 + 1, 1, f > colmo - 2 ? ORO_CLARO : ORO);
+                for (let i = -medio + 1; i < medio; i++) if ((i * 5 + f * 7) % 11 === 0) rect(i, boca - f, 2, 1, f % 2 ? ORO_OSCURO : ORO_CLARO);
+            }
+            const brillo = Math.floor(t / 220) % 6, bx = [-8, 5, -2, 9, 1, -5][brillo], by = boca - Math.max(1, colmo - [3, 2, 1, 4, 5, 2][brillo]);
+            rect(bx, by - 1, 1, 3, '#ffffff'); rect(bx - 1, by, 3, 1, '#ffffff');
+        }
+        rect(-16, boca - 1, 33, alto + 2, NEGRO); rect(-15, boca, 31, alto, '#7a4128'); rect(-13, boca + 2, 27, alto - 4, '#a8623a'); rect(-13, boca + 6, 27, 1, '#7a4128');
+        for (const i of [-15, 13]) { rect(i, boca, 3, alto, ORO); rect(i + 2, boca, 1, alto, ORO_OSCURO); }
+        rect(-15, boca, 31, 2, ORO); rect(-15, boca + 1, 31, 1, ORO_OSCURO); rect(-15, y - 1, 31, 1, ORO_OSCURO);
+        if (k <= 0.5) {          // tapa cerrada, o a medio subir
+            const a = Math.round(9 - k * 2 * 6);
+            for (let f = 0; f < a; f++) { const mete = f > a - 3 ? 3 - (a - f) + 1 : 0; rect(-16 + mete, boca - f - 1, 33 - mete * 2, 1, NEGRO); rect(-15 + mete, boca - f - 1, 31 - mete * 2, 1, f === a - 1 ? '#c98a4b' : f === 0 ? ORO_OSCURO : '#93522f'); rect(-15 + mete, boca - f - 1, 3, 1, ORO); rect(13 - mete, boca - f - 1, 3, 1, ORO); }
+        }
+        rect(-3, boca - 1, 7, 6, NEGRO); rect(-2, boca, 5, 4, ORO_CLARO); rect(0, boca + 1, 1, 2, NEGRO);                             // cerradura
+    }
     function pintarFrente(t) {
         g.clearRect(0, 0, W, H);
         const k = Math.min(1, Math.max(0, (t - telon.t0) / telon.ms)), suave = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
@@ -307,7 +167,7 @@ kaaAAAaaaaaaaaaak
             const y = suelo - ((t / 60 + i * 23) % (suelo - 20)); g.globalAlpha = 0.35; punto(g, cx + Math.sin(t / 1300 + i * 2) * 34 + (i - 4) * 5, y, 1, ORO_CLARO); g.globalAlpha = 1;
         }
         if (Math.abs(abre - pintado) > 0.004) pintarTelon(abre);
-        atril(t);
+        atril(t); pintarCofre(t);
         g.drawImage(cTela, 0, 0);
         for (let x = 6, i = 0; x < W; x += 13, i++) { const viva = Math.floor(t / 260 + i) % 3; punto(g, x, H - 19, 2, viva ? ORO_CLARO : ORO_OSCURO); }
         chispas = chispas.filter(p => t < p.fin);
@@ -332,21 +192,22 @@ kaaAAAaaaaaaaaaak
         for (const c of [cFondo, cFrente, cTela]) { c.width = W; c.height = H; c.style.width = `${W * celda}px`; c.style.height = `${H * celda}px`; }
         cx = Math.round(W / 2); suelo = H - 42; piso = suelo - 12; borde = Math.round(Math.min(34, W * 0.12)); aparte = Math.round(Math.min(92, W / 2 - borde - 22));
         for (const [k, v] of Object.entries({ celda: `${celda}px`, cx, suelo, aparte })) caja.style.setProperty(`--${k}`, v);
+        const faltan = Math.ceil(W / BUTACA) + 1 - butacas.length;
+        if (faltan > 0) butacas = [...butacas, ...Publico.sentar(faltan, butacas)];      // al agrandar la ventana llega más gente
         pintarFondo(); pintado = -1; pintarFrente(performance.now());
+        caja.dispatchEvent(new Event('medido'));       // para que los rótulos de encima se recoloquen
     }
 
-    // ---------- Montón de monedas: 6 abajo, luego 5, 4… ----------
-    const sitios = [];
-    for (let fila = 0, n = 6; n > 0; fila++, n--) for (let i = 0; i < n; i++) sitios.push({ x: (i - (n - 1) / 2) * MONEDA * 0.68, y: fila * MONEDA * 0.42 });
-    const mover = (el, pasos, ms, mas = {}) => calma() ? null : el.animate(pasos, { duration: ms, easing: 'ease-out', fill: 'backwards', ...mas });
+    const chispazo = (n, nace, x, y, fuerza) => { for (let i = 0; i < n; i++) { const t0 = nace + azar(0, 120); chispas.push({ nace: t0, fin: t0 + azar(500, 1100), x: x + azar(-9, 9), y, vx: azar(-fuerza, fuerza) * 0.7, vy: azar(-fuerza, -fuerza * 0.3), t: Math.random() < 0.3 ? 3 : 2, tinta: [ORO, ORO_CLARO, '#ffffff', ORO][i % 4] }); } };
+    const cambiarCuadros = () => { cuadros = [Cuadros.paisaje(), Cuadros.emblema()]; if (W) pintarFondo(); };
 
     return {
         montar(el) {
             if (caja === el && raf) return;
             parar();
-            caja = el;
-            [cFondo, meowth, img, cFrente, monton] = ['.fondo', '.subastador', '.vendido-ahora', '.frente', '.monton'].map(s => caja.querySelector(s));
-            cTela = document.createElement('canvas'); g = cFrente.getContext('2d'); vestir();
+            caja = el; W = 0; cambiarCuadros();
+            [cFondo, meowth, img, cFrente] = ['.fondo', '.subastador', '.vendido-ahora', '.frente'].map(s => caja.querySelector(s));
+            cTela = document.createElement('canvas'); g = cFrente.getContext('2d'); butacas = [];
             const asentar = i => { const m = Combate.medida(i); i.style.setProperty('--hueco', m ? m.hueco : 8); };
             for (const i of [img, meowth]) {
                 i.onload = () => asentar(i);
@@ -357,6 +218,8 @@ kaaAAAaaaaaaaaaak
             vigia = new ResizeObserver(medir); vigia.observe(caja);
             if (!calma()) raf = requestAnimationFrame(bucle);
         },
+        /** Empieza otra partida: viene otro público y se cuelgan otros cuadros, que ya no cambian hasta la siguiente. */
+        llenar() { if (W) { butacas = Publico.sentar(Math.ceil(W / BUTACA) + 1); cambiarCuadros(); repintar(); } },
         /** Pone un Pokémon en la peana. Con `conTelon`, el telón está cerrado y se abre. */
         sacar(id, conTelon) {
             img.crossOrigin = 'anonymous'; img.src = spriteURL(id); img.classList.remove('hidden');
@@ -368,28 +231,27 @@ kaaAAAaaaaaaaaaak
             telon = { de: calma() ? 0 : 1, a: 0, t0: performance.now(), ms: 450 };
             repintar();
         },
-        /** Deja el montón en `n` monedas; las que faltan llegan volando desde el lado de quien puja. */
-        monedas(n, lado) {
-            for (let i = monton.childElementCount; i > n; i--) monton.lastElementChild.remove();
-            for (let i = monton.childElementCount, orden = 0; i < Math.min(n, sitios.length); i++, orden++) {
-                const s = sitios[i], e = document.createElement('i');
-                e.className = 'ic ic-moneda'; e.style.cssText = `--mx:${s.x.toFixed(1)}; --my:${s.y.toFixed(1)}`;
-                monton.append(e);
-                if (!lado) continue;
-                const lejos = (lado === 'izq' ? -1 : 1) * W * celda * 0.6, alto = H * celda * 0.5;
-                mover(e, [{ transform: `translate(${lejos}px, ${-alto * 0.2}px) rotate(-540deg)`, opacity: 0 }, { opacity: 1, offset: 0.1 },
-                    { transform: `translate(${lejos * 0.35}px, ${-alto}px) rotate(-200deg)`, offset: 0.55, easing: 'ease-in' }, { transform: 'none' }], 620, { delay: orden * 70 });
-            }
+        /** Fin de la subasta: el telón sigue abierto, la peana se vacía y Meowth da el último martillazo. */
+        despedida() {
+            const t = performance.now();
+            if (img.classList.contains('hidden') && telon.a === 1) return;
+            img.classList.add('hidden'); cofre.meta = 0;
+            telon = { de: 1, a: 1, t0: 0, ms: 1 }; golpe = t; jaleo = t + 300;
+            repintar();
         },
-        /** Vendido: tres golpes, la gente lo celebra y las monedas se van al atril. */
+        /** El oro del cofre: `n` es la puja y 0 lo cierra. */
+        cofre(n) {
+            const t = performance.now(), sube = n > cofre.meta;
+            cofre.meta = n; cofre.desde = t;
+            if (sube && !calma()) { cofre.toque = t; chispazo(8 + Math.min(14, n), t + 120, cx + aparte, suelo - 8, 62); }
+            repintar();
+        },
+        /** Vendido: tres golpes, el cofre se cierra y la gente lo celebra. */
         adjudicar() {
             const t = performance.now();
             golpe = t; jaleo = t + 300;
             for (let i = 0; i < 46; i++) { const nace = t + 620 + azar(0, 120); chispas.push({ nace, fin: nace + azar(700, 1300), x: cx + azar(-20, 20), y: suelo - 34, vx: azar(-70, 70), vy: azar(-95, -25), t: Math.random() < 0.3 ? 3 : 2, tinta: [ORO, ORO_CLARO, '#ffffff', '#ee6a5c', '#6fd0e8'][i % 5] }); }
-            [...monton.children].forEach((e, i) => {
-                const a = mover(e, [{ transform: 'none', opacity: 1 }, { transform: `translate(${-aparte * celda}px, ${-50 * celda}px) rotate(-360deg)`, offset: 0.55 }, { transform: `translate(${-2 * aparte * celda}px, ${-18 * celda}px) rotate(-720deg)`, opacity: 0 }], 800, { delay: 800 + i * 45, fill: 'both' });
-                if (a) a.onfinish = () => e.remove(); else e.remove();
-            });
+            setTimeout(() => { cofre.meta = 0; repintar(); }, 900);
         },
         /** Alguien del público levanta la paleta con el color de quien puja. */
         paleta(color) {

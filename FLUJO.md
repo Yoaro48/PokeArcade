@@ -146,7 +146,7 @@ Mensajes del WebSocket:
 
 Las stats de cada Pokémon **no se envían** hasta el combate final, así que no se pueden mirar con las herramientas del navegador.
 
-El escenario (telón, tarima, focos, Meowth y el público de entrenadores) lo dibuja `assets/teatro.js` píxel a píxel en dos canvas: uno detrás del Pokémon y otro delante. `subasta.html` solo le dice qué pasa: `Teatro.sacar(id)`, `monedas(n)`, `paleta(color)` y `adjudicar()`.
+El escenario (telón, tarima, focos, Meowth y el público de entrenadores) lo dibuja `assets/teatro.js` píxel a píxel en dos canvas: uno detrás del Pokémon y otro delante. `subasta.html` solo le dice qué pasa: `Teatro.sacar(id)`, `cofre(n)`, `paleta(color)`, `adjudicar()` y, cuando el servidor dice que ya no `hay_mas`, `despedida()`.
 
 ### ¡Mentiroso! (`juegos/mentiroso.py`)
 
@@ -303,7 +303,9 @@ El backend está en dos carpetas: `comun/` (lo que comparten todos los juegos) y
 | `comun/gasto.py` | Tope de gasto del alojamiento: cuenta el tráfico del mes (tabla `gasto`), cierra la web al llegar a `LIMITE_DOLARES` y la abre el día 1. En tu PC no actúa. |
 | `assets/directo.js` / `directo.css` | Conexión al chat de Twitch, chat de prueba y aspecto común de los juegos de chat. |
 | `assets/sala.js` / `sala.css` | Lo común a los juegos online en el navegador: perfil, conexión, sala de espera, cambio de modo y botones del final. |
-| `assets/teatro.js` | El escenario de Subasta en píxeles: telón, tarima, subastador, público y monedas. |
+| `assets/teatro.js` | El escenario de Subasta en píxeles: telón, tarima, subastador, público y el cofre de la puja. |
+| `assets/cuadros.js` | Los cuadros de la pared del escenario: paisajes y emblemas propios. Salen dos al azar en cada partida. |
+| `assets/publico.js` | El público del escenario: líderes, campeones, villanos y entrenadores de espaldas. Cada partida se sienta un grupo distinto al azar. |
 | `assets/combate.js` | El combate final de Subasta en píxeles: estadio, un ataque por cada stat, desempate y equipo ganador. |
 | `assets/explosion.js` | La explosión del Voltorb de PokeBomb, dibujada en un canvas. |
 | `assets/i18n.js` | Traducción al inglés de toda la web. |
