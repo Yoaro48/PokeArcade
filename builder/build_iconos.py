@@ -36,12 +36,16 @@ ICONOS = {
             "M6 13.700h12c0 3.600-2.600 6-6 6s-6-2.400-6-6z'" + F + "/>",
     "directo": "<path d='M3 5h18v12H3zM8 21h8M12 17v4'/><path d='m10 8 5 3-5 3z'" + F + "/>",
     "cuadricula": "<path d='M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18'/><path d='M10 10h4v4h-4z'" + F + "/>",
+    # Dos equis y un círculo en la rejilla
+    "raya": "<path d='M9 2v20M15 2v20M2 9h20M2 15h20' stroke-width='1.400'/><path d='m3 3 4 4M7 3 3 7M10 10l4 4M14 10l-4 4'/>"
+            "<circle cx='19' cy='19' r='2'/>",
     # --- acciones ---
     "mando": "<path d='M2 7h20v10h-6l-2-3h-4l-2 3H2zM7 9v4M5 11h4M16 10h.1M18.500 12h.1'/>",
     "dado": "<path d='M3 3h18v18H3z'/><path d='M7 7h2v2H7zM15 7h2v2h-2zM11 11h2v2h-2zM7 15h2v2H7zM15 15h2v2h-2z'" + F + "/>",
     "grupo": "<circle cx='9' cy='7' r='4'/><path d='M2 21v-6h14v6M16 3h3v7h-3M19 14h3v7'/>",
     "persona": "<circle cx='12' cy='7' r='4'/><path d='M4 21v-6h16v6'/>",
     "diana": "<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='4'/><path d='M12 1v5M12 18v5M1 12h5M18 12h5'/>",
+    "correo": "<path d='M2 5h20v14H2zM2 6l10 8 10-8'/>",
     "enlace": "<path d='M10 7H3v10h7M14 7h7v10h-7M8 12h8'/>",
     "copiar": "<path d='M8 8h13v13H8zM16 8V3H3v13h5'/>",
     "compartir": "<path d='M12 15V3M7 8l5-5 5 5M4 13v8h16v-8'/>",

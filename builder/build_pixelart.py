@@ -1,13 +1,11 @@
-"""Genera los dibujos en pixel art de la web: el Voltorb de PokeBomb y el logo (un joystick con una Poké Ball).
+"""Genera los dibujos en pixel art de la web: el Voltorb de PokeBomb, la moneda de Subasta y el logo del estilo pixelado.
 
     python builder/build_pixelart.py
 
-Cada dibujo es una rejilla de colores calculada aquí. De ella salen los SVG de assets/ y, del logo, los PNG que
-piden los navegadores y las redes (favicon, icono de móvil e imagen para compartir). Necesita `pillow`.
+Cada dibujo es una rejilla de colores calculada aquí, y de ella sale su SVG en assets/. El logo del estilo normal y las
+imágenes que piden los navegadores y las redes los hace build_logo.py.
 """
 import os
-
-from PIL import Image
 
 ASSETS = os.path.join(os.path.dirname(__file__), "..", "assets")
 
@@ -47,12 +45,6 @@ class Rejilla:
                     por_color.setdefault(color, []).append(f"M{x} {y}h{fin - x}v1h-{fin - x}z")
                 x = fin
         return "".join(f'<path fill="{c}" d="{"".join(d)}"/>' for c, d in por_color.items())
-
-    def imagen(self, escala: int = 1) -> Image.Image:
-        im = Image.new("RGBA", (self.ancho, self.alto), (0, 0, 0, 0))
-        for (x, y), color in self.px.items():
-            im.putpixel((x, y), tuple(int(color[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
-        return im.resize((self.ancho * escala, self.alto * escala), Image.NEAREST)
 
 
 def bola(r: Rejilla, cx: float, cy: float, radio: float, color) -> None:
@@ -121,7 +113,30 @@ def svg_voltorb() -> str:
             f'{cuerpo.trazos()}<g class="a">{abiertos.trazos()}</g><g class="c">{cerrados.trazos()}</g></svg>\n')
 
 
-# --- Logo: un joystick de recreativa con una Poké Ball por bola --------------------
+# --- Moneda de Subasta: la del emoji (un templo en relieve), para la letra pixelada ----------
+def moneda() -> Rejilla:
+    r = Rejilla(16, 16)
+
+    def color(dx, dy, borde):
+        luz = -0.6 * dx - 0.6 * dy                         # de arriba a la izquierda, como en el resto
+        if borde:
+            return "#a8621c"
+        if dx * dx + dy * dy > 0.47:
+            return "#ffe58a" if luz > 0.25 else "#ffcb45" if luz > -0.35 else "#f0a52e"
+        return "#d9822f" if luz > 0.1 else "#e6953c"       # el fondo está hundido: la sombra cae al revés
+
+    bola(r, 7.5, 7.5, 8, color)
+    r.filas(4, 4, ["...tt...",
+                   ".tttttt.",
+                   "tttttttt",
+                   ".t.tt.t.",
+                   ".t.tt.t.",
+                   ".t.tt.t.",
+                   "tttttttt"], {"t": "#ffd95e"})
+    return r
+
+
+# --- Logo pixelado: un joystick de recreativa con una Poké Ball por bola --------------------
 def logo() -> Rejilla:
     r = Rejilla(32, 32)
     contorno = "#171a21"
@@ -160,45 +175,6 @@ def logo() -> Rejilla:
     return r
 
 
-def con_fondo(r: Rejilla, lado: int, margen: float, fondo: str = "#222834") -> Image.Image:
-    """El dibujo centrado en un cuadrado liso, a escala entera para que los píxeles queden iguales."""
-    escala = max(1, int(lado * (1 - 2 * margen)) // r.ancho)
-    dibujo = r.imagen(escala)
-    im = Image.new("RGBA", (lado, lado), fondo)
-    im.alpha_composite(dibujo, ((lado - dibujo.width) // 2, (lado - dibujo.height) // 2))
-    return im
-
-
-# Letras de 5x7 para el rótulo de la imagen de compartir (solo las que hacen falta)
-LETRAS = {
-    "P": "####. #...# #...# ####. #.... #.... #....", "O": ".###. #...# #...# #...# #...# #...# .###.",
-    "K": "#...# #..#. #.#.. ##... #.#.. #..#. #...#", "E": "##### #.... #.... ####. #.... #.... #####",
-    "A": ".###. #...# #...# ##### #...# #...# #...#", "R": "####. #...# #...# ####. #.#.. #..#. #...#",
-    "C": ".###. #...# #.... #.... #.... #...# .###.", "D": "####. #...# #...# #...# #...# #...# ####.",
-}
-
-
-def compartir() -> Image.Image:
-    """Imagen de 1200x630 para cuando se comparte el enlace: el logo y el nombre, con una Poké Ball tenue detrás."""
-    r = Rejilla(120, 63)
-    r.rect(0, 0, 120, 63, "#171a21")
-
-    def fondo(dx, dy, borde):
-        d = (dx * dx + dy * dy) ** 0.5
-        return "#171a21" if abs(dy) < 0.06 or 0.14 < d < 0.24 else "#1f242d"
-    bola(r, 100, 50, 38, fondo)
-    for palabra, y, color in (("POKE", 29, "#f4efe6"), ("ARCADE", 45, "#ff7a70")):
-        x0 = 60 - (len(palabra) * 12 - 2) // 2             # centrada: cada letra ocupa 10 y deja 2 de hueco
-        for i, letra in enumerate(palabra):
-            for j, fila in enumerate(LETRAS[letra].split()):
-                for k, punto in enumerate(fila):
-                    if punto == "#":
-                        r.rect(x0 + i * 12 + k * 2, y + j * 2, 2, 2, color)
-    im = r.imagen(10)
-    im.alpha_composite(logo().imagen(8), (472, 12))
-    return im
-
-
 def guardar(nombre: str, texto: str) -> None:
     with open(os.path.join(ASSETS, nombre), "w", encoding="utf-8", newline="\n") as f:
         f.write(texto)
@@ -206,14 +182,10 @@ def guardar(nombre: str, texto: str) -> None:
 
 def main() -> None:
     guardar("voltorb.svg", svg_voltorb())
-    r = logo()
-    guardar("logo.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">'
-                        f"{r.trazos()}</svg>\n")
-    r.imagen(2).save(os.path.join(ASSETS, "favicon.png"))
-    con_fondo(r, 180, 0.05).convert("RGB").save(os.path.join(ASSETS, "icono-180.png"))
-    con_fondo(r, 512, 0.10).convert("RGB").save(os.path.join(ASSETS, "icono-512.png"))
-    compartir().convert("RGB").save(os.path.join(ASSETS, "compartir.png"), optimize=True)
-    print("compartir.png, voltorb.svg, logo.svg, favicon.png, icono-180.png e icono-512.png en assets/")
+    for nombre, dibujo in (("logo-pixel.svg", logo()), ("moneda.svg", moneda())):
+        guardar(nombre, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {dibujo.ancho} {dibujo.alto}" shape-rendering="crispEdges">'
+                        f"{dibujo.trazos()}</svg>\n")
+    print("voltorb.svg, moneda.svg y logo-pixel.svg en assets/")
 
 
 if __name__ == "__main__":
