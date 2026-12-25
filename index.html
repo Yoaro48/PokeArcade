@@ -13,28 +13,28 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=28">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=28">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=28">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=27">
-    <link rel="stylesheet" href="./assets/common.css?v=27">
-    <script src="./assets/i18n.js?v=27"></script>
-    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/iconos.css?v=28">
+    <link rel="stylesheet" href="./assets/common.css?v=28">
+    <script src="./assets/i18n.js?v=28"></script>
+    <script src="./assets/common.js?v=28" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
-        main { max-width: 1060px; margin: 0 auto; padding: 20px clamp(12px, 3vw, 28px) 60px; }
+        main { max-width: 1180px; margin: 0 auto; padding: 20px clamp(12px, 3vw, 28px) 60px; }
         .hero { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 18px; flex-wrap: wrap; text-align: center; }
         .hero img { width: 84px; }
         .hero h1 { font-size: clamp(2.8rem, 9vw, 4.4rem); line-height: 0.95; }
         .hero h1 span { color: var(--accent-2); }
         .hero p { color: var(--muted); margin: 0; font-size: 1.05rem; flex-basis: 100%; }
 
-        .juegos { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
+        .juegos { display: grid; gap: 18px; }
         .juego {
             overflow: hidden; display: flex; flex-direction: column; gap: 10px;
-            text-decoration: none; color: var(--text); padding: 18px; min-height: 270px; isolation: isolate;
+            text-decoration: none; color: var(--text); padding: 18px; min-height: 250px; isolation: isolate;
             transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
         }
         /* Cada juego tiene su color: el cuadro del icono y el borde al pasar por encima */
@@ -51,18 +51,18 @@
         .juego.sonido { --c: #46b8a9; }
         .juego.pokedex { --c: #e2574c; }
         .juego.emojis { --c: #f5c542; }
-        .menu-twitch .streamer { --c: #a970ff; }
-        .menu-twitch .rareza { --c: #8f86e6; }
-        .menu-twitch .ultimo { --c: #f5c542; }
+        .juego.streamer { --c: #a970ff; }
+        .juego.ultimo { --c: #f5c542; }
         a.juego:hover { transform: translateY(-4px); border-color: var(--c); box-shadow: 0 8px 0 var(--sombra); }
         a.juego:hover .deco { transform: translateY(-6px); opacity: 0.9; }
         a.juego:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
         .juego .icono { font-size: 1.7rem; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 8px; background: var(--c); color: #171a21; }
-        .juego h2 { font-size: 1.6rem; margin: 0; font-weight: 600; }
+        .juego h3 { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; margin: 0; font-weight: 600; }
         .juego p { color: #c6cdd6; margin: 0; line-height: 1.5; font-size: 0.92rem; position: relative; z-index: 1; }
         .juego .pie { margin-top: auto; padding-right: 84px; position: relative; z-index: 1; }
         .juego .estado { font-size: 0.82rem; font-weight: 600; color: var(--c); }
         .juego .estado.hecho { color: var(--green); }
+        .juego:has(.estado.hecho) { border-color: var(--green); }
         .juego .deco { position: absolute; right: -6px; bottom: -8px; width: 92px; opacity: 0.4; pointer-events: none; z-index: -1; transition: transform 0.2s ease, opacity 0.2s ease; }
         .juego.torre .deco { width: 122px; }
         /* El sprite trae mucho margen transparente (96x96 con el Pokémon en el centro): va más grande y se sale por los bordes */
@@ -73,26 +73,62 @@
         .etiquetas { display: flex; gap: 6px; flex-wrap: wrap; }
         .etiqueta { font-size: 0.74rem; font-weight: 500; padding: 2px 8px; border-radius: 4px; background: #12151b; color: var(--muted); }
 
-        /* Los juegos con chat de Twitch: botón junto al logo que los despliega */
-        .menu-twitch { position: relative; margin-right: auto; }
-        .menu-twitch summary { display: flex; align-items: center; gap: 8px; height: var(--alto-control); padding: 0 12px; border-radius: 8px; background: #a970ff; color: #171a21; font-weight: 700; font-size: 0.95rem; white-space: nowrap; cursor: pointer; list-style: none; box-shadow: 0 3px 0 #6236a8; }
-        .menu-twitch summary::-webkit-details-marker { display: none; }
-        .menu-twitch summary:hover { background: #b98aff; }
-        .menu-twitch summary:focus-visible, .menu-twitch a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-        .menu-twitch .lista { position: absolute; top: calc(100% + 12px); left: 0; z-index: 60; width: 340px; padding: 14px; display: grid; gap: 8px; border: 2px solid #a970ff; border-radius: 8px; background: var(--bg-2); box-shadow: 0 8px 0 var(--sombra); }
-        .menu-twitch .lista > p { margin: 0 0 4px; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
-        .menu-twitch a { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 12px; border: 2px solid var(--border); border-radius: 8px; background: #12151b; color: var(--text); text-decoration: none; }
-        .menu-twitch a:hover { border-color: var(--c); }
-        .menu-twitch a .icono { grid-row: 1 / 3; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 8px; background: var(--c); color: #171a21; font-size: 1.4rem; }
-        .menu-twitch a b { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; }
-        .menu-twitch a small { color: #c6cdd6; font-size: 0.85rem; line-height: 1.4; }
-        /* El texto del botón es largo: antes de encogerlo a un icono, cede sitio el de la pizza */
-        @media (max-width: 1320px) { .topbar .pizza-text { display: none; } }
-        @media (max-width: 860px) {
-            .menu-twitch { position: static; }
-            .menu-twitch summary { width: var(--alto-control); padding: 0; justify-content: center; }
-            .menu-twitch summary span { display: none; }
-            .menu-twitch .lista { top: calc(100% + 8px); left: 8px; width: min(340px, calc(100vw - 16px)); }
+        /* Un color por bloque: el título y su acceso de arriba */
+        .retos { --b: var(--yellow); }
+        .amigos { --b: var(--cyan); }
+        .twitch { --b: #a970ff; }
+        .accesos { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
+        .accesos a { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 2px solid var(--b); border-radius: 8px; background: var(--surface); box-shadow: 0 3px 0 var(--sombra); font-weight: 700; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
+        .accesos a .ic { color: var(--b); }
+        .accesos a:hover { background: var(--b); color: #171a21; }
+        .accesos a:hover .ic { color: inherit; }
+        .accesos a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+        .bloque { margin-top: 34px; scroll-margin-top: calc(var(--alto-barra) + 14px); }
+        .cabecera { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 14px; }
+        .cabecera h2 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 600; line-height: 1.1; margin: 0; }
+        .cabecera h2 .ic { color: var(--b); font-size: 0.85em; }
+        .cabecera p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+        .progreso { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; }
+        .puntos { display: flex; gap: 4px; }
+        .puntos i { width: 14px; height: 14px; border-radius: 4px; background: #12151b; border: 2px solid var(--border); }
+        .puntos i.si { background: var(--green); border-color: var(--green); }
+        .retos .juegos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .amigos .juegos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .amigos .juego { grid-column: span 2; }
+        .amigos .juego:nth-child(n+4) { grid-column: span 3; }
+        .twitch .juegos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @media (max-width: 1020px) {
+            .retos .juegos, .amigos .juegos, .twitch .juegos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .amigos .juego, .amigos .juego:nth-child(n+4) { grid-column: auto; }
+            .amigos .juego:last-child, .twitch .juego:last-child { grid-column: 1 / -1; }
+        }
+        /* En el móvil cada juego es una fila: icono a la izquierda y lo justo para elegir */
+        @media (max-width: 620px) {
+            main { padding-top: 14px; }
+            .hero { gap: 10px; margin-bottom: 14px; }
+            .hero img { width: 52px; }
+            .hero h1 { font-size: 2.4rem; }
+            .hero p { font-size: 0.95rem; }
+            .accesos { flex-wrap: nowrap; gap: 6px; }
+            .accesos a { flex: auto; flex-direction: column; justify-content: center; gap: 3px; height: 56px; padding: 0 6px; font-size: 0.82rem; }
+            .accesos a .ic { font-size: 1.15rem; }
+            .panel.unirse-rapido { padding: 10px 12px 12px; gap: 8px; }
+            .panel.unirse-rapido .pregunta { font-size: 1.1rem; }
+            .bloque { margin-top: 26px; }
+            .cabecera h2 { font-size: 1.5rem; }
+            .cabecera p { flex-basis: 100%; font-size: 0.88rem; }
+            .progreso { margin: 4px 0 0; }
+            .bloque .juegos { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+            .bloque .juego:nth-child(n) { grid-column: auto; }
+            .juego { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 12px; min-height: 0; padding: 12px; }
+            .juego .icono { grid-row: 1 / 4; width: 44px; height: 44px; font-size: 1.4rem; }
+            .juego > :not(.icono, .deco, .nuevo, .top) { grid-column: 2; }
+            .juego h3 { font-size: 1.2rem; }
+            .juego p { font-size: 0.86rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+            .juego .etiquetas, .juego .deco { display: none; }
+            .juego .pie { margin: 2px 0 0; padding: 0; }
+            .nuevo, .juego .top { top: 12px; right: 12px; }
+            .juego .top ~ .nuevo { display: none; }
         }
 
         .estadisticas { margin-top: 28px; padding: 22px; }
@@ -127,33 +163,12 @@
 <body>
     <header class="topbar">
         <a class="brand" href="./" aria-label="PokeArcade, inicio">
-            <img src="./assets/logo.svg?v=27" alt="">
+            <img src="./assets/logo.svg?v=28" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub">Minijuegos Pokémon</div>
             </div>
         </a>
-        <details class="menu-twitch" id="menu-twitch">
-            <summary title="Juega con el chat de Twitch"><i class="ic ic-directo"></i> <span>Juega con el chat de Twitch</span></summary>
-            <div class="lista">
-                <p>Sin iniciar sesión en Twitch: escribe tu canal y listo. Último en pie también se juega a solas.</p>
-                <a class="streamer" data-juego="streamer" href="./streamer.html">
-                    <span class="icono"><i class="ic ic-directo"></i></span>
-                    <b>Modo streamer</b>
-                    <small>Tú contra el chat: sale una pista y puntúan los 3 primeros que acierten el Pokémon.</small>
-                </a>
-                <a class="rareza" data-juego="rareza-chat" href="./rareza-chat.html">
-                    <span class="icono"><i class="ic ic-lupa"></i></span>
-                    <b>Rareza con el chat</b>
-                    <small>«Pokémon de tipo Fuego»: cada uno escribe el suyo y puntúan los 3 más raros.</small>
-                </a>
-                <a class="ultimo" data-juego="ultimo" href="./ultimo.html">
-                    <span class="icono"><i class="ic ic-corona"></i></span>
-                    <b>Último en pie</b>
-                    <small>¿Cuál pesa más? El chat vota 1 o 2 y quien falla pierde una vida. Gana quien quede.</small>
-                </a>
-            </div>
-        </details>
         <div class="topbar-actions">
             <span class="chip streak hidden" id="streak-ui" title="Tu racha en La Pirámide">
                 <span class="flame"><i class="ic ic-llama"></i></span><span id="streak-val">0</span>
@@ -167,9 +182,14 @@
 
     <main>
         <section class="hero">
-            <img src="./assets/logo.svg?v=27" alt="">
+            <img src="./assets/logo.svg?v=28" alt="">
             <h1 class="titulo-juego">Poke<span>Arcade</span></h1>
             <p>Minijuegos Pokémon para jugar cada día, solo o con amigos.</p>
+            <nav class="accesos" aria-label="Tipos de juego">
+                <a class="retos" href="#retos"><i class="ic ic-calendario"></i> Retos de hoy</a>
+                <a class="amigos" href="#amigos"><i class="ic ic-grupo"></i> Con amigos</a>
+                <a class="twitch" href="#twitch"><i class="ic ic-directo"></i> Con Twitch</a>
+            </nav>
         </section>
 
         <form class="panel unirse-rapido" onsubmit="event.preventDefault(); entrarSala()">
@@ -180,132 +200,170 @@
             </div>
         </form>
 
-        <section class="juegos">
+        <section class="bloque retos" id="retos" aria-labelledby="t-retos">
+            <div class="cabecera">
+                <h2 id="t-retos"><i class="ic ic-calendario"></i> Retos de hoy</h2>
+                <p>Los mismos para todo el mundo, con clasificación y racha.</p>
+                <div class="progreso">
+                    <span id="progreso-txt">8 retos nuevos cada día</span>
+                    <span class="puntos" id="progreso-puntos" aria-hidden="true"></span>
+                </div>
+            </div>
+            <div class="juegos">
             <a class="panel juego torre" data-juego="torre" href="./tower.html">
                 <span class="icono"><i class="ic ic-piramide"></i></span>
-                <h2 style="font-family:var(--font-display)">La Pirámide</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">1 jugador</span></div>
+                <h3>La Pirámide</h3>
                 <p>10 Pokémon y una categoría al día. Ordénalos en la pirámide del mayor al menor con solo 3 vidas y compite por el mejor tiempo.</p>
                 <div class="pie"><span class="estado" id="estado-torre">Reto de hoy disponible</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="">
-            </a>
-
-            <a class="panel juego bomba" data-juego="bomba" href="./bomb.html">
-                <span class="icono"><i class="ic ic-bomba"></i></span>
-                <h2 style="font-family:var(--font-display)">PokeBomb</h2>
-                <div class="etiquetas"><span class="etiqueta">Sílabas o tipos</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Solo</span></div>
-                <p>La bomba pasa de mano en mano: escribe un Pokémon que contenga la sílaba antes de que explote. No se puede repetir ninguno y cada vez va más rápida.</p>
-                <div class="pie"><span class="estado"><i class="ic ic-trofeo"></i> Récords mundiales en solitario</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/100.png" alt="">
-            </a>
-
-            <a class="panel juego subasta" data-juego="subasta" href="./subasta.html">
-                <span class="nuevo">Nuevo</span>
-                <span class="icono"><i class="ic ic-martillo"></i></span>
-                <h2 style="font-family:var(--font-display)">Subasta</h2>
-                <div class="etiquetas"><span class="etiqueta">2 jugadores</span><span class="etiqueta">Online</span><span class="etiqueta">Contra la CPU</span></div>
-                <p>20 monedas de oro para montar tu equipo. Si te quedas sin oro, te quedas sin Pokémon. Puja por cada Pokémon, colócalo en una estadística a ciegas y gana el combate final de stats.</p>
-                <div class="pie"><span class="estado"><i class="ic ic-espadas"></i> PS · Ataque · Defensa · Esp. · Velocidad</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="">
             </a>
 
             <a class="panel juego rastreo" data-juego="rastreo" href="./rastreo.html">
                 <span class="icono"><i class="ic ic-huella"></i></span>
-                <h2 style="font-family:var(--font-display)">Rastreo</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">Una región al día</span><span class="etiqueta"><i class="ic ic-corona"></i> Modo Maestro</span></div>
+                <h3>Rastreo</h3>
+                <div class="etiquetas"><span class="etiqueta"><i class="ic ic-corona"></i> Modo Maestro</span></div>
                 <p>Adivina el Pokémon secreto del día. Cada intento te dice si aciertas el tipo, la fase, el grupo huevo, el color, la altura…</p>
                 <div class="pie"><span class="estado" id="estado-rastreo">Región de hoy: …</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
             </a>
 
             <a class="panel juego pixel" data-juego="pixel" href="./pixel.html">
-                <span class="nuevo">Nuevo</span>
                 <span class="icono"><i class="ic ic-pixeles"></i></span>
-                <h2 style="font-family:var(--font-display)">Pixelado</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">5 Pokémon</span></div>
+                <h3>Pixelado</h3>
                 <p>El Pokémon empieza en 4×4 píxeles y se va aclarando con cada fallo. Cuanto antes lo adivines, más puntos.</p>
                 <div class="pie"><span class="estado" id="estado-pixel">5 Pokémon · 30 puntos</span></div>
-                <img class="deco pix" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="">
+                <img loading="lazy" class="deco pix" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="">
             </a>
 
             <a class="panel juego emojis" data-juego="emoji" href="./emojis.html">
-                <span class="nuevo">Nuevo</span>
                 <span class="icono"><i class="ic ic-cara"></i></span>
-                <h2 style="font-family:var(--font-display)">Emojis</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">5 Pokémon</span></div>
+                <h3>Emojis</h3>
                 <p>Tres emojis y un Pokémon detrás: adivina cuál es. Más de 500 Pokémon conocidos.</p>
                 <div class="pie"><span class="estado" id="estado-emojis">5 Pokémon · 30 puntos</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png" alt="">
             </a>
 
             <a class="panel juego pokedex" data-juego="pokedex" href="./pokedex.html">
-                <span class="nuevo">Nuevo</span>
                 <span class="icono"><i class="ic ic-libro"></i></span>
-                <h2 style="font-family:var(--font-display)">Entrada Pokédex</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">5 Pokémon</span></div>
+                <h3>Entrada Pokédex</h3>
                 <p>Lee la entrada de la Pokédex (con el nombre tapado) y adivina de qué Pokémon habla.</p>
                 <div class="pie"><span class="estado" id="estado-pokedex">5 Pokémon · 30 puntos</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="">
+            </a>
+
+            <a class="panel juego impostor" data-juego="impostor" href="./impostor.html">
+                <span class="icono"><i class="ic ic-mascara"></i></span>
+                <h3>Impostor</h3>
+                <p>Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores… que se camuflan muy bien.</p>
+                <div class="pie"><span class="estado" id="estado-impostor">5 rondas · 10 puntos</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
+            </a>
+
+            <a class="panel juego sonido" data-juego="sonido" href="./sonido.html">
+                <span class="icono"><i class="ic ic-altavoz"></i></span>
+                <h3>¿Quién suena?</h3>
+                <p>Escucha el grito del Pokémon y adivina quién es. Si no caes, pide pistas: generación, tipos, color, silueta…</p>
+                <div class="pie"><span class="estado" id="estado-sonido">5 Pokémon · 30 puntos</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="">
+            </a>
+
+            <a class="panel juego cuadricula" data-juego="cuadricula" href="./cuadricula.html">
+                <span class="icono"><i class="ic ic-cuadricula"></i></span>
+                <h3>Cuadrícula</h3>
+                <p>Un 3×3 con una condición en cada fila y columna. Pon en cada casilla un Pokémon que cumpla las dos: cuanto más raro, más puntos.</p>
+                <div class="pie"><span class="estado" id="estado-cuadricula">9 casillas · 9 intentos</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png" alt="">
+            </a>
+            </div>
+        </section>
+
+        <section class="bloque amigos" id="amigos" aria-labelledby="t-amigos">
+            <div class="cabecera">
+                <h2 id="t-amigos"><i class="ic ic-grupo"></i> Con amigos</h2>
+                <p>Crea una sala, pasa el código y a jugar.</p>
+            </div>
+            <div class="juegos">
+            <a class="panel juego bomba" data-juego="bomba" href="./bomb.html">
+                <span class="icono"><i class="ic ic-bomba"></i></span>
+                <h3>PokeBomb</h3>
+                <div class="etiquetas"><span class="etiqueta">Sílabas o tipos</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Solo</span></div>
+                <p>La bomba pasa de mano en mano: escribe un Pokémon que contenga la sílaba antes de que explote. No se puede repetir ninguno y cada vez va más rápida.</p>
+                <div class="pie"><span class="estado"><i class="ic ic-trofeo"></i> Récords mundiales en solitario</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/100.png" alt="">
+            </a>
+
+            <a class="panel juego subasta" data-juego="subasta" href="./subasta.html">
+                <span class="icono"><i class="ic ic-martillo"></i></span>
+                <h3>Subasta</h3>
+                <div class="etiquetas"><span class="etiqueta">2 jugadores</span><span class="etiqueta">Online</span><span class="etiqueta">Contra la CPU</span></div>
+                <p>20 monedas de oro para montar tu equipo. Si te quedas sin oro, te quedas sin Pokémon. Puja por cada Pokémon, colócalo en una estadística a ciegas y gana el combate final de stats.</p>
+                <div class="pie"><span class="estado"><i class="ic ic-espadas"></i> PS · Ataque · Defensa · Esp. · Velocidad</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
             </a>
 
             <a class="panel juego rareza" data-juego="rareza" href="./bomb.html?modo=rareza">
                 <span class="icono"><i class="ic ic-lupa"></i></span>
-                <h2 style="font-family:var(--font-display)">Rareza</h2>
+                <h3>Rareza</h3>
                 <div class="etiquetas"><span class="etiqueta">Supervivencia</span><span class="etiqueta">Online con amigos</span></div>
                 <p>«Pokémon de tipo Fuego de 3ª generación que pesan más de 100 kg». Responde en secreto: gana quien piense en el más raro. Los peores pierden una Poké Ball.</p>
                 <div class="pie"><span class="estado">Tú eliges las Poké Balls · último en pie gana</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
-            </a>
-
-            <a class="panel juego impostor" data-juego="impostor" href="./impostor.html">
-                <span class="nuevo">Nuevo</span>
-                <span class="icono"><i class="ic ic-mascara"></i></span>
-                <h2 style="font-family:var(--font-display)">Impostor</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">5 rondas</span></div>
-                <p>Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores… que se camuflan muy bien.</p>
-                <div class="pie"><span class="estado" id="estado-impostor">5 rondas · 10 puntos</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
             </a>
 
             <a class="panel juego mentiroso" data-juego="mentiroso" href="./mentiroso.html">
-                <span class="nuevo">Nuevo</span>
                 <span class="icono"><i class="ic ic-bocadillo"></i></span>
-                <h2 style="font-family:var(--font-display)">¡Mentiroso!</h2>
+                <h3>¡Mentiroso!</h3>
                 <div class="etiquetas"><span class="etiqueta">2–8 jugadores</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Faroles</span></div>
                 <p>«Te nombro 5 de tipo Lucha». «Yo 8». Sube la apuesta o llama mentiroso al otro… y entonces tendrá que demostrarlo contra el reloj.</p>
                 <div class="pie"><span class="estado"><i class="ic ic-corazon"></i> Pierde vidas quien falla</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/302.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/302.png" alt="">
             </a>
 
             <a class="panel juego raya" data-juego="raya" href="./tresenraya.html">
                 <span class="nuevo">Nuevo</span>
                 <span class="icono"><i class="ic ic-raya"></i></span>
-                <h2 style="font-family:var(--font-display)">Tres en raya</h2>
+                <h3>Tres en raya</h3>
                 <div class="etiquetas"><span class="etiqueta">2 jugadores</span><span class="etiqueta">Online</span><span class="etiqueta">Contra la CPU</span></div>
                 <p>Cada casilla pide dos cosas: di un Pokémon que las cumpla y es tuya. Haz tres en raya antes que tu rival… que también puede robártelas.</p>
                 <div class="pie"><span class="estado"><i class="ic ic-mascara"></i> 2 robos por jugador</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png" alt="">
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png" alt="">
+            </a>
+            </div>
+        </section>
+
+        <section class="bloque twitch" id="twitch" aria-labelledby="t-twitch">
+            <div class="cabecera">
+                <h2 id="t-twitch"><i class="ic ic-directo"></i> Con el chat de Twitch</h2>
+                <p>Sin iniciar sesión en Twitch: escribe tu canal y listo.</p>
+            </div>
+            <div class="juegos">
+            <a class="panel juego streamer" data-juego="streamer" href="./streamer.html">
+                <span class="icono"><i class="ic ic-directo"></i></span>
+                <h3>Modo streamer</h3>
+                <div class="etiquetas"><span class="etiqueta">Tú contra el chat</span></div>
+                <p>Tú contra el chat: sale una pista y puntúan los 3 primeros que acierten el Pokémon.</p>
+                <div class="pie"><span class="estado">Puntúan los 3 más rápidos</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="">
             </a>
 
-            <a class="panel juego sonido" data-juego="sonido" href="./sonido.html">
-                <span class="nuevo">Nuevo</span>
-                <span class="icono"><i class="ic ic-altavoz"></i></span>
-                <h2 style="font-family:var(--font-display)">¿Quién suena?</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">5 Pokémon</span></div>
-                <p>Escucha el grito del Pokémon y adivina quién es. Si no caes, pide pistas: generación, tipos, color, silueta…</p>
-                <div class="pie"><span class="estado" id="estado-sonido">5 Pokémon · 30 puntos</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="">
+            <a class="panel juego rareza" data-juego="rareza-chat" href="./rareza-chat.html">
+                <span class="icono"><i class="ic ic-lupa"></i></span>
+                <h3>Rareza con el chat</h3>
+                <div class="etiquetas"><span class="etiqueta">Todo el chat juega</span></div>
+                <p>«Pokémon de tipo Fuego»: cada uno escribe el suyo y puntúan los 3 más raros.</p>
+                <div class="pie"><span class="estado">Puntúan los 3 más raros</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="">
             </a>
 
-            <a class="panel juego cuadricula" data-juego="cuadricula" href="./cuadricula.html">
-                <span class="nuevo">Nuevo</span>
-                <span class="icono"><i class="ic ic-cuadricula"></i></span>
-                <h2 style="font-family:var(--font-display)">Cuadrícula</h2>
-                <div class="etiquetas"><span class="etiqueta">Reto diario</span><span class="etiqueta">Ranking</span><span class="etiqueta">9 casillas</span></div>
-                <p>Un 3×3 con una condición en cada fila y columna. Pon en cada casilla un Pokémon que cumpla las dos: cuanto más raro, más puntos.</p>
-                <div class="pie"><span class="estado" id="estado-cuadricula">9 casillas · 9 intentos</span></div>
-                <img class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png" alt="">
+            <a class="panel juego ultimo" data-juego="ultimo" href="./ultimo.html">
+                <span class="icono"><i class="ic ic-corona"></i></span>
+                <h3>Último en pie</h3>
+                <div class="etiquetas"><span class="etiqueta">Chat de Twitch</span><span class="etiqueta">Solo</span></div>
+                <p>¿Cuál pesa más? El chat vota 1 o 2 y quien falla pierde una vida. Gana quien quede.</p>
+                <div class="pie"><span class="estado">Gana el último que quede</span></div>
+                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/68.png" alt="">
             </a>
+            </div>
         </section>
 
         <section class="panel estadisticas hidden" id="estadisticas">
@@ -451,25 +509,27 @@
         // Mientras el admin tenga la portada a la vista, las cifras se ponen al día solas.
         setInterval(() => { if (!document.hidden && !$('estadisticas').classList.contains('hidden')) personasAdmin(); }, 30000);
 
-        // El menú de Twitch se cierra al tocar fuera o con Escape.
-        document.addEventListener('click', e => { if (!e.target.closest('#menu-twitch')) $('menu-twitch').open = false; });
-        document.addEventListener('keydown', e => {
-            if (e.key !== 'Escape' || !$('menu-twitch').open) return;
-            $('menu-twitch').open = false;
-            $('menu-twitch').querySelector('summary').focus();
-        });
+        // Cuántos retos de hoy están hechos: se cuentan las tarjetas que ya lo dicen.
+        function pintarProgreso() {
+            const retos = [...document.querySelectorAll('#retos .estado')];
+            const hechos = retos.filter(e => e.classList.contains('hecho')).length;
+            $('progreso-txt').textContent = !hechos ? `${retos.length} retos nuevos cada día`
+                : hechos < retos.length ? `Hoy llevas ${hechos} de ${retos.length}` : '¡Todos los retos de hoy hechos!';
+            $('progreso-puntos').innerHTML = retos.map((_, i) => `<i${i < hechos ? ' class="si"' : ''}></i>`).join('');
+        }
 
         pintarAuth($('auth-section'));
         marcarElMasJugado();
         estadisticasAdmin();
         Auth.onChange(estadisticasAdmin);
         estadoAdivina();
-        estadoRastreo();
+        estadoRastreo().then(pintarProgreso);
         estadoImpostor();
         estadoCuadricula();
         Auth.onChange(pintarRacha);
         pintarRacha();
         estadoTorre();
+        pintarProgreso();
     </script>
 </body>
 </html>
