@@ -124,7 +124,9 @@
             .juego > :not(.icono, .deco, .nuevo, .top) { grid-column: 2; }
             .juego h3 { font-size: 1.2rem; }
             .juego p { font-size: 0.86rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-            .juego .etiquetas, .juego .deco { display: none; }
+            .juego .etiquetas { display: none; }
+            .juego .deco, .juego.torre .deco { width: 74px; right: -4px; bottom: -6px; }
+            .juego .deco.pix { width: 170px; right: -46px; bottom: -56px; }
             .juego .pie { margin: 2px 0 0; padding: 0; }
             .nuevo, .juego .top { top: 12px; right: 12px; }
             .juego .top ~ .nuevo { display: none; }
@@ -322,7 +324,7 @@
                 <h3>La Pirámide</h3>
                 <p>10 Pokémon y una categoría al día. Ordénalos en la pirámide del mayor al menor con solo 3 vidas y compite por el mejor tiempo.</p>
                 <div class="pie"><span class="estado" id="estado-torre">Reto de hoy disponible</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="">
             </a>
 
             <a class="panel juego rastreo" data-juego="rastreo" href="./rastreo.html">
@@ -332,7 +334,7 @@
                 <div class="etiquetas"><span class="etiqueta"><i class="ic ic-corona"></i> Modo Maestro</span></div>
                 <p>Adivina el Pokémon secreto del día. Cada intento te dice si aciertas el tipo, la fase, el grupo huevo, el color, la altura…</p>
                 <div class="pie"><span class="estado" id="estado-rastreo">Región de hoy: …</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png" alt="">
             </a>
 
             <a class="panel juego pixel" data-juego="pixel" href="./pixel.html">
@@ -340,7 +342,7 @@
                 <h3>Pixelado</h3>
                 <p>El Pokémon empieza en 4×4 píxeles y se va aclarando con cada fallo. Cuanto antes lo adivines, más puntos.</p>
                 <div class="pie"><span class="estado" id="estado-pixel">5 Pokémon · 30 puntos</span></div>
-                <img loading="lazy" class="deco pix" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="">
+                <img decoding="async" class="deco pix" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="">
             </a>
 
             <a class="panel juego emojis" data-juego="emoji" href="./emojis.html">
@@ -348,7 +350,7 @@
                 <h3>Emojis</h3>
                 <p>Tres emojis y un Pokémon detrás: adivina cuál es. Más de 500 Pokémon conocidos.</p>
                 <div class="pie"><span class="estado" id="estado-emojis">5 Pokémon · 30 puntos</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png" alt="">
             </a>
 
             <a class="panel juego pokedex" data-juego="pokedex" href="./pokedex.html">
@@ -356,7 +358,7 @@
                 <h3>Entrada Pokédex</h3>
                 <p>Lee la entrada de la Pokédex (con el nombre tapado) y adivina de qué Pokémon habla.</p>
                 <div class="pie"><span class="estado" id="estado-pokedex">5 Pokémon · 30 puntos</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="">
             </a>
 
             <a class="panel juego impostor" data-juego="impostor" href="./impostor.html">
@@ -364,7 +366,7 @@
                 <h3>Impostor</h3>
                 <p>Entre 10 Pokémon, 8 comparten un rasgo secreto. Encuentra a los 2 impostores… que se camuflan muy bien.</p>
                 <div class="pie"><span class="estado" id="estado-impostor">5 rondas · 10 puntos</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="">
             </a>
 
             <a class="panel juego sonido" data-juego="sonido" href="./sonido.html">
@@ -372,7 +374,7 @@
                 <h3>¿Quién suena?</h3>
                 <p>Escucha el grito del Pokémon y adivina quién es. Si no caes, pide pistas: generación, tipos, color, silueta…</p>
                 <div class="pie"><span class="estado" id="estado-sonido">5 Pokémon · 30 puntos</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="">
             </a>
 
             <a class="panel juego cuadricula" data-juego="cuadricula" href="./cuadricula.html">
@@ -381,7 +383,7 @@
                 <h3>Cuadrícula</h3>
                 <p>Un 3×3 con una condición en cada fila y columna. Pon en cada casilla un Pokémon que cumpla las dos: cuanto más raro, más puntos.</p>
                 <div class="pie"><span class="estado" id="estado-cuadricula">9 casillas · 9 intentos</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png" alt="">
             </a>
             </div>
         </section>
@@ -398,7 +400,7 @@
                 <div class="etiquetas"><span class="etiqueta">Sílabas o tipos</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Solo</span></div>
                 <p>La bomba pasa de mano en mano: escribe un Pokémon que contenga la sílaba antes de que explote. No se puede repetir ninguno y cada vez va más rápida.</p>
                 <div class="pie"><span class="estado"><i class="ic ic-trofeo"></i> Récords mundiales en solitario</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/100.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/100.png" alt="">
             </a>
 
             <a class="panel juego subasta" data-juego="subasta" href="./subasta.html">
@@ -407,7 +409,7 @@
                 <div class="etiquetas"><span class="etiqueta">2 jugadores</span><span class="etiqueta">Online</span><span class="etiqueta">Contra la CPU</span></div>
                 <p>20 monedas de oro para montar tu equipo. Si te quedas sin oro, te quedas sin Pokémon. Puja por cada Pokémon, colócalo en una estadística a ciegas y gana el combate final de stats.</p>
                 <div class="pie"><span class="estado"><i class="ic ic-espadas"></i> PS · Ataque · Defensa · Esp. · Velocidad</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png" alt="">
             </a>
 
             <a class="panel juego rareza" data-juego="rareza" href="./bomb.html?modo=rareza">
@@ -416,7 +418,7 @@
                 <div class="etiquetas"><span class="etiqueta">Supervivencia</span><span class="etiqueta">Online con amigos</span></div>
                 <p>«Pokémon de tipo Fuego de 3ª generación que pesan más de 100 kg». Responde en secreto: gana quien piense en el más raro. Los peores pierden una Poké Ball.</p>
                 <div class="pie"><span class="estado">Tú eliges las Poké Balls · último en pie gana</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="">
             </a>
 
             <a class="panel juego mentiroso" data-juego="mentiroso" href="./mentiroso.html">
@@ -425,7 +427,7 @@
                 <div class="etiquetas"><span class="etiqueta">2–8 jugadores</span><span class="etiqueta">Online con amigos</span><span class="etiqueta">Faroles</span></div>
                 <p>«Te nombro 5 de tipo Lucha». «Yo 8». Sube la apuesta o llama mentiroso al otro… y entonces tendrá que demostrarlo contra el reloj.</p>
                 <div class="pie"><span class="estado"><i class="ic ic-corazon"></i> Pierde vidas quien falla</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/302.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/302.png" alt="">
             </a>
 
             <a class="panel juego raya" data-juego="raya" href="./tresenraya.html">
@@ -435,7 +437,7 @@
                 <div class="etiquetas"><span class="etiqueta">2 jugadores</span><span class="etiqueta">Online</span><span class="etiqueta">Contra la CPU</span></div>
                 <p>Cada casilla pide dos cosas: di un Pokémon que las cumpla y es tuya. Haz tres en raya antes que tu rival… que también puede robártelas.</p>
                 <div class="pie"><span class="estado"><i class="ic ic-mascara"></i> 2 robos por jugador</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png" alt="">
             </a>
             </div>
         </section>
@@ -452,7 +454,7 @@
                 <div class="etiquetas"><span class="etiqueta">Tú contra el chat</span></div>
                 <p>Tú contra el chat: sale una pista y puntúan los 3 primeros que acierten el Pokémon.</p>
                 <div class="pie"><span class="estado">Puntúan los 3 más rápidos</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="">
             </a>
 
             <a class="panel juego rareza" data-juego="rareza-chat" href="./rareza-chat.html">
@@ -461,7 +463,7 @@
                 <div class="etiquetas"><span class="etiqueta">Todo el chat juega</span></div>
                 <p>«Pokémon de tipo Fuego»: cada uno escribe el suyo y puntúan los 3 más raros.</p>
                 <div class="pie"><span class="estado">Puntúan los 3 más raros</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="">
             </a>
 
             <a class="panel juego ultimo" data-juego="ultimo" href="./ultimo.html">
@@ -470,7 +472,7 @@
                 <div class="etiquetas"><span class="etiqueta">Chat de Twitch</span><span class="etiqueta">Solo</span></div>
                 <p>¿Cuál pesa más? El chat vota 1 o 2 y quien falla pierde una vida. Gana quien quede.</p>
                 <div class="pie"><span class="estado">Gana el último que quede</span></div>
-                <img loading="lazy" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/68.png" alt="">
+                <img decoding="async" class="deco" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/68.png" alt="">
             </a>
             </div>
         </section>
