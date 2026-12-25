@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-cielo="noche">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,6 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" as="font" type="font/woff2" href="./assets/jersey-10.woff2" crossorigin>
     <link rel="stylesheet" href="./assets/iconos.css?v=29">
     <link rel="stylesheet" href="./assets/common.css?v=29">
     <script src="./assets/i18n.js?v=29"></script>
@@ -90,10 +91,7 @@
         .cabecera h2 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 600; line-height: 1.1; margin: 0; }
         .cabecera h2 .ic { color: var(--b); font-size: 0.85em; }
         .cabecera p { margin: 0; color: var(--muted); font-size: 0.95rem; }
-        .progreso { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; }
-        .puntos { display: flex; gap: 4px; }
-        .puntos i { width: 14px; height: 14px; border-radius: 4px; background: #12151b; border: 2px solid var(--border); }
-        .puntos i.si { background: var(--green); border-color: var(--green); }
+        .progreso { display: flex; align-items: center; font-weight: 700; }
         .retos .juegos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .amigos .juegos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
         .amigos .juego { grid-column: span 2; }
@@ -119,7 +117,6 @@
             .bloque { margin-top: 26px; }
             .cabecera h2 { font-size: 1.5rem; }
             .cabecera p { flex-basis: 100%; font-size: 0.88rem; }
-            .progreso { margin: 4px 0 0; }
             .bloque .juegos { grid-template-columns: minmax(0, 1fr); gap: 10px; }
             .bloque .juego:nth-child(n) { grid-column: auto; }
             .juego { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 12px; min-height: 0; padding: 12px; }
@@ -160,6 +157,113 @@
         .unirse-rapido .input, .unirse-rapido .btn { height: 44px; padding-top: 0; padding-bottom: 0; }
         .unirse-rapido .input { width: 150px; min-width: 0; text-transform: uppercase; letter-spacing: 4px; text-align: center; font-weight: 700; }
         @media (max-width: 620px) { .unirse-rapido .campos { width: 100%; } .unirse-rapido .input { flex: 1; } }
+
+        /* ---------- Estilo: títulos en píxeles y paisaje de ruta. data-cielo elige noche o día ---------- */
+        @font-face { font-family: 'Jersey 10'; src: url(./assets/jersey-10.woff2) format('woff2'); font-display: swap; }
+        :root { --pixel: 'Jersey 10', var(--font-display); --px: 4px; }
+        :root[data-cielo="noche"] {
+            --cielo: linear-gradient(#141d40 0 22%, #1a2650 22% 46%, #213061 46% 70%, #2a3b72 70%);
+            --suelo: url(./assets/cielo/noche-suelo.png); --nube: url(./assets/cielo/noche-nube.png); --astro: url(./assets/cielo/noche-astro.png);
+            --titulo: #f4f0e6; --titulo-2: #ff7a6e; --lema: #d3dcf5; --hueco: #12151b; --texto-juego: #c6cdd6;
+        }
+        :root[data-cielo="dia"] {
+            --bg: #f8f2e2; --bg-2: #fff; --surface: #fff; --surface-2: #f3ecd9; --border: #d8cdb2; --sombra: #cdbf9d;
+            --text: #232629; --muted: #5c6066; --accent-2: #b3261e; --green: #23854a;
+            --cielo: linear-gradient(#8fd0f5 0 22%, #9fd8f8 22% 46%, #b2e1fa 46% 70%, #c8ebfc 70%);
+            --suelo: url(./assets/cielo/dia-suelo.png); --nube: url(./assets/cielo/dia-nube.png); --astro: url(./assets/cielo/dia-astro.png);
+            --titulo: #232629; --titulo-2: #b3261e; --lema: #2f3a44; --hueco: #ece3cc; --texto-juego: #4b4f55;
+        }
+        main { max-width: none; margin: 0; padding: 0; }
+        .cuerpo { max-width: 1200px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 28px) 60px; position: relative; }
+        .hero { position: relative; isolation: isolate; overflow: hidden; margin: 0 0 20px; gap: 6px 22px; align-content: flex-start;
+            padding: 44px 16px calc(var(--px) * 58); background: var(--cielo); }
+        .hero > img { width: 108px; }
+        .hero h1 { font-family: var(--pixel); font-weight: 400; font-size: clamp(4.4rem, 13vw, 8.4rem); line-height: 0.8; letter-spacing: -0.02em; color: var(--titulo); }
+        .hero h1 span { color: var(--titulo-2); }
+        .hero p { color: var(--lema); font-size: 1.12rem; font-weight: 500; margin: 8px 0 12px; }
+        .cielo { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+        .cielo i { position: absolute; image-rendering: pixelated; background-repeat: no-repeat; background-size: 100% 100%; }
+        .cielo .suelo { left: 0; right: 0; bottom: -1px; height: calc(var(--px) * 64); background: var(--suelo) center bottom / calc(var(--px) * 320) 100% repeat-x; }
+        .cielo .estrellas { inset: 0; background: url(./assets/cielo/noche-estrellas.png) center top / calc(var(--px) * 200) auto repeat-x;
+            mask-image: linear-gradient(90deg, #000 calc(50% - 360px), transparent calc(50% - 300px) calc(50% + 300px), #000 calc(50% + 360px)); }
+        [data-cielo="dia"] .estrellas { display: none; }
+        .cielo .astro { width: calc(var(--px) * 24); height: calc(var(--px) * 24); right: 9%; top: 34px; background-image: var(--astro); }
+        .cielo .nube { width: calc(var(--px) * 36); height: calc(var(--px) * 16); background-image: var(--nube); animation: deriva 46s steps(40) infinite alternate; }
+        .cielo .n1 { left: 5%; top: 52px; }
+        .cielo .n2 { left: 17%; top: 168px; animation-duration: 62s; }
+        .cielo .n3 { right: 17%; top: 178px; animation-duration: 54s; }
+        @keyframes deriva { to { transform: translateX(calc(var(--px) * 20)); } }
+
+        /* Botones que se hunden: canto grueso en un tono más oscuro del mismo color */
+        .accesos { gap: 14px; position: relative; }
+        .accesos a { height: 54px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--b); color: #171a21; font-size: 1.02rem; box-shadow: 0 5px 0 var(--b2); transition: transform 0.08s ease, box-shadow 0.08s ease; }
+        .accesos a .ic { color: inherit; font-size: 1.15em; }
+        .accesos a:hover { background: var(--b); filter: brightness(1.07); }
+        .accesos a:active { transform: translateY(5px); box-shadow: none; }
+        .accesos a:focus-visible { outline: 3px solid var(--titulo); outline-offset: 3px; }
+        .retos { --b: #f5c542; --b2: #a87a10; }
+        .amigos { --b: #7fd4c6; --b2: #38837a; }
+        .twitch { --b: #b48aff; --b2: #6a41b8; }
+        .cuerpo .btn.primary { border: 0; border-radius: 12px; box-shadow: 0 5px 0 #7d211c; }
+        .cuerpo .btn.primary:active { transform: translateY(5px); box-shadow: none; }
+
+        .bloque { margin-top: 48px; }
+        .cabecera { align-items: center; }
+        .cabecera h2 { font-family: var(--pixel); font-weight: 400; font-size: 3.3rem; line-height: 0.9; letter-spacing: -0.01em; display: flex; align-items: center; gap: 12px; }
+        .cabecera h2 .ic { font-size: 1.35rem; width: 42px; height: 42px; flex: none; }
+        .cabecera p { font-size: 1rem; }
+        .ficha { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--b); color: #171a21; box-shadow: 0 4px 0 var(--b2); }
+        .cabecera h2 .ficha .ic { width: 1em; height: 1em; color: #171a21; }
+        .panel { border-radius: 12px; }
+        .juego { padding: 18px; box-shadow: 0 5px 0 var(--sombra); }
+        .juego h3 { font-family: var(--pixel); font-weight: 400; font-size: 2.25rem; line-height: 0.9; }
+        .juego p { color: var(--texto-juego); }
+        .juego .icono { border-radius: 10px; box-shadow: 0 4px 0 color-mix(in srgb, var(--c), #000 38%); margin-bottom: 4px; }
+        a.juego:hover { box-shadow: 0 9px 0 color-mix(in srgb, var(--c), #000 38%); }
+        a.juego:active { transform: translateY(5px); box-shadow: none; }
+        .etiqueta, .juego .top { background: var(--hueco); }
+        :root[data-cielo="dia"] .juego .top { color: #7a5600; }
+        :root[data-cielo="dia"] .juego .estado:not(.hecho) { color: color-mix(in srgb, var(--c), #000 48%); }
+        :root[data-cielo="dia"] .juego .deco { opacity: 0.75; }
+
+        .unirse-rapido .pregunta { font-family: var(--pixel); font-weight: 400; font-size: 1.9rem; line-height: 0.95; }
+        :root[data-cielo="dia"] .cuerpo .input { background: #fbf8ef; color: var(--text); }
+        :root[data-cielo="dia"] .cuerpo .input::placeholder { color: #7b7464; }
+        :root[data-cielo="dia"] footer, :root[data-cielo="dia"] footer a { color: var(--muted); }
+
+        .progreso { margin: 0 0 18px; padding: 14px 18px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 5px 0 var(--sombra); gap: 16px; font-size: 1.02rem; }
+        .progreso b { flex: none; }
+        .barra { flex: 1; display: flex; gap: 4px; height: 24px; padding: 4px; border-radius: 10px; background: var(--hueco); min-width: 0; }
+        .barra i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--border), transparent 45%); }
+        .barra i.si { background: linear-gradient(#8be36f 0 35%, #58c43f 35%); }
+        .barra i:first-child { border-radius: 7px 3px 3px 7px; }
+        .barra i:last-child { border-radius: 3px 7px 7px 3px; }
+        .cuenta { font-family: var(--pixel); font-weight: 400; font-size: 2.1rem; line-height: 0.7; flex: none; }
+        @media (max-width: 1279px) { .cielo .n2, .cielo .n3 { display: none; } }
+        @media (max-width: 620px) {
+            :root { --px: 3px; }
+            .hero { padding: 18px 12px calc(var(--px) * 58); margin-bottom: 14px; gap: 4px 12px; }
+            .hero > img { width: 62px; }
+            .hero h1 { font-size: clamp(4.4rem, 23vw, 6rem); flex-basis: 100%; }
+            .hero p { font-size: 0.98rem; margin: 6px 0 10px; }
+            .cielo .astro { width: 48px; height: 48px; right: 22px; top: 18px; }
+            .cielo .n1 { width: 72px; height: 32px; left: 14px; top: 22px; }
+            .accesos { gap: 8px; width: 100%; }
+            .accesos a { height: 60px; padding: 0 6px; font-size: 0.84rem; border-radius: 12px; }
+            .bloque { margin-top: 34px; }
+            .panel.unirse-rapido .pregunta { font-size: 1.7rem; }
+            .cabecera h2 { font-size: 2.6rem; gap: 10px; }
+            .cabecera p { font-size: 0.92rem; }
+            .progreso { flex-wrap: wrap; gap: 10px; padding: 12px; margin-bottom: 14px; }
+            .progreso b { flex: 1; }
+            .barra { order: 3; flex: 1 0 100%; }
+            .juego { padding: 12px; }
+            .juego h3 { font-size: 1.85rem; line-height: 0.95; }
+            .juego .icono { margin: 0; }
+            .juego > [data-fuego] { grid-column: auto; top: 64px; left: 16px; }
+            .juego .fuego { --alto: 40px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .cielo .nube { animation: none; } }
     </style>
 </head>
 <body>
@@ -181,6 +285,7 @@
 
     <main>
         <section class="hero">
+            <div class="cielo" aria-hidden="true"><i class="estrellas"></i><i class="astro"></i><i class="nube n1"></i><i class="nube n2"></i><i class="nube n3"></i><i class="suelo"></i></div>
             <img src="./assets/logo.svg?v=29" alt="">
             <h1 class="titulo-juego">Poke<span>Arcade</span></h1>
             <p>Minijuegos Pokémon para jugar cada día, solo o con amigos.</p>
@@ -191,6 +296,7 @@
             </nav>
         </section>
 
+        <div class="cuerpo">
         <form class="panel unirse-rapido" onsubmit="event.preventDefault(); entrarSala()">
             <span class="pregunta">¿Te han pasado un código de sala?</span>
             <div class="campos">
@@ -201,12 +307,13 @@
 
         <section class="bloque retos" id="retos" aria-labelledby="t-retos">
             <div class="cabecera">
-                <h2 id="t-retos"><i class="ic ic-calendario"></i> Retos de hoy</h2>
+                <h2 id="t-retos"><span class="ficha"><i class="ic ic-calendario"></i></span> Retos de hoy</h2>
                 <p>Los mismos para todo el mundo, cada uno con su clasificación.</p>
-                <div class="progreso">
-                    <span id="progreso-txt">8 retos nuevos cada día</span>
-                    <span class="puntos" id="progreso-puntos" aria-hidden="true"></span>
-                </div>
+            </div>
+            <div class="progreso">
+                <b id="progreso-txt">8 retos nuevos cada día</b>
+                <span class="barra" id="progreso-barra" aria-hidden="true"></span>
+                <span class="cuenta" id="progreso-cuenta" aria-hidden="true">0/8</span>
             </div>
             <div class="juegos">
             <a class="panel juego torre" data-juego="torre" href="./tower.html">
@@ -281,7 +388,7 @@
 
         <section class="bloque amigos" id="amigos" aria-labelledby="t-amigos">
             <div class="cabecera">
-                <h2 id="t-amigos"><i class="ic ic-grupo"></i> Con amigos</h2>
+                <h2 id="t-amigos"><span class="ficha"><i class="ic ic-grupo"></i></span> Con amigos</h2>
                 <p>Crea una sala, pasa el código y a jugar.</p>
             </div>
             <div class="juegos">
@@ -335,7 +442,7 @@
 
         <section class="bloque twitch" id="twitch" aria-labelledby="t-twitch">
             <div class="cabecera">
-                <h2 id="t-twitch"><i class="ic ic-directo"></i> Con el chat de Twitch</h2>
+                <h2 id="t-twitch"><span class="ficha"><i class="ic ic-directo"></i></span> Con el chat de Twitch</h2>
                 <p>Sin iniciar sesión en Twitch: escribe tu canal y listo.</p>
             </div>
             <div class="juegos">
@@ -386,6 +493,7 @@
             <p class="muted sub">Personas que han jugado a cada juego en los últimos 30 días (cada persona cuenta una vez al día).</p>
             <ol class="barras" id="barras"></ol>
         </section>
+        </div>
     </main>
 
     <footer>
@@ -512,7 +620,8 @@
             const hechos = retos.filter(e => e.classList.contains('hecho')).length;
             $('progreso-txt').textContent = !hechos ? `${retos.length} retos nuevos cada día`
                 : hechos < retos.length ? `Hoy llevas ${hechos} de ${retos.length}` : '¡Todos los retos de hoy hechos!';
-            $('progreso-puntos').innerHTML = retos.map((_, i) => `<i${i < hechos ? ' class="si"' : ''}></i>`).join('');
+            $('progreso-cuenta').textContent = `${hechos}/${retos.length}`;
+            $('progreso-barra').innerHTML = retos.map((_, i) => `<i${i < hechos ? ' class="si"' : ''}></i>`).join('');
         }
 
         pintarAuth($('auth-section'));
