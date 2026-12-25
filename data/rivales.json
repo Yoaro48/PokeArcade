@@ -1,7 +1,7 @@
 {
   "_": "Marcas de la CPU con las que empiezan los tops (ver comun/tops.py). Son fáciles de superar a propósito. En «diarios», entre qué valores sale la marca de cada rival cada día.",
   "rivales": {"Meowth": 52, "Psyduck": 54, "Magikarp": 129},
-  "rachas": [3, 2, 1],
+  "rachas": [4, 3, 2],
   "diarios": {
     "torre": [[240, 330], [390, 520], [700, 900]],
     "rastreo": [[9, 11], [13, 16], [19, 24]],

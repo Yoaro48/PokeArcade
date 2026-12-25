@@ -1,4 +1,4 @@
-"""Modo streamer: el chat de Twitch adivina Pokémon a la vez que el streamer.
+"""Adivina con el chat: el chat de Twitch adivina Pokémon a la vez que el streamer.
 
 La página lee el chat (de forma anónima, ver streamer.html) y cada medio segundo manda aquí los mensajes
 nuevos. El servidor decide quién acierta, así que el nombre del Pokémon no llega al navegador del streamer

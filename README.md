@@ -11,7 +11,7 @@ Minijuegos Pokémon en el navegador, con un backend en Python (FastAPI) que tamb
 - **Tres en raya** (`tresenraya.html`): dos jugadores (o contra la CPU). Cada fila y columna tiene una condición (hay más de 140): di un Pokémon que cumpla las dos y la casilla es tuya. Si fallas, pierdes el turno. Cada uno puede robar 2 casillas.
 - **¡Mentiroso!** (`mentiroso.html`): de 2 a 8 jugadores. Sale un tipo y se puja «yo te nombro N»; el siguiente sube la apuesta o llama mentiroso, y entonces hay que nombrarlos contra el reloj. Quien falla pierde una vida.
 - **Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis** (`pixel.html`, `sonido.html`, `pokedex.html`, `emojis.html`, una sola página `adivina.html`): adivina el Pokémon por una imagen pixelada que se aclara, por su grito, por su entrada de la Pokédex o por emojis. Cada fallo o pista resta puntos (máximo 6 por Pokémon). Reto diario de 5 Pokémon y modo libre, en Fácil (1ª gen. y famosos), Normal (hasta la 4ª gen.) y Maestro (los 1025; Emojis no tiene Maestro).
-- **Modo streamer** (`streamer.html`): el streamer contra su chat de Twitch. Sale una pista (imagen pixelada, emojis, grito o Pokédex) y puntúan los 3 primeros que escriben el Pokémon; los demás aciertos salen en la lista, sin puntos. La página lee el chat de forma anónima; no hace falta cuenta ni clave de Twitch.
+- **Adivina con el chat** (`streamer.html`): el streamer contra su chat de Twitch. Sale una pista (imagen pixelada, emojis, grito o Pokédex) y puntúan los 3 primeros que escriben el Pokémon; los demás aciertos salen en la lista, sin puntos. La página lee el chat de forma anónima; no hace falta cuenta ni clave de Twitch.
 - **Rareza con el chat** (`rareza-chat.html`): sale una categoría («de tipo Agua», «que ha tenido Ash»…) y el chat de Twitch escribe Pokémon que la cumplan. Puntúan las 3 respuestas más raras.
 - **Último en pie** (`ultimo.html`): dos Pokémon y una pregunta («¿Cuál pesa más?»). El chat vota 1 o 2, quien falla pierde una vida y gana el último que quede. También a solas, como racha.
 - **Rareza** (dentro de PokeBomb): supervivencia con categorías muy concretas; cuanto más rara tu respuesta, más puntos. Los peores pierden una Poké Ball. Preguntas fáciles (una condición) o difíciles (combinadas), y el anfitrión elige qué temas salen. Las preguntas pueden incluir «Pokémon que ha tenido Ash», «que han ganado un Mundial» (lista editable en `data/categorias_fan.json`) o «cuyo shiny es de color X» (calculado del sprite shiny al generar la Pokédex; necesita `pillow`).
@@ -39,7 +39,7 @@ Las salas de PokeBomb, Rareza, Subasta, Tres en raya y ¡Mentiroso! funcionan en
 
 ## Cuentas, rachas y tops
 
-- No hace falta cuenta para jugar. Con ella (usuario y contraseña, sin correo) se guardan las rachas y sales en los tops de los retos diarios. Lo que juegas sin cuenta hoy pasa a la tuya si te registras o entras ese mismo día.
+- No hace falta cuenta para jugar. Con ella (usuario y contraseña, sin correo) sales en los tops de los retos diarios y guardas tus rachas de La Pirámide, Rastreo y la Cuadrícula (una llama con los días dentro, a partir de 2). Lo que juegas sin cuenta hoy pasa a la tuya si te registras o entras ese mismo día.
 - Los tops empiezan con tres rivales de la casa (Meowth, Psyduck y Magikarp, con la etiqueta CPU) fáciles de superar. Se ajustan en `data/rivales.json`.
 - Los textos legales están en `legal.html`. Describen lo que hace el código de verdad: si cambias qué se guarda o cuánto tiempo, cámbialos también.
 
@@ -60,7 +60,7 @@ El botón «Contacto» del pie de todas las páginas abre un correo ya empezado 
 - La web está en español e inglés (botón ES/EN de la barra; por defecto, el idioma del navegador). Los textos se escriben en español y se traducen en `assets/i18n.js`: si añades uno, pon su traducción en `TEXTOS`. Escribe `faltan` en la consola del navegador para ver los que no la tienen.
 - Los iconos son propios: se dibujan en `builder/build_iconos.py`, que genera `assets/iconos.css`. Se usan con `<i class="ic ic-bomba"></i>`.
 - El logo, los iconos de pestaña y móvil y la imagen que sale al compartir el enlace los genera `builder/build_logo.py` (necesita Edge o Chrome).
-- El logo del estilo pixelado, el Voltorb de PokeBomb y la moneda de Subasta los dibuja `builder/build_pixelart.py`.
+- El logo y la llama del estilo pixelado, el Voltorb de PokeBomb y la moneda de Subasta los dibuja `builder/build_pixelart.py`.
 
 ## Estructura
 
@@ -74,7 +74,7 @@ El botón «Contacto» del pie de todas las páginas abre un correo ya empezado 
 | `juegos/mentiroso.py` | Salas de ¡Mentiroso! (pujas, retos contra el reloj y vidas) |
 | `juegos/tres_en_raya.py` | Salas del Tres en raya (turnos, robos y CPU), con el tablero de `cuadricula.py` |
 | `juegos/adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis (el Pokémon solo lo sabe el servidor) |
-| `juegos/streamer.py` | Modo streamer: rondas contra el chat de Twitch, reutilizando las pistas de `adivina.py` |
+| `juegos/streamer.py` | Adivina con el chat: rondas contra el chat de Twitch, reutilizando las pistas de `adivina.py` |
 | `juegos/rareza_chat.py` | Rareza con el chat de Twitch |
 | `juegos/ultimo.py` | Último en pie |
 | `juegos/impostor.py` | Rondas del Impostor |

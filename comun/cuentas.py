@@ -28,7 +28,6 @@ USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
 FALLOS = Limite(10, 600)        # contraseñas mal escritas por IP cada 10 minutos
 ALTAS = Limite(10, 3600)        # cuentas nuevas por IP cada hora
 DEMASIADOS = {"status": "error", "message": "Demasiados intentos seguidos: espera unos minutos"}
-JUEGO_RACHA = "torre"   # la racha que se enseña junto al nombre es la de la Pirámide
 
 
 # --- Lo que llega del navegador ------------------------------------------------
@@ -81,7 +80,7 @@ def _dentro(username: str, request: Request) -> dict:
     """Lo que recibe quien acaba de entrar. Lo que hubiera jugado hoy sin cuenta pasa a ser suyo."""
     recuperado = marcas.reclamar(username, request.headers.get("x-jugador"))
     return {"status": "success", "username": username, "token": crear_sesion(username),
-            "racha": rachas.racha_efectiva(username, JUEGO_RACHA), "recuperado": recuperado}
+            "recuperado": recuperado}
 
 
 def _password_correcta(password: str, guardada: Optional[str]) -> bool:
@@ -160,7 +159,7 @@ def sesion(authorization: Optional[str] = Header(None)):
     conn.execute("UPDATE sesiones SET usado=date('now') WHERE token=? AND COALESCE(usado, '') < date('now')", (token,))
     conn.commit()
     conn.close()
-    return {"usuario": usuario, "racha": rachas.racha_efectiva(usuario, JUEGO_RACHA), "rachas": rachas.de(usuario)}
+    return {"usuario": usuario, "rachas": rachas.de(usuario)}
 
 
 class Borrar(BaseModel):

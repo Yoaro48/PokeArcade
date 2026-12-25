@@ -66,8 +66,9 @@ def _marca(conn, juego: str, fecha: str, quien: str) -> Optional[float]:
 
 
 def _sumar_racha(quien: str, juego: str, fecha: str, valor: float) -> None:
-    if es_cuenta(quien) and valor > 0:             # con un cero no se mantiene la racha
-        rachas.apuntar_victoria(quien, juego, fecha)
+    racha = rachas.RACHA_DE.get(juego)
+    if racha and es_cuenta(quien) and valor > 0:      # con un cero no se mantiene la racha
+        rachas.apuntar_victoria(quien, racha, fecha)
 
 
 def anotar(quien: Optional[str], juego: str, fecha: str, valor: float) -> bool:

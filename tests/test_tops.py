@@ -70,8 +70,10 @@ class Sesiones(Base):
     def test_la_sesion_dice_quien_eres_y_tus_rachas(self):
         t = self.alta()["token"]
         self.torre(pide(token=t))
-        s = cuentas.sesion(bearer(t))
-        self.assertEqual((s["usuario"], s["racha"], s["rachas"]), ("Ana", 1, {"torre": {"actual": 1, "mejor": 1}}))
+        self.assertEqual(cuentas.sesion(bearer(t)), {"usuario": "Ana", "rachas": {}})      # con un día aún no hay
+        for d in range(3, 0, -1):
+            rachas.apuntar_victoria("Ana", "rastreo", (HOY - datetime.timedelta(days=d)).isoformat())
+        self.assertEqual(cuentas.sesion(bearer(t))["rachas"], {"rastreo": 3})
 
     def test_una_sesion_cerrada_o_inventada_ya_no_vale(self):
         t = self.alta()["token"]
@@ -108,17 +110,35 @@ class Rachas(Base):
         self.assertEqual(rachas.racha_efectiva("Ana", "torre"), 2)
 
     def test_sigue_viva_si_ayer_ganaste_y_se_apaga_al_segundo_dia(self):
-        rachas.apuntar_victoria("Ana", "torre", AYER.isoformat())
-        rachas.apuntar_victoria("Bea", "torre", ANTEAYER.isoformat())
-        self.assertEqual([rachas.racha_efectiva(q, "torre") for q in ("Ana", "Bea")], [1, 0])
+        for quien, ultimo in (("Ana", AYER), ("Bea", ANTEAYER)):
+            for d in (1, 0):
+                rachas.apuntar_victoria(quien, "torre", (ultimo - datetime.timedelta(days=d)).isoformat())
+        self.assertEqual([rachas.racha_efectiva(q, "torre") for q in ("Ana", "Bea")], [2, 0])
 
-    def test_cada_juego_lleva_la_suya_y_con_cero_no_cuenta(self):
-        t = self.alta()["token"]
-        self.impostor(pide(token=t), puntos=7)
-        for i in range(5):
-            p = adivina.empezar(adivina.Empezar(juego="emoji", ronda=i), pide(token=t))
-            adivina.rendirse(p["partida"], pide(token=t))
-        self.assertEqual(rachas.de("Ana"), {"impostor": {"actual": 1, "mejor": 1}})
+    def test_un_solo_dia_no_es_una_racha(self):
+        rachas.apuntar_victoria("Ana", "torre", HOY.isoformat())
+        self.assertEqual((rachas.racha_efectiva("Ana", "torre"), rachas.de("Ana"), rachas.mejores("torre")), (0, {}, []))
+
+    def test_solo_en_tres_juegos_y_con_cero_no_cuenta(self):
+        for juego in marcas.RETOS:
+            for dia in (AYER, HOY):
+                marcas.anotar("Ana", juego, dia.isoformat(), 5)
+        self.assertEqual(rachas.de("Ana"), {"torre": 2, "rastreo": 2, "cuadricula": 2})
+        for dia in (AYER, HOY):
+            marcas.anotar("Bea", "cuadricula", dia.isoformat(), 0)
+        self.assertEqual(rachas.de("Bea"), {})
+        self.assertEqual({j for j in marcas.RETOS if tops.top(j, pide())["rachas"]}, {"torre", "rastreo", "maestro", "cuadricula"})
+
+    def test_los_dos_modos_de_rastreo_llevan_la_misma(self):
+        marcas.anotar("Ana", "rastreo", AYER.isoformat(), 6)
+        for juego in ("maestro", "rastreo"):            # los dos el mismo día cuentan una vez
+            marcas.anotar("Ana", juego, HOY.isoformat(), 9)
+        self.assertEqual(rachas.de("Ana"), {"rastreo": 2})
+        for juego in ("rastreo", "maestro"):
+            self.assertIn(("Ana", 2), self.rachas_de_personas(juego))
+
+    def rachas_de_personas(self, juego):
+        return [(f["nombre"], f["valor"]) for f in tops.top(juego, pide())["rachas"] if not f.get("cpu")]
 
     def test_perder_la_piramide_no_suma(self):
         t = self.alta()["token"]
@@ -134,7 +154,8 @@ class Tops(Base):
         for juego in marcas.RETOS:
             d = tops.top(juego, pide())
             self.assertEqual({f["nombre"] for f in d["hoy"]}, {"Meowth", "Psyduck", "Magikarp"}, juego)
-            self.assertTrue(all(f["cpu"] and f["valor"] > 0 for f in d["hoy"] + d["rachas"]), juego)
+            self.assertTrue(all(f["cpu"] and f["valor"] > 0 for f in d["hoy"]), juego)
+            self.assertTrue(all(f["cpu"] and f["valor"] >= rachas.MINIMO for f in d["rachas"] or []), juego)
             self.assertEqual([f["puesto"] for f in d["hoy"]], [1, 2, 3])
         with self.assertRaises(HTTPException):
             tops.top("inventado", pide())
@@ -148,7 +169,7 @@ class Tops(Base):
         t = self.alta()["token"]
         self.impostor(pide(token=t), puntos=7)
         d = tops.top("impostor", pide(token=t))
-        self.assertEqual((d["hoy"][0]["nombre"], d["hoy"][0]["yo"], d["racha"]), ("Ana", True, 1))
+        self.assertEqual((d["hoy"][0]["nombre"], d["hoy"][0]["yo"]), ("Ana", True))
 
     def test_a_igualdad_la_persona_va_delante(self):
         rival = tops.rivales_del_dia("impostor", HOY.isoformat())[0]
@@ -235,12 +256,12 @@ class SinCuenta(Base):
         r = self.alta(jugador="nav1")
         self.assertEqual(r["recuperado"], ["impostor"])
         d = tops.top("impostor", pide("nav1", r["token"]))
-        self.assertEqual((d["sin_guardar"], d["hoy"][0]["nombre"], d["racha"]), (False, "Ana", 1))
+        self.assertEqual((d["sin_guardar"], d["hoy"][0]["nombre"]), (False, "Ana"))
 
     def test_la_piramide_tambien_y_no_se_puede_repetir(self):
         self.torre(pide("nav1"))
         r = self.alta(jugador="nav1")
-        self.assertEqual((r["recuperado"], r["racha"]), (["torre"], 1))
+        self.assertEqual(r["recuperado"], ["torre"])
         for quien in (pide("nav1", r["token"]), pide("otro_navegador", r["token"])):
             self.assertEqual(torre.start_tower(quien), {"status": "played"})
 
@@ -266,9 +287,9 @@ class SinCuenta(Base):
 
     def test_ayer_y_hoy_recuperados_hacen_racha_de_dos(self):
         for f in (AYER, HOY):
-            marcas.anotar("#nav1", "impostor", f.isoformat(), 8)
+            marcas.anotar("#nav1", "cuadricula", f.isoformat(), 8)
         self.alta(jugador="nav1")
-        self.assertEqual(rachas.racha_efectiva("Ana", "impostor"), 2)
+        self.assertEqual(rachas.racha_efectiva("Ana", "cuadricula"), 2)
 
     def test_lo_anonimo_se_borra_a_los_dos_dias_y_lo_de_las_cuentas_no(self):
         for quien in ("#nav1", "Ana"):

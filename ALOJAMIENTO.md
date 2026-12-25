@@ -20,8 +20,10 @@ Si quieres una tuya (`pokearcade.lo-que-sea`), se compra aparte (suele costar en
 
 | Plan | Al mes | Para qué sirve |
 |---|---|---|
-| **Free** | 0 $ | Para probar. Se duerme si nadie entra y la primera visita tiene que esperar. No deja elegir región |
+| **Free** | 0 $ | Para probar. Se duerme a los 5-10 minutos sin nadie y la primera visita tiene que esperar. Un solo proyecto, sin región ni dominio propio |
 | **Hobby** | 5 $ | **El recomendado.** Siempre encendida, disco de hasta 5 GB, región de Europa y dominio propio |
+
+**Si ya gastaste la prueba de 30 días**, el plan Free sigue disponible: se elige en la página *Plans* y después hay que hacer *Redeploy*. Da 5 $ de uso cada mes; si se acaban, la web se para hasta el mes siguiente.
 
 Los 5 $ de Hobby incluyen 5 $ de uso. PokeArcade gasta unos 65 MB de memoria y muy poco procesador, así que con poca gente debería costar entre 1 y 2 $ de esos 5: no pagarías nada más.
 
@@ -74,7 +76,6 @@ Un dominio propio también ayuda, y más vale ponerlo desde el principio: si cam
 
 ## Antes de abrirla al público
 
-- **El titular de `legal.html`.** Ahora pone «Yoaro48». La ley de protección de datos pide la identidad de quien guarda los datos, y un apodo seguramente no basta: lo suyo es tu nombre y apellidos (está dos veces, en español y en inglés).
 - **El acuerdo de datos de Railway.** Se pide en [railway.com/legal/dpa](https://railway.com/legal/dpa) y hay que firmarlo.
 - **Los días de los registros.** `legal.html` dice «entre 3 y 30, según el plan». En Hobby son 7: cámbialo cuando elijas.
 - **Las copias de seguridad.** Si activas las del paso 9, dilo en `legal.html`: guardan también las cuentas borradas durante esos días.

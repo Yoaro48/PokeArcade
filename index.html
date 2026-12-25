@@ -13,16 +13,16 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=28">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=28">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=28">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=29">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=29">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=29">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=28">
-    <link rel="stylesheet" href="./assets/common.css?v=28">
-    <script src="./assets/i18n.js?v=28"></script>
-    <script src="./assets/common.js?v=28" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <link rel="stylesheet" href="./assets/iconos.css?v=29">
+    <link rel="stylesheet" href="./assets/common.css?v=29">
+    <script src="./assets/i18n.js?v=29"></script>
+    <script src="./assets/common.js?v=29" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
     <style>
         main { max-width: 1180px; margin: 0 auto; padding: 20px clamp(12px, 3vw, 28px) 60px; }
         .hero { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 18px; flex-wrap: wrap; text-align: center; }
@@ -58,6 +58,8 @@
         a.juego:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
         .juego .icono { font-size: 1.7rem; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 8px; background: var(--c); color: #171a21; }
         .juego h3 { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; margin: 0; font-weight: 600; }
+        .juego [data-fuego] { position: absolute; top: 20px; left: 84px; }
+        .juego .fuego { --alto: 48px; }
         .juego p { color: #c6cdd6; margin: 0; line-height: 1.5; font-size: 0.92rem; position: relative; z-index: 1; }
         .juego .pie { margin-top: auto; padding-right: 84px; position: relative; z-index: 1; }
         .juego .estado { font-size: 0.82rem; font-weight: 600; color: var(--c); }
@@ -163,16 +165,13 @@
 <body>
     <header class="topbar">
         <a class="brand" href="./" aria-label="PokeArcade, inicio">
-            <img src="./assets/logo.svg?v=28" alt="">
+            <img src="./assets/logo.svg?v=29" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub">Minijuegos Pokémon</div>
             </div>
         </a>
         <div class="topbar-actions">
-            <span class="chip streak hidden" id="streak-ui" title="Tu racha en La Pirámide">
-                <span class="flame"><i class="ic ic-llama"></i></span><span id="streak-val">0</span>
-            </span>
             <a href="https://buymeacoffee.com/poketower" target="_blank" rel="noopener" class="btn pizza" title="¡Invítame a una pizza!">
                 <span class="pz"><i class="ic ic-pizza"></i></span> <span class="pizza-text">Invítame a una pizza</span>
             </a>
@@ -182,7 +181,7 @@
 
     <main>
         <section class="hero">
-            <img src="./assets/logo.svg?v=28" alt="">
+            <img src="./assets/logo.svg?v=29" alt="">
             <h1 class="titulo-juego">Poke<span>Arcade</span></h1>
             <p>Minijuegos Pokémon para jugar cada día, solo o con amigos.</p>
             <nav class="accesos" aria-label="Tipos de juego">
@@ -203,7 +202,7 @@
         <section class="bloque retos" id="retos" aria-labelledby="t-retos">
             <div class="cabecera">
                 <h2 id="t-retos"><i class="ic ic-calendario"></i> Retos de hoy</h2>
-                <p>Los mismos para todo el mundo, con clasificación y racha.</p>
+                <p>Los mismos para todo el mundo, cada uno con su clasificación.</p>
                 <div class="progreso">
                     <span id="progreso-txt">8 retos nuevos cada día</span>
                     <span class="puntos" id="progreso-puntos" aria-hidden="true"></span>
@@ -211,6 +210,7 @@
             </div>
             <div class="juegos">
             <a class="panel juego torre" data-juego="torre" href="./tower.html">
+                <span data-fuego="torre"></span>
                 <span class="icono"><i class="ic ic-piramide"></i></span>
                 <h3>La Pirámide</h3>
                 <p>10 Pokémon y una categoría al día. Ordénalos en la pirámide del mayor al menor con solo 3 vidas y compite por el mejor tiempo.</p>
@@ -219,6 +219,7 @@
             </a>
 
             <a class="panel juego rastreo" data-juego="rastreo" href="./rastreo.html">
+                <span data-fuego="rastreo"></span>
                 <span class="icono"><i class="ic ic-huella"></i></span>
                 <h3>Rastreo</h3>
                 <div class="etiquetas"><span class="etiqueta"><i class="ic ic-corona"></i> Modo Maestro</span></div>
@@ -268,6 +269,7 @@
             </a>
 
             <a class="panel juego cuadricula" data-juego="cuadricula" href="./cuadricula.html">
+                <span data-fuego="cuadricula"></span>
                 <span class="icono"><i class="ic ic-cuadricula"></i></span>
                 <h3>Cuadrícula</h3>
                 <p>Un 3×3 con una condición en cada fila y columna. Pon en cada casilla un Pokémon que cumpla las dos: cuanto más raro, más puntos.</p>
@@ -339,7 +341,7 @@
             <div class="juegos">
             <a class="panel juego streamer" data-juego="streamer" href="./streamer.html">
                 <span class="icono"><i class="ic ic-directo"></i></span>
-                <h3>Modo streamer</h3>
+                <h3>Adivina con el chat</h3>
                 <div class="etiquetas"><span class="etiqueta">Tú contra el chat</span></div>
                 <p>Tú contra el chat: sale una pista y puntúan los 3 primeros que acierten el Pokémon.</p>
                 <div class="pie"><span class="estado">Puntúan los 3 más rápidos</span></div>
@@ -399,11 +401,6 @@
             // El código no dice de qué juego es: lo sabe el servidor.
             try { location.href = (await api(`/salas/${c}`)).url; }
             catch (e) { toast(e.status ? e.message : 'No se ha podido conectar con el servidor. Inténtalo de nuevo.', 'error'); }
-        }
-
-        function pintarRacha() {      // la pone al día Auth.comprobar(), al cargar la página
-            $('streak-ui').classList.toggle('hidden', !Auth.user);
-            $('streak-val').textContent = localStorage.getItem('racha') || '0';
         }
 
         function estadoTorre() {
@@ -467,7 +464,7 @@
         const NOMBRES = {
             torre: 'La Pirámide', bomba: 'PokeBomb', rareza: 'Rareza', rastreo: 'Rastreo',
             impostor: 'Impostor', subasta: 'Subasta', mentiroso: '¡Mentiroso!', pixel: 'Pixelado',
-            sonido: '¿Quién suena?', pokedex: 'Entrada Pokédex', emoji: 'Emojis', streamer: 'Modo streamer',
+            sonido: '¿Quién suena?', pokedex: 'Entrada Pokédex', emoji: 'Emojis', streamer: 'Adivina con el chat',
             ultimo: 'Último en pie', cuadricula: 'Cuadrícula', raya: 'Tres en raya',
         };
         const MODOS = { silabas: 'Sílabas', tipos: 'Tipos', region: 'Región del día', maestro: 'Maestro', twitch: 'Twitch', online: 'Online', cpu: 'Contra la CPU', solo: 'Solo' };
@@ -476,7 +473,7 @@
             let d;
             try { d = await api('/estadisticas/orden'); } catch (e) { return; }
             const tarjeta = d.orden.map(k => document.querySelector(`.juegos [data-juego="${k}"]`)).find(Boolean);
-            tarjeta?.insertAdjacentHTML('afterbegin', '<span class="top"><i class="ic ic-llama"></i> El más jugado</span>');
+            tarjeta?.insertAdjacentHTML('afterbegin', '<span class="top"><i class="ic ic-corona"></i> El más jugado</span>');
         }
         async function estadisticasAdmin() {
             $('estadisticas').classList.add('hidden');
@@ -526,8 +523,6 @@
         estadoRastreo().then(pintarProgreso);
         estadoImpostor();
         estadoCuadricula();
-        Auth.onChange(pintarRacha);
-        pintarRacha();
         estadoTorre();
         pintarProgreso();
     </script>
