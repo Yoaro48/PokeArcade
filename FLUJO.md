@@ -49,9 +49,9 @@ Un *middleware* pone `Cache-Control: no-cache` para que el navegador siempre coj
 | Endpoint | Cuándo se llama |
 |---|---|
 | `POST /register` | Al crear cuenta en el modal de inicio de sesión. Devuelve un **token**. |
-| `POST /login` | Al iniciar sesión. Devuelve el token, tu racha y en `recuperado` lo que habías jugado sin cuenta (ver «Los tops»). |
+| `POST /login` | Al iniciar sesión. Devuelve el token y en `recuperado` lo que habías jugado sin cuenta (ver «Los tops»). |
 | `POST /logout` | Al cerrar sesión (borra el token del servidor). |
-| `GET /sesion` | Al cargar cualquier página con la sesión iniciada: tu nombre y todas tus rachas. Si el token ya no vale, la página cierra la sesión y te avisa. |
+| `GET /sesion` | Al cargar cualquier página con la sesión iniciada: tu nombre y tus rachas. Si el token ya no vale, la página cierra la sesión y te avisa. |
 | `POST /cuenta/borrar` | Al borrar tu cuenta (pide la contraseña). Se lleva sesiones, rachas, marcas y récords. |
 
 Los nombres no distinguen mayúsculas («Ana» y «ana» son la misma cuenta). Tras 10 contraseñas malas desde una IP hay que esperar 10 minutos (`comun/limites.py`).
@@ -62,7 +62,7 @@ El token se guarda en `localStorage` y viaja en la cabecera `Authorization: Bear
 
 | Endpoint | Cuándo se llama |
 |---|---|
-| `GET /top/{juego}` | Al abrir un reto diario, al acabarlo y al entrar en tu cuenta. Devuelve `hoy` (las mejores marcas), `rachas`, `sin_guardar` y tu `racha`. |
+| `GET /top/{juego}` | Al abrir un reto diario, al acabarlo y al entrar en tu cuenta. Devuelve `hoy` (las mejores marcas), `rachas` (en los tres juegos que tienen) y `sin_guardar`. |
 
 - **Quién sale:** solo las cuentas. La marca la apunta el servidor según juegas (`marcas.paso()`), así que el navegador no puede inventársela.
 - **Sin cuenta** se guarda dos días con el número anónimo del navegador: ves en qué puesto quedarías y, si te haces una cuenta o entras ese día, `marcas.reclamar()` te la pasa.
@@ -211,7 +211,7 @@ El reto diario sale de una semilla con la fecha, así que es el mismo para todo 
 
 > Para ver y probar todos los endpoints con formularios, abre **http://127.0.0.1:8000/docs** con el servidor encendido (lo genera FastAPI solo).
 
-### Modo streamer (`juegos/streamer.py`)
+### Adivina con el chat (`juegos/streamer.py`)
 
 El navegador del streamer se conecta al chat de Twitch como invitado (solo lectura) y manda los mensajes cortos al servidor cada medio segundo. Quién acierta lo decide el servidor, así que el nombre del Pokémon no llega al navegador hasta que acaba la ronda.
 
@@ -240,7 +240,7 @@ Lo que responde el chat también enseña a la rareza, pero cada Pokémon suma co
 
 ### Último en pie (`juegos/ultimo.py`)
 
-Lee el chat igual que el modo streamer: lo común está en `assets/directo.js` y `directo.css` (navegador) y en `comun/directo.py` (servidor). Con `chat: false` se juega a solas.
+Lee el chat igual que Adivina con el chat: lo común está en `assets/directo.js` y `directo.css` (navegador) y en `comun/directo.py` (servidor). Con `chat: false` se juega a solas.
 
 | Endpoint | Cuándo se llama |
 |---|---|
@@ -272,13 +272,15 @@ El selector de avatar funciona igual: descarga una vez `GET /pokebomb/pokedex` y
 
 ## 4. ¿Dónde se guardan las rachas?
 
-**Todos los retos diarios tienen racha en el servidor** (`usuarios.db`, tabla `rachas`: `cuenta`, `juego`, `actual`, `mejor` y `ultima_fecha`). Hace falta cuenta: así valen en cualquier móvil o PC y salen en los tops. Las ves pulsando tu nombre.
+**Solo tienen racha La Pirámide, Rastreo y la Cuadrícula** (`RACHA_DE` en `comun/rachas.py`). Se guardan en el servidor (`usuarios.db`, tabla `rachas`: `cuenta`, `juego`, `actual`, `mejor` y `ultima_fecha`) y hace falta cuenta: así valen en cualquier móvil o PC.
+
+Se pintan como **una llama con los días dentro** (`fuego()` en `assets/common.js`): en la barra de esos tres juegos, en su tarjeta del menú, en su top y al pulsar tu nombre. **Con un solo día no sale nada**: la racha empieza en 2 (`MINIMO`).
 
 | Juego | Cuándo suma el día |
 |---|---|
 | **La Pirámide** | Al completarla |
-| **Rastreo** y **Maestro** | Al encontrar el Pokémon (cada uno lleva su racha) |
-| **Impostor**, **Cuadrícula** y los cuatro de adivinar | Al terminar el reto con algún punto |
+| **Rastreo** | Al encontrar el Pokémon del día, en la región o en Maestro (los dos modos comparten racha) |
+| **Cuadrícula** | Al terminarla con algún punto |
 
 Las reglas están en `comun/rachas.py`:
 
@@ -286,7 +288,7 @@ Las reglas están en `comun/rachas.py`:
 - Si ya contaba la de hoy: se queda igual.
 - Si no: vuelve a **1**.
 - La mejor racha se actualiza a la vez.
-- Al mostrarla se comprueba que tu último día fue hoy o ayer; si no, ya está rota y enseña **0**.
+- Al mostrarla se comprueba que tu último día fue hoy o ayer; si no, ya está rota y no sale.
 - Si acabas pasada la medianoche un reto que empezaste antes, cuenta para su día.
 
 **Lo que se queda solo en tu navegador** (`localStorage`) son los números que salen al acabar (partidas, porcentaje, mejor puntuación), la partida del día por si recargas, las rachas del modo libre y el récord de Último en pie a solas. Eso se pierde si borras los datos del navegador.
@@ -304,7 +306,7 @@ El backend está en dos carpetas: `comun/` (lo que comparten todos los juegos) y
 | `comun/cuentas.py` | Registro, login, logout, `/sesion`, borrar la cuenta, `usuario_de_token()` y `quien_juega()`. |
 | `comun/marcas.py` | Lo que lleva cada uno en los retos de hoy y su marca al acabar, con o sin cuenta. |
 | `comun/tops.py` | Los tops de los retos diarios y los rivales de la casa. |
-| `comun/rachas.py` | Rachas de días seguidos de cualquier juego (tabla `rachas`). |
+| `comun/rachas.py` | Rachas de días seguidos de La Pirámide, Rastreo y la Cuadrícula (tabla `rachas`). |
 | `comun/salas.py` | Base de los juegos con salas: `JugadorBase`, `SalaBase`, `SalaDeDos` (juegos de 2 con CPU y espectadores), códigos únicos, anfitrión, desconexiones, cambio de juego y mensajes comunes (`avatar`, `ping`, `sala`, `cambiar_juego`). |
 | `comun/diario.py` | Retos diarios: `hoy()`, número del reto, hora del siguiente y semilla `sha256(SAL:…)`. |
 | `comun/estadisticas.py` | Cuánta gente juega a cada juego (la etiqueta «El más jugado» del menú; el orden es fijo). |
@@ -320,7 +322,7 @@ El backend está en dos carpetas: `comun/` (lo que comparten todos los juegos) y
 | `juegos/impostor.py` | Generación de rondas (rasgo real + rasgo señuelo). |
 | `juegos/cuadricula.py` | Cuadrícula del día, corrección y puntos. Su tablero lo usa también el Tres en raya. |
 | `juegos/adivina.py` | Pixelado, ¿Quién suena?, Entrada Pokédex y Emojis. |
-| `juegos/streamer.py` | Modo streamer contra el chat de Twitch. |
+| `juegos/streamer.py` | Adivina con el chat contra el chat de Twitch. |
 | `juegos/rareza_chat.py` | Rareza con el chat de Twitch. |
 | `juegos/ultimo.py` | Último en pie, con el chat o a solas. |
 | `comun/directo.py` | Lo común a los juegos de chat: partidas en memoria, mensajes, premios, clasificación y reconocer un Pokémon en un mensaje. |

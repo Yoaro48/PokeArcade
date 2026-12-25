@@ -276,22 +276,23 @@ function montarPizza() {
 }
 document.addEventListener('DOMContentLoaded', montarPizza);
 
-// ---------- Retos diarios (los que tienen top y racha; mismas claves que RETOS en comun/marcas.py) ----------
+// ---------- Retos diarios (los que tienen top; mismas claves que RETOS en comun/marcas.py) ----------
+// `racha` es a cuál suma, igual que RACHA_DE en comun/rachas.py: los dos modos de Rastreo comparten la suya.
 const RETOS_DIARIOS = {
-    torre: { nombre: 'La Pirámide', icono: 'piramide', pagina: 'tower.html' },
-    rastreo: { nombre: 'Rastreo', icono: 'huella', pagina: 'rastreo.html' },
-    maestro: { nombre: 'Rastreo Maestro', icono: 'corona', pagina: 'rastreo.html?modo=maestro' },
+    torre: { nombre: 'La Pirámide', icono: 'piramide', pagina: 'tower.html', racha: 'torre' },
+    rastreo: { nombre: 'Rastreo', icono: 'huella', pagina: 'rastreo.html', racha: 'rastreo' },
+    maestro: { nombre: 'Rastreo Maestro', icono: 'corona', pagina: 'rastreo.html?modo=maestro', racha: 'rastreo' },
     pixel: { nombre: 'Pixelado', icono: 'pixeles', pagina: 'pixel.html' },
     emoji: { nombre: 'Emojis', icono: 'cara', pagina: 'emojis.html' },
     pokedex: { nombre: 'Entrada Pokédex', icono: 'libro', pagina: 'pokedex.html' },
     impostor: { nombre: 'Impostor', icono: 'mascara', pagina: 'impostor.html' },
     sonido: { nombre: '¿Quién suena?', icono: 'altavoz', pagina: 'sonido.html' },
-    cuadricula: { nombre: 'Cuadrícula', icono: 'cuadricula', pagina: 'cuadricula.html' },
+    cuadricula: { nombre: 'Cuadrícula', icono: 'cuadricula', pagina: 'cuadricula.html', racha: 'cuadricula' },
 };
 
 // ---------- Sesión ----------
 const Auth = {
-    rachas: {},      // {juego: {actual, mejor}}: las trae `comprobar`
+    rachas: {},      // {juego: días}, solo las que siguen vivas: las trae `comprobar`
     get user() { return localStorage.getItem('username'); },
     get token() { return localStorage.getItem('token'); },
     oyentes: [],
@@ -299,13 +300,12 @@ const Auth = {
     guardar(data) {
         localStorage.setItem('username', data.username);
         localStorage.setItem('token', data.token);
-        localStorage.setItem('racha', data.racha || 0);
         this.avisar();
         this.comprobar();
     },
     avisar() { this.oyentes.forEach(fn => fn()); },
     olvidar() {
-        ['username', 'token', 'racha'].forEach(k => localStorage.removeItem(k));
+        ['username', 'token'].forEach(k => localStorage.removeItem(k));
         this.rachas = {};
         this.avisar();
     },
@@ -323,11 +323,18 @@ const Auth = {
         try { d = await api('/sesion'); } catch (e) { return; }      // sin conexión se queda como estaba
         if (token !== this.token) return;                            // ha salido o ha cambiado de cuenta mientras llegaba
         if (!d.usuario) { this.olvidar(); toast('Tu sesión ha caducado: vuelve a entrar', 'error'); return; }
-        localStorage.setItem('racha', d.racha);
         this.rachas = d.rachas;
         this.avisar();
     },
 };
+// ---------- Rachas: una llama con los días dentro. Con un solo día todavía no hay racha ----------
+const fuego = n => n >= 2 ? `<span class="fuego ${n > 99 ? 'tres' : ''}" role="img" title="${n} días seguidos" aria-label="${n} días seguidos">${n}</span>` : '';
+/** Pinta tu racha de cada juego en los elementos `data-fuego="juego"` (los pone el menú y, en cada juego, Top.montar). */
+function pintarFuegos() {
+    document.querySelectorAll('[data-fuego]').forEach(e => { e.innerHTML = fuego(Auth.rachas[e.dataset.fuego]); });
+}
+Auth.onChange(pintarFuegos);
+
 // Entrar o salir en una pestaña vale para las demás.
 window.addEventListener('storage', e => { if (e.key === 'token') Auth.avisar(); });
 
@@ -492,7 +499,7 @@ function abrirCuenta() {
             <div class="modal-card">
                 <button class="btn icon ghost modal-close" onclick="closeModal('cuentaModal')" aria-label="Cerrar"><i class="ic ic-cruz"></i></button>
                 <h2 id="cuenta-titulo" data-notr></h2>
-                <h3><i class="ic ic-llama"></i> Tus rachas</h3>
+                <h3>Tus rachas</h3>
                 <ul class="mis-rachas" id="mis-rachas"></ul>
                 <button class="btn" style="width:100%" onclick="closeModal('cuentaModal'); Auth.salir()">Cerrar sesión</button>
                 <details class="borrar-cuenta" id="borrar-cuenta">
@@ -519,13 +526,9 @@ function abrirCuenta() {
     openModal('cuentaModal');
 }
 function pintarMisRachas() {
-    const mias = Object.entries(RETOS_DIARIOS).filter(([k]) => Auth.rachas[k]);
-    const dias = n => n === 1 ? '1 día' : `${n} días`;
-    $('mis-rachas').innerHTML = mias.map(([k, r]) => {
-        const { actual, mejor } = Auth.rachas[k];
-        return `<li class="${actual ? 'viva' : ''}">${icono(r.icono)} <a href="./${r.pagina}">${r.nombre}</a>
-            <span><b>${dias(actual)}</b> <small>Mejor: ${dias(mejor)}</small></span></li>`;
-    }).join('') || '<li class="vacia">Acaba un reto diario y empieza la primera.</li>';
+    $('mis-rachas').innerHTML = Object.entries(RETOS_DIARIOS).filter(([k]) => Auth.rachas[k]).map(([k, r]) =>
+        `<li>${icono(r.icono)} <a href="./${r.pagina}">${r.nombre}</a> ${fuego(Auth.rachas[k])}</li>`).join('')
+        || '<li class="vacia">Completa La Pirámide, Rastreo o la Cuadrícula dos días seguidos y aquí saldrá tu racha.</li>';
 }
 async function borrarCuenta() {
     try { await api('/cuenta/borrar', { method: 'POST', body: JSON.stringify({ password: $('borrar-pass').value }) }); }

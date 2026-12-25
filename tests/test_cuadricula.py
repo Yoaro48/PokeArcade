@@ -124,7 +124,7 @@ class Probar(unittest.TestCase):
         p = self.cat.validos[1]
         antes = picks_globales(self.cat.clave).get(p["id"], 0)
         for _ in range(3):
-            intento(4, p["name"], quien="pesado")
+            intento(4, p["name"], quien=type(self).__name__)     # una por clase: a veces las dos caen en el mismo día
         self.assertEqual(picks_globales(self.cat.clave)[p["id"]], antes + 1)
 
     def test_una_respuesta_no_hunde_los_puntos_del_siguiente(self):

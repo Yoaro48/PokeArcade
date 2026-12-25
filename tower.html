@@ -13,18 +13,18 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=28">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=28">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=28">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=27">
-    <link rel="stylesheet" href="./assets/common.css?v=27">
-    <script src="./assets/i18n.js?v=27"></script>
+    <link rel="stylesheet" href="./assets/iconos.css?v=28">
+    <link rel="stylesheet" href="./assets/common.css?v=28">
+    <script src="./assets/i18n.js?v=28"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
-    <script src="./assets/top.js?v=27"></script>
+    <script src="./assets/common.js?v=28" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/top.js?v=28"></script>
     <style>
         :root {
             /* El ancho depende también del alto para que la pirámide quepa en portátiles sin scroll */
@@ -235,7 +235,7 @@
 
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./assets/logo.svg?v=27" alt="">
+            <img src="./assets/logo.svg?v=28" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="puzzle-num">La Pirámide · reto diario</div>
@@ -243,9 +243,6 @@
         </a>
         <div class="topbar-actions">
             <a href="./" class="btn ghost" title="Todos los juegos"><i class="ic ic-mando"></i> <span class="pizza-text">Juegos</span></a>
-            <span class="chip streak hidden" id="streak-ui" title="Tu racha de días completados">
-                <span class="flame"><i class="ic ic-llama"></i></span><span id="streak-val">0</span>
-            </span>
             <a href="https://buymeacoffee.com/poketower" target="_blank" rel="noopener" class="btn pizza" title="¡Invítame a una pizza!">
                 <span class="pz"><i class="ic ic-pizza"></i></span> <span class="pizza-text">Invítame a una pizza</span>
             </a>
@@ -384,8 +381,6 @@
             actualizarCorazones();
             pintarAuth($('auth-section'));
             Top.montar('torre', { boton: false });
-            Auth.onChange(pintarRacha);
-            pintarRacha();
 
             if (!localStorage.getItem('poketower_visto_ayuda')) {
                 openModal('helpModal');
@@ -398,11 +393,6 @@
                 return;
             }
             await cargarTorre();
-        }
-
-        function pintarRacha() {
-            $('streak-ui').classList.toggle('hidden', !Auth.user);
-            $('streak-val').textContent = localStorage.getItem('racha') || '0';
         }
 
         // ---------- Torre ----------
@@ -703,7 +693,7 @@
                 setMensaje('', '');
                 lanzarConfeti();
                 Top.cargar();
-                Auth.comprobar();       // la racha de arriba
+                Auth.comprobar();       // tu racha
             } else {
                 setMensaje('Esta era la solución correcta. Las rojas estaban mal colocadas.', 'bad');
             }

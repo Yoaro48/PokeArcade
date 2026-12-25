@@ -81,8 +81,18 @@ a { color: inherit; }
     background: var(--surface); border: 1px solid var(--border);
     font-size: 0.85rem; font-weight: 600; white-space: nowrap;
 }
-.chip.streak { color: var(--yellow); }
-.chip.streak .flame { display: inline-block; }
+
+/* Racha: los días van dentro de la llama. El tamaño se cambia con --alto. */
+.fuego {
+    --alto: 38px; box-sizing: border-box; flex: none; display: inline-grid; place-items: center;
+    width: calc(var(--alto) * 0.89); height: var(--alto); padding-top: calc(var(--alto) * 0.31);
+    background: url(llama.svg) center / contain no-repeat; color: #4a1500;
+    font: 800 calc(var(--alto) * 0.42) / 1 var(--font-body); font-size-adjust: none; font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
+}
+:root[data-letra="pixel"] .fuego { background-image: url(llama-pixel.svg); font-size: calc(var(--alto) * 0.5); }
+.fuego.tres { font-size: calc(var(--alto) * 0.32) !important; letter-spacing: -0.06em; }
+[data-fuego] { display: inline-flex; }
+[data-fuego]:empty { display: none; }
 
 /* ---------- Botones ---------- */
 .btn {
@@ -368,7 +378,7 @@ body::before {
     .topbar-actions .selector-idioma .chevron { display: none; }
 }
 @media (max-width: 420px) {
-    /* El caso más justo es La Pirámide en inglés, con sesión iniciada y racha de tres cifras */
+    /* El caso más justo es Rastreo en inglés, con sesión iniciada y racha */
     .topbar { padding-left: 6px; padding-right: 6px; gap: 6px; }
     .topbar-actions, .topbar-actions .auth-section { gap: 2px; }
     .topbar-actions .btn, .topbar-actions .chip { padding: 0 6px; }
@@ -398,20 +408,21 @@ body.jugando main { height: calc(100dvh - var(--alto-barra)); min-height: 0; pad
 .board .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .board .cpu { margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); color: var(--muted); font-size: 0.68rem; font-weight: 700; vertical-align: 1px; }
 .board .val { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--cyan); font-weight: 600; }
+.board .fuego { --alto: 38px; display: grid; margin: -6px 0 -4px; }
 .board .empty { justify-content: center; padding: 12px; color: var(--muted); }
 .top-pie { margin-top: 10px; text-align: center; color: var(--muted); font-size: 0.85rem; }
 .top-pie p { margin: 0; }
+.top-pie .mi-racha { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.top-rotulo { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; font-size: 0.95rem; }
 .top-pie .btn { margin-top: 8px; }
 .top-final { max-width: 380px; margin: 18px auto 0; }
 
 /* ---------- Tu cuenta ---------- */
 .mis-rachas { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
 .mis-rachas li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: #12151b; color: var(--muted); }
-.mis-rachas li.viva { color: var(--yellow); }
 .mis-rachas a { flex: 1; color: var(--text); font-weight: 600; text-decoration: none; }
 .mis-rachas a:hover { text-decoration: underline; }
-.mis-rachas span { text-align: right; line-height: 1.2; }
-.mis-rachas small { display: block; color: var(--muted); }
+.mis-rachas .fuego, .mi-racha .fuego { --alto: 42px; margin: -6px 0 -4px; }
 .mis-rachas .vacia { justify-content: center; text-align: center; }
 .borrar-cuenta { margin-top: 14px; font-size: 0.88rem; }
 .borrar-cuenta summary { color: var(--muted); cursor: pointer; text-align: center; }

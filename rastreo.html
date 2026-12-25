@@ -13,24 +13,24 @@
     <meta property="og:image" content="./assets/compartir.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="./assets/manifest.webmanifest">
-    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=27">
-    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=27">
-    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=27">
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg?v=28">
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png?v=28">
+    <link rel="apple-touch-icon" href="./assets/icono-180.png?v=28">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./assets/iconos.css?v=27">
-    <link rel="stylesheet" href="./assets/common.css?v=27">
-    <script src="./assets/i18n.js?v=27"></script>
-    <script src="./assets/common.js?v=27" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
-    <script src="./assets/top.js?v=27"></script>
+    <link rel="stylesheet" href="./assets/iconos.css?v=28">
+    <link rel="stylesheet" href="./assets/common.css?v=28">
+    <script src="./assets/i18n.js?v=28"></script>
+    <script src="./assets/common.js?v=28" onerror="document.addEventListener('DOMContentLoaded', function () { document.body.insertAdjacentHTML('afterbegin', '<div style=&quot;padding:14px;background:#5c1520;color:#fff;font:600 15px sans-serif;text-align:center&quot;>El servidor de PokeArcade no está encendido. Abre <b>iniciar.bat</b> y recarga la página.</div>'); })"></script>
+    <script src="./assets/top.js?v=28"></script>
     <style>
         main { max-width: 1180px; margin: 0 auto; padding: 26px clamp(10px, 3vw, 28px) 60px; }
         .cabecera { text-align: center; margin-bottom: 18px; }
         .cabecera .sub { color: var(--cyan); margin: 6px 0 0; }
         /* Cartel grande de la región del día */
-        .modo-tabs { max-width: 380px; margin: 14px auto 0; }
-        .modo-tabs a.tab { text-decoration: none; text-align: center; }
+        .modo-tabs { max-width: 460px; margin: 14px auto 0; }
+        .modo-tabs a.tab { text-decoration: none; text-align: center; padding: 9px 16px; font-size: 1.05rem; }
         .region.maestro { --r1: #b8860b; --r2: #7b2cbf; }
         .region.maestro .nombre-region { font-size: clamp(2rem, 7vw, 3.3rem); }
         .region {
@@ -115,7 +115,7 @@
         body.jugando main { display: flex; flex-direction: column; height: calc(var(--alto-visible, 100dvh) - var(--alto-barra)); }
         body.jugando main > * { flex: 0 0 auto; }
         body.jugando .cabecera { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; margin-bottom: 8px; }
-        body.jugando .titulo-juego { font-size: 1.7rem; }
+        body.jugando .titulo-juego { font-size: 2.5rem; }
         body.jugando .cabecera .sub { display: none; }
         body.jugando .modo-tabs { margin: 0; }
         body.jugando .modo-tabs .tab { white-space: nowrap; }
@@ -135,6 +135,25 @@
             body.jugando .region .iniciales img { width: 88px; height: 88px; }
             body.jugando .region.maestro .nombre-region { font-size: 2.2rem; }
         }
+        @media (min-width: 1300px) {
+            main { max-width: 1340px; }
+            body.jugando main { display: grid; grid-template: auto auto auto minmax(0, 1fr) auto / clamp(286px, 22vw, 330px) minmax(0, 1fr); column-gap: 26px; }
+            body.jugando .cabecera { display: contents; }
+            body.jugando .titulo-juego { grid-area: 1 / 1; font-size: 3.1rem; align-self: center; }
+            :root[data-letra="pixel"] body.jugando .titulo-juego { font-size: 2.6rem; }
+            body.jugando .modo-tabs { grid-area: 2 / 1; flex-direction: column; max-width: none; margin: 8px 0 14px; }
+            body.jugando .modo-tabs a.tab { padding: 12px 16px; font-size: 1.2rem; }
+            body.jugando .region { grid-area: 1 / 2 / span 2; margin-bottom: 14px; align-content: center; }
+            body.jugando .region .nombre-region { font-size: 4.6rem; }
+            body.jugando .region.maestro .nombre-region { font-size: 3.1rem; }
+            body.jugando .region .gen { font-size: 1rem; }
+            body.jugando .region .iniciales img { width: 104px; height: 104px; }
+            body.jugando #zona-juego { grid-area: 3 / 2; }
+            body.jugando .tabla-wrap, body.jugando .vacio { grid-area: 4 / 2; }
+            body.jugando .lado-top, body.jugando .vacio:not(.hidden) + .lado-top { grid-area: 3 / 1 / span 2; display: block; align-self: start; width: auto; max-height: 100%; margin: 0; padding: 10px; overflow: auto; }
+            .lado-top .board li { gap: 6px; padding-right: 8px; font-size: 0.84rem; }
+            body.jugando .leyenda { grid-area: 5 / 1 / auto / span 2; }
+        }
         body.jugando #zona-juego { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
         body.jugando .buscador { flex: 0 0 100%; margin: 0; }
         body.jugando .buscador .input { padding: 9px 14px; }
@@ -147,8 +166,10 @@
         body.jugando .tabla-wrap { flex: 1 1 0; min-height: 0; overflow: auto; }
         body.jugando .tabla > .fila:first-child { position: sticky; top: 0; z-index: 2; background: var(--bg); }
         body.jugando .tabla-wrap:has(.tabla:empty) { flex: 0 0 auto; }
-        body.jugando .vacio { flex: 1 1 0; min-height: 0; overflow: auto; padding: 16px 10px; }
-        body.jugando .vacio.hidden + .leyenda { margin-top: 6px; }
+        body.jugando .vacio { padding: 12px 10px; }
+        /* El top: antes del primer intento, debajo del buscador; con sitio, siempre a la izquierda. Al acabar sale en el resultado. */
+        .lado-top { display: none; }
+        body.jugando .vacio:not(.hidden) + .lado-top { display: block; flex: 0 1 auto; min-height: 0; overflow: auto; width: min(100%, 400px); margin: 0 auto auto; }
         body.jugando .leyenda { margin: 6px 0 0; gap: 2px 12px; font-size: 0.7rem; }
         @media (max-height: 850px) {
             body.jugando .fila { grid-template-columns: repeat(var(--cols), 88px); }
@@ -156,8 +177,10 @@
             body.jugando .celda.poke .marco-retrato { width: 44px; height: 44px; }
         }
         @media (max-width: 600px) {
-            body.jugando .titulo-juego { font-size: 1.35rem; }
-            body.jugando .modo-tabs .tab { padding: 4px 8px; }
+            body.jugando .titulo-juego { font-size: 1.8rem; }
+            body.jugando .modo-tabs { width: 100%; max-width: none; }
+            .modo-tabs a.tab { padding: 9px 8px; font-size: 0.95rem; }
+            body.jugando .vacio:not(.hidden) ~ .leyenda { display: none; }      /* sin intentos no explica nada: el sitio, para el top */
             body.jugando .region { padding: 6px 8px 8px 104px; }
             body.jugando .region .etiqueta-region { font-size: 0.7rem; letter-spacing: 1px; }
             body.jugando .region .nombre-region { font-size: 2.1rem; }
@@ -170,14 +193,14 @@
             body.jugando .pistas .btn { font-size: 0.75rem; padding: 5px 8px; }
         }
         /* Poco alto (teclado del móvil abierto): fuera el cartel de la región, que ya sale en las fichas, y la leyenda */
-        body.jugando.bajo .region, body.jugando.bajo .leyenda { display: none; }
+        body.jugando.bajo .region, body.jugando.bajo .leyenda, body.jugando.bajo .vacio + .lado-top { display: none; }
         body.jugando.bajo .sugerencias { max-height: min(340px, calc(var(--alto-visible, 100dvh) - 190px)); }
     </style>
 </head>
 <body class="jugando">
     <header class="topbar">
         <a class="brand" href="./" aria-label="Volver a los juegos de PokeArcade">
-            <img src="./assets/logo.svg?v=27" alt="">
+            <img src="./assets/logo.svg?v=28" alt="">
             <div>
                 <div class="brand-title">Poke<span>Arcade</span></div>
                 <div class="brand-sub" id="reto-num">Rastreo · reto diario</div>
@@ -221,6 +244,8 @@
 
         <div class="tabla-wrap"><div class="tabla" id="tabla"></div></div>
         <div class="vacio" id="vacio">Prueba con cualquier Pokémon de la región para empezar a rastrear.</div>
+
+        <aside class="panel lado-top" aria-label="Top de hoy"><div data-top></div></aside>
 
         <div class="leyenda">
             <span><i style="background:#2ecc71"></i>Coincide</span>
@@ -445,12 +470,10 @@
 
         // ---------- Final y estadísticas ----------
         function anotarEstadistica(ganada) {
-            const s = JSON.parse(localStorage.getItem(CLAVE_STATS) || '{"jugadas":0,"ganadas":0,"racha":0,"mejor":0,"ultima":null}');
+            const s = JSON.parse(localStorage.getItem(CLAVE_STATS) || '{"jugadas":0,"ganadas":0,"ultima":null}');
             if (s.ultima === partida.fecha) return;
-            const ayer = new Date(Date.parse(partida.fecha) - 864e5).toISOString().slice(0, 10);
             s.jugadas++;
-            if (ganada) { s.ganadas++; s.racha = s.ultima === ayer ? s.racha + 1 : 1; s.mejor = Math.max(s.mejor, s.racha); }
-            else s.racha = 0;
+            if (ganada) s.ganadas++;
             s.ultima = partida.fecha;
             localStorage.setItem(CLAVE_STATS, JSON.stringify(s));
         }
@@ -491,8 +514,6 @@
                 <div class="stats">
                     <div><b>${s.jugadas || 0}</b><span>Jugadas</span></div>
                     <div><b>${s.jugadas ? Math.round(100 * s.ganadas / s.jugadas) : 0}%</b><span>Ganadas</span></div>
-                    <div><b>${s.racha || 0}</b><span>Racha</span></div>
-                    <div><b>${s.mejor || 0}</b><span>Mejor racha</span></div>
                 </div>
                 <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
                     <button class="btn primary big" onclick="compartir()"><i class="ic ic-compartir"></i> Compartir</button>
@@ -501,6 +522,7 @@
                 <div class="top-final" data-top></div>
                 <p class="muted" style="margin:16px 0 0">${MODO === 'maestro' ? 'Mañana, otro reto Maestro' : `Mañana toca <b>${reto.manana}</b>`} · nuevo reto en <b id="cuenta">--:--:--</b></p>`;
             Top.cargar();
+            Auth.comprobar();       // tu racha
             cuentaAtras();
             if (celebrar && partida.resuelto) lanzarConfeti();
             if (celebrar) v.scrollIntoView({ behavior: 'smooth', block: 'center' });

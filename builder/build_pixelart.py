@@ -1,4 +1,5 @@
-"""Genera los dibujos en pixel art de la web: el Voltorb de PokeBomb, la moneda de Subasta y el logo del estilo pixelado.
+"""Genera los dibujos en pixel art de la web: el Voltorb de PokeBomb y, para el estilo pixelado, la moneda de Subasta,
+la llama de las rachas y el logo.
 
     python builder/build_pixelart.py
 
@@ -113,6 +114,30 @@ def svg_voltorb() -> str:
             f'{cuerpo.trazos()}<g class="a">{abiertos.trazos()}</g><g class="c">{cerrados.trazos()}</g></svg>\n')
 
 
+# --- Llama de las rachas: en lo amarillo va el número de días (lo pone la página) ----------
+def llama() -> Rejilla:
+    r = Rejilla(16, 18)
+    r.filas(0, 0, ["........k.......",
+                   ".......krk......",
+                   "......krrk......",
+                   "......krrrk.....",
+                   "..k..krrrrk.....",
+                   ".krk.krroorrk...",
+                   ".krrkrroooork.k.",
+                   "krrrrrooooorrkrk",
+                   "krrroooyyooorrrk",
+                   "krroooyyyyooorrk",
+                   "krooyyyyyyyyoork",
+                   "krooyyyyyyyyoork",
+                   "kroyyyyyyyyyyork",
+                   "kroyyyyyyyyyyork",
+                   "krooyyyyyyyyoork",
+                   ".krooyyyyyyoork.",
+                   "..krroooooorrk..",
+                   "...kkkkkkkkkk..."], {"k": "#7a1f10", "r": "#e8430f", "o": "#ff8a1f", "y": "#ffd54a"})
+    return r
+
+
 # --- Moneda de Subasta: la del emoji (un templo en relieve), para la letra pixelada ----------
 def moneda() -> Rejilla:
     r = Rejilla(16, 16)
@@ -182,10 +207,10 @@ def guardar(nombre: str, texto: str) -> None:
 
 def main() -> None:
     guardar("voltorb.svg", svg_voltorb())
-    for nombre, dibujo in (("logo-pixel.svg", logo()), ("moneda.svg", moneda())):
+    for nombre, dibujo in (("logo-pixel.svg", logo()), ("moneda.svg", moneda()), ("llama-pixel.svg", llama())):
         guardar(nombre, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {dibujo.ancho} {dibujo.alto}" shape-rendering="crispEdges">'
                         f"{dibujo.trazos()}</svg>\n")
-    print("voltorb.svg, moneda.svg y logo-pixel.svg en assets/")
+    print("voltorb.svg, moneda.svg, llama-pixel.svg y logo-pixel.svg en assets/")
 
 
 if __name__ == "__main__":

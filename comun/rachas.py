@@ -1,20 +1,24 @@
-"""Rachas de días seguidos de cualquier juego, guardadas en la tabla `rachas`.
+"""Rachas de días seguidos de La Pirámide, Rastreo y la Cuadrícula, guardadas en la tabla `rachas`.
 
-Las reglas están aquí (y no en un trigger de SQLite) para que se lean de un vistazo y valgan para
-cualquier juego que quiera rachas con cuenta:
+Las reglas están aquí (y no en un trigger de SQLite) para que se lean de un vistazo:
 
   - Ganas un día y el último que contó fue ayer → +1.
   - Ganas otra vez el mismo día (o acabas uno anterior a destiempo) → se queda igual.
   - Ganas y el último fue antes de ayer (o nunca) → vuelve a 1.
   - Perder no toca nada: ese día no suma y al día siguiente se ve que se cortó.
 
-Al enseñarla, `racha_efectiva` da 0 si el último día que contó no fue ni hoy ni ayer.
+Un solo día no es una racha: se apunta, para poder sumar el siguiente, pero no se enseña hasta que son MINIMO.
+Tampoco se enseña si el último día que contó no fue ni hoy ni ayer.
 """
 import datetime
 from typing import Optional
 
 from comun.db import get_db
 from comun.diario import hoy
+
+# A qué racha suma cada reto: los dos modos de Rastreo, a la misma. Los demás retos tienen top, pero no racha.
+RACHA_DE = {"torre": "torre", "rastreo": "rastreo", "maestro": "rastreo", "cuadricula": "cuadricula"}
+MINIMO = 2
 
 
 def _leer(conn, cuenta: str, juego: str) -> tuple[int, int, Optional[str]]:
@@ -48,24 +52,19 @@ def apuntar_victoria(cuenta: str, juego: str, fecha: str) -> int:
 
 
 def racha_efectiva(cuenta: str, juego: str) -> int:
-    """La racha que se enseña: la guardada si sigue viva (último día hoy o ayer), si no 0."""
+    """La racha que se enseña: la guardada si sigue viva (último día hoy o ayer) y llega a MINIMO, si no 0."""
     conn = get_db()
     try:
         actual, _, ultima = _leer(conn, cuenta, juego)
     finally:
         conn.close()
     ayer = (hoy() - datetime.timedelta(days=1)).isoformat()
-    return actual if ultima and ultima >= ayer else 0
+    return actual if ultima and ultima >= ayer and actual >= MINIMO else 0
 
 
-def de(cuenta: str) -> dict:
-    """Todas las rachas de una cuenta: {juego: {actual, mejor}}."""
-    conn = get_db()
-    try:
-        juegos = conn.execute("SELECT juego, mejor FROM rachas WHERE cuenta=? AND mejor > 0", (cuenta,)).fetchall()
-    finally:
-        conn.close()
-    return {j: {"actual": racha_efectiva(cuenta, j), "mejor": m} for j, m in juegos}
+def de(cuenta: str) -> dict[str, int]:
+    """Las rachas vivas de una cuenta: {juego: días}."""
+    return {j: n for j in dict.fromkeys(RACHA_DE.values()) if (n := racha_efectiva(cuenta, j))}
 
 
 def mejores(juego: str, limite: int = 5) -> list[tuple[str, int]]:
@@ -73,8 +72,8 @@ def mejores(juego: str, limite: int = 5) -> list[tuple[str, int]]:
     conn = get_db()
     try:
         return conn.execute(
-            "SELECT cuenta, mejor FROM rachas WHERE juego=? AND mejor > 0 ORDER BY mejor DESC LIMIT ?",
-            (juego, limite),
+            "SELECT cuenta, mejor FROM rachas WHERE juego=? AND mejor >= ? ORDER BY mejor DESC LIMIT ?",
+            (juego, MINIMO, limite),
         ).fetchall()
     finally:
         conn.close()

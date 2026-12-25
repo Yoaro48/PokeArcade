@@ -1,4 +1,4 @@
-"""Los tops de los retos diarios: las mejores marcas de hoy y las mejores rachas de cada juego.
+"""Los tops de los retos diarios: las mejores marcas de hoy y, en los juegos que tienen, las mejores rachas.
 
 Para que nadie se encuentre un top vacío, empiezan con las marcas de tres rivales de la CPU
 (`data/rivales.json`): Meowth, Psyduck y Magikarp. Se mezclan al enseñar el top y nunca se guardan en la base
@@ -46,7 +46,8 @@ def _con_la_mia(filas: list[dict]) -> list[dict]:
 
 @router.get("/top/{juego}")
 def top(juego: str, request: Request):
-    """Las listas «hoy» y «rachas». Quien ha jugado sin cuenta ve en qué puesto quedaría (`sin_guardar`)."""
+    """Las listas «hoy» y «rachas» (None si el juego no tiene). Quien ha jugado sin cuenta ve en qué puesto quedaría
+    (`sin_guardar`)."""
     if juego not in marcas.RETOS:
         raise HTTPException(404, "Ese juego no tiene top")
     fecha, quien = hoy().isoformat(), quien_juega(request)
@@ -57,11 +58,12 @@ def top(juego: str, request: Request):
         if mia:
             sin_guardar = True
             del_dia.append({"nombre": "", "valor": mia, "yo": True})
-    las_rachas = [{"nombre": n, "valor": v, "yo": n == quien} for n, v in rachas.mejores(juego, LIMITE)]
-    las_rachas += [{"nombre": n, "cpu": p, "valor": v} for (n, p), v in zip(RIVALES, _DATOS["rachas"])]
+    las_rachas = None
+    if racha := rachas.RACHA_DE.get(juego):
+        las_rachas = [{"nombre": n, "valor": v, "yo": n == quien} for n, v in rachas.mejores(racha, LIMITE)]
+        las_rachas += [{"nombre": n, "cpu": p, "valor": v} for (n, p), v in zip(RIVALES, _DATOS["rachas"])]
     return {
         "hoy": _con_la_mia(_ordenar(del_dia + rivales_del_dia(juego, fecha), marcas.RETOS[juego].menos_es_mejor)),
-        "rachas": _ordenar(las_rachas)[:LIMITE],
+        "rachas": las_rachas and _ordenar(las_rachas)[:LIMITE],
         "sin_guardar": sin_guardar,
-        "racha": rachas.racha_efectiva(quien, juego) if quien and marcas.es_cuenta(quien) else None,
     }

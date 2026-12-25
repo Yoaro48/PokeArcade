@@ -117,7 +117,7 @@ def _nueva_ronda(p: Partida) -> None:
 
 
 def ronda_suelta(juego: str, evitar: set, idioma: str = "es") -> Partida:
-    """Una ronda al azar fuera del reto diario (la usa el modo streamer). No repite los de `evitar`."""
+    """Una ronda al azar fuera del reto diario (la usa Adivina con el chat). No repite los de `evitar`."""
     _limpiar()
     libres = [i for i in grupo(juego) if i not in evitar] or grupo(juego)
     partida = Partida(id=secrets.token_urlsafe(12), juego=juego, fecha=hoy().isoformat(), cola=[secrets.choice(libres)],
@@ -193,7 +193,7 @@ def estado(partida: Partida) -> dict:
 def respuesta(partida: Partida, request: Request) -> dict:
     """El estado tras una jugada. Si con ella acaba la ronda, además se apunta para el top."""
     datos = estado(partida)
-    if partida.terminada and len(partida.cola) == RONDAS_DIA:       # las rondas sueltas del modo streamer no cuentan
+    if partida.terminada and len(partida.cola) == RONDAS_DIA:       # las rondas sueltas de Adivina con el chat no cuentan
         marcas.paso(quien_juega(request), partida.juego, partida.fecha, partida.ronda, datos["puntos"])
     return datos
 
